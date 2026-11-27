@@ -40,6 +40,11 @@ export const quickbooksService = {
     tenantClient
       .post<{ success: boolean; result: QuickBooksCustomerSyncResult }>(`${BASE}/sync/customers`)
       .then((r) => r.data.result),
+  // Turns the automatic syncs on or off; answers with the refreshed status.
+  setAutoSync: (enabled: boolean) =>
+    tenantClient
+      .put<{ success: boolean; status: QuickBooksStatus }>(`${BASE}/auto-sync`, { enabled })
+      .then((r) => r.data.status),
   syncLog: (limit?: number) =>
     tenantClient
       .get<{ success: boolean; entries: QuickBooksLogEntry[] }>(`${BASE}/sync-log`, { params: { limit } })

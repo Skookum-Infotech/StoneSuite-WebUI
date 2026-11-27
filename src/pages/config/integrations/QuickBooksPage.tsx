@@ -8,7 +8,12 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { quickbooksService } from '@/services/quickbooksService';
 import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY, summarizeCustomerSync } from '@/lib/quickbooksQuery';
 import { DisconnectQuickBooksDialog } from './DisconnectQuickBooksDialog';
+import { QuickBooksAutoSyncRow } from './QuickBooksAutoSyncRow';
 import { QuickBooksActivityList } from './QuickBooksActivityList';
+
+/** React Query key roots for the CRM customer list (see CrmRecordTable). */
+const CRM_RECORDS_KEY = 'crm-records';
+const CUSTOMER_KEY = 'customer';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -57,6 +62,9 @@ export default function QuickBooksPage() {
       // Skips and failures are explained in Recent activity, so point there.
       if (r.failed > 0 || r.skipped > 0) toast.warning(`${message}. See recent activity for details.`);
       else toast.success(message);
+      // Imported/received customers change the CRM list; the sync time changed too.
+      void qc.invalidateQueries({ queryKey: [CRM_RECORDS_KEY, CUSTOMER_KEY] });
+      void qc.invalidateQueries({ queryKey: QUICKBOOKS_STATUS_KEY });
     },
     // Success or failure, the backend logged what it did.
     onSettled: () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY }),
@@ -108,6 +116,7 @@ export default function QuickBooksPage() {
               <dt className="text-stone-500">Access renews by</dt>
               <dd className="text-stone-900 dark:text-white">{formatDate(status.refreshExpiresAt)}</dd>
             </dl>
+            <QuickBooksAutoSyncRow status={status} canConfigure={canConfigure} />
             {canConfigure && (
               <div className="mt-5 flex flex-wrap gap-2">
                 <button

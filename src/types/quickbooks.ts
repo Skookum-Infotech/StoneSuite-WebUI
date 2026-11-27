@@ -42,4 +42,8 @@ export interface QuickBooksStatus {
   connectedAt?: string;
   connectedBy?: string;
   refreshExpiresAt?: string;
+  /** True when syncs run on their own (daily, and after a customer is approved). */
+  autoSync: boolean;
+  /** When the last customer sync finished cleanly; absent before the first. */
+  lastSyncedAt?: string;
 }
