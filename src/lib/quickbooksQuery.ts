@@ -56,21 +56,30 @@ export function describeLogEntry(e: { direction: string; entityType: string }): 
   return `${verb} ${e.entityType}`;
 }
 
+/** What a sync is about, for the "already in step" wording. */
+export type SyncNoun = 'Customers' | 'Items';
+
 /**
- * One-line summary of a customer sync for the toast, e.g. "12 sent, 3 received,
- * 1 skipped". Zero counts are left out; a run that did nothing says so.
+ * One-line summary of a customer or item sync for the toast, e.g. "12 sent, 3
+ * received, 1 skipped". Zero counts are left out; a run that did nothing says so.
+ * Imported customers arrive as Drafts; imported items are simply items.
  */
-export function summarizeCustomerSync(r: QuickBooksCustomerSyncResult): string {
+export function summarizeSync(r: QuickBooksCustomerSyncResult, noun: SyncNoun = 'Customers'): string {
   const parts: [number, string][] = [
     [r.sent, 'sent'],
     [r.received, 'received'],
-    [r.imported, 'imported as Draft'],
+    [r.imported, noun === 'Customers' ? 'imported as Draft' : 'imported'],
     [r.linked, 'linked'],
     [r.skipped, 'skipped'],
     [r.failed, 'failed'],
   ];
   const shown = parts.filter(([n]) => n > 0).map(([n, label]) => `${n} ${label}`);
-  return shown.length ? shown.join(', ') : 'Customers are already in step.';
+  return shown.length ? shown.join(', ') : `${noun} are already in step.`;
+}
+
+/** summarizeSync for customers. */
+export function summarizeCustomerSync(r: QuickBooksCustomerSyncResult): string {
+  return summarizeSync(r, 'Customers');
 }
 
 export interface QuickBooksCallbackQuery {

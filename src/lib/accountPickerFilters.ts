@@ -13,6 +13,18 @@ import type { AccountType } from '@/types/chartOfAccounts';
  *  endpoint has no `type` query param, so a `type` filter can only be
  *  expressed via the search endpoint's filter engine. */
 export function accountPickerTypeFilters(types: AccountType[] | undefined): FilterClause[] | undefined {
-  if (!types || types.length === 0) return undefined;
-  return [{ field: 'type', op: 'in', value: types }];
+  return accountPickerFilters(types, undefined);
+}
+
+/** Like accountPickerTypeFilters, and additionally restricts to chart-of-accounts
+ *  categories by code (e.g. 4000 Revenue, 5000 Cost of Goods Sold). The two
+ *  restrictions are ANDed. Undefined when neither is requested. */
+export function accountPickerFilters(
+  types: AccountType[] | undefined,
+  categoryCodes: number[] | undefined,
+): FilterClause[] | undefined {
+  const clauses: FilterClause[] = [];
+  if (types && types.length > 0) clauses.push({ field: 'type', op: 'in', value: types });
+  if (categoryCodes && categoryCodes.length > 0) clauses.push({ field: 'category_code', op: 'in', value: categoryCodes });
+  return clauses.length > 0 ? clauses : undefined;
 }

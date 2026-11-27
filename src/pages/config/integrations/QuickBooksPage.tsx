@@ -6,7 +6,8 @@ import { apiErrorMessage } from '@/api/tenantClient';
 import { ErrorNote, PageHeader, Spinner } from '@/components/tenant/ui';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { quickbooksService } from '@/services/quickbooksService';
-import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY, summarizeCustomerSync } from '@/lib/quickbooksQuery';
+import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY, summarizeSync, type SyncNoun } from '@/lib/quickbooksQuery';
+import type { QuickBooksCustomerSyncResult } from '@/types/quickbooks';
 import { DisconnectQuickBooksDialog } from './DisconnectQuickBooksDialog';
 import { QuickBooksAutoSyncRow } from './QuickBooksAutoSyncRow';
 import { QuickBooksActivityList } from './QuickBooksActivityList';
@@ -14,6 +15,8 @@ import { QuickBooksActivityList } from './QuickBooksActivityList';
 /** React Query key roots for the CRM customer list (see CrmRecordTable). */
 const CRM_RECORDS_KEY = 'crm-records';
 const CUSTOMER_KEY = 'customer';
+/** React Query key root for the inventory item list. */
+const ITEMS_KEY = 'inventory-items';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -55,19 +58,28 @@ export default function QuickBooksPage() {
     onSettled: () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY }),
   });
 
+  // Shared by both syncs: say what happened, and refresh what it may have changed.
+  const onSynced = (r: QuickBooksCustomerSyncResult, noun: SyncNoun, listKey: readonly string[]) => {
+    const message = summarizeSync(r, noun);
+    // Skips and failures are explained in Recent activity, so point there.
+    if (r.failed > 0 || r.skipped > 0) toast.warning(`${message}. See recent activity for details.`);
+    else toast.success(message);
+    void qc.invalidateQueries({ queryKey: listKey });
+    void qc.invalidateQueries({ queryKey: QUICKBOOKS_STATUS_KEY });
+  };
+  // Success or failure, the backend logged what it did.
+  const refreshLog = () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY });
+
   const syncCustomers = useMutation({
     mutationFn: quickbooksService.syncCustomers,
-    onSuccess: (r) => {
-      const message = summarizeCustomerSync(r);
-      // Skips and failures are explained in Recent activity, so point there.
-      if (r.failed > 0 || r.skipped > 0) toast.warning(`${message}. See recent activity for details.`);
-      else toast.success(message);
-      // Imported/received customers change the CRM list; the sync time changed too.
-      void qc.invalidateQueries({ queryKey: [CRM_RECORDS_KEY, CUSTOMER_KEY] });
-      void qc.invalidateQueries({ queryKey: QUICKBOOKS_STATUS_KEY });
-    },
-    // Success or failure, the backend logged what it did.
-    onSettled: () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY }),
+    onSuccess: (r) => onSynced(r, 'Customers', [CRM_RECORDS_KEY, CUSTOMER_KEY]),
+    onSettled: refreshLog,
+  });
+
+  const syncItems = useMutation({
+    mutationFn: quickbooksService.syncItems,
+    onSuccess: (r) => onSynced(r, 'Items', [ITEMS_KEY]),
+    onSettled: refreshLog,
   });
 
   const status = statusQ.data;
@@ -130,6 +142,15 @@ export default function QuickBooksPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => syncItems.mutate()}
+                  disabled={syncItems.isPending}
+                  aria-label="Sync items with QuickBooks now"
+                  className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-950 hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {syncItems.isPending ? 'Syncing items…' : 'Sync items now'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => check.mutate()}
                   disabled={check.isPending}
                   aria-label="Check QuickBooks connection"
@@ -173,11 +194,11 @@ export default function QuickBooksPage() {
           </>
         )}
 
-        {(connect.error || disconnect.error || check.error || syncCustomers.error) && (
+        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error) && (
           <div className="mt-3">
             <ErrorNote>
               {apiErrorMessage(
-                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error,
+                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error,
                 'The QuickBooks request failed.',
               )}
             </ErrorNote>

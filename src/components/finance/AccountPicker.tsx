@@ -6,7 +6,7 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { cn } from '@/lib/utils';
 import { fieldCls } from '@/components/crm/formUtils';
 import { PickerNotFound } from '@/components/PickerNotFound';
-import { accountPickerTypeFilters } from '@/lib/accountPickerFilters';
+import { accountPickerFilters } from '@/lib/accountPickerFilters';
 import {
   CHART_OF_ACCOUNTS_PATH, EXISTING_MATCH_LIMIT, accountUnavailableReason, findExistingMatch, newAccountHref,
 } from '@/lib/pickerCreate';
@@ -30,6 +30,9 @@ export interface AccountPickerOptions {
    *  POST /accounts/search with a `type in [...]` filter instead of
    *  listAccounts, still ANDed with postable=true&active=true. */
   types?: AccountType[];
+  /** Restricts results to these chart-of-accounts categories by code (e.g. 4000
+   *  Revenue). Like `types`, it switches to POST /accounts/search. */
+  categoryCodes?: number[];
 }
 
 // Shared account picker — the highest-leverage piece of this module. Every
@@ -63,6 +66,7 @@ export function AccountPicker({
     placeholder = 'Click to browse, or search by code/name…',
     ariaLabel = 'Search account',
     types,
+    categoryCodes,
   } = options ?? {};
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -85,10 +89,10 @@ export function AccountPicker({
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const typeFilters = accountPickerTypeFilters(types);
+  const typeFilters = accountPickerFilters(types, categoryCodes);
 
   const { data: results = [], isFetching } = useQuery({
-    queryKey: ['account-picker', debounced, types],
+    queryKey: ['account-picker', debounced, types, categoryCodes],
     enabled: open,
     staleTime: 30 * 1000,
     refetchOnWindowFocus: 'always',

@@ -6,6 +6,7 @@ import {
   RECENT_ACTIVITY_COUNT,
   splitActivityLog,
   summarizeCustomerSync,
+  summarizeSync,
 } from './quickbooksQuery';
 
 let nextId = 1000;
@@ -113,5 +114,16 @@ describe('parseQuickBooksCallback', () => {
     } else {
       expect(result.message).toMatch(message as RegExp);
     }
+  });
+});
+
+describe('summarizeSync for items', () => {
+  const none = { sent: 0, received: 0, imported: 0, linked: 0, skipped: 0, failed: 0 };
+
+  it.each([
+    [none, 'Items are already in step.'],
+    [{ ...none, imported: 2, sent: 1 }, '1 sent, 2 imported'],
+  ])('%j -> %s', (result, want) => {
+    expect(summarizeSync(result, 'Items')).toBe(want);
   });
 });

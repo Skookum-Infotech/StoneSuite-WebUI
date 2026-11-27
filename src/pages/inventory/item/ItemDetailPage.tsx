@@ -178,6 +178,14 @@ export default function ItemDetailPage() {
                 </div>
               </ModernSection>
 
+              <ModernSection title="Accounting" index={2}>
+                <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <ReadonlyField label="Income Account" value={accountText(item.incomeAccount)} />
+                  <ReadonlyField label="Expense Account" value={accountText(item.expenseAccount)} />
+                  <ReadonlyField label="Asset Account" value={accountText(item.assetAccount)} />
+                </div>
+              </ModernSection>
+
               <ModernSection title="Stone Attributes" index={1}>
                 <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
                   <ReadonlyField label="Tracking" value={item.tracking === TRACKING_SERIALIZED ? 'Serialized' : 'Quantity'} />
@@ -279,6 +287,11 @@ export default function ItemDetailPage() {
       </div>
     </div>
   );
+}
+
+/** "4000 Sales" for an account ref, or undefined when the item has none. */
+function accountText(a: { code: string; name: string } | null | undefined): string | undefined {
+  return a ? `${a.code} ${a.name}` : undefined;
 }
 
 function ReadonlyField({ label, value }: { label: string; value?: string }) {
