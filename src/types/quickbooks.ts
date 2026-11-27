@@ -15,6 +15,22 @@ export interface QuickBooksCheckResult {
   country?: string;
 }
 
+/** What one customer sync did, as POST .../sync/customers returns it. */
+export interface QuickBooksCustomerSyncResult {
+  /** StoneSuite changes written to QuickBooks. */
+  sent: number;
+  /** QuickBooks changes written to StoneSuite. */
+  received: number;
+  /** QuickBooks-only customers created here as Draft. */
+  imported: number;
+  /** Existing pairs matched by name for the first time. */
+  linked: number;
+  /** Not synced; the reason is in the activity log. */
+  skipped: number;
+  /** Errors; the reason is in the activity log. */
+  failed: number;
+}
+
 /** A tenant's QuickBooks Online connection, as GET /tenant/integrations/quickbooks returns it. */
 export interface QuickBooksStatus {
   /** False while the server has no Intuit credentials — connecting is impossible. */

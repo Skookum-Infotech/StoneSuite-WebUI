@@ -1,5 +1,90 @@
 import { describe, expect, it } from 'vitest';
-import { describeLogEntry, parseQuickBooksCallback } from './quickbooksQuery';
+import type { QuickBooksLogEntry } from '@/types/quickbooks';
+import {
+  describeLogEntry,
+  parseQuickBooksCallback,
+  RECENT_ACTIVITY_COUNT,
+  splitActivityLog,
+  summarizeCustomerSync,
+} from './quickbooksQuery';
+
+let nextId = 1000;
+/** Builds log rows newest-first when listed in that order: ids fall as the list goes on. */
+function row(over: Partial<QuickBooksLogEntry>): QuickBooksLogEntry {
+  nextId -= 1;
+  return {
+    id: nextId,
+    entityType: 'customer',
+    direction: 'push',
+    status: 'ok',
+    message: 'Sent X',
+    createdAt: '2026-11-27T08:00:00Z',
+    ...over,
+  };
+}
+
+describe('splitActivityLog', () => {
+  it('keeps the newest rows as recent activity', () => {
+    const entries = Array.from({ length: RECENT_ACTIVITY_COUNT + 5 }, () => row({}));
+    const { recent, attention } = splitActivityLog(entries);
+    expect(recent).toEqual(entries.slice(0, RECENT_ACTIVITY_COUNT));
+    expect(attention).toEqual([]);
+  });
+
+  it('surfaces an old skip that a big sync pushed out of the recent rows', () => {
+    const skip = row({ status: 'error', direction: 'pull', qboId: '6', message: 'Skipped Dylan: no email' });
+    const imports = Array.from({ length: 30 }, (_, i) => row({ direction: 'pull', qboId: `q${i}` }));
+    const { attention, recent } = splitActivityLog([...imports, skip]);
+    expect(recent).not.toContain(skip);
+    expect(attention).toEqual([{ entry: skip, count: 1 }]);
+  });
+
+  it('folds a failure that repeats on every sync into one item with a count', () => {
+    const fail = (): QuickBooksLogEntry => row({ status: 'error', localId: 'u1', message: 'Child: 6150' });
+    const { attention } = splitActivityLog([fail(), row({}), fail(), fail()]);
+    expect(attention).toHaveLength(1);
+    expect(attention[0].count).toBe(3);
+    expect(attention[0].entry.id).toBeGreaterThan(nextId); // the newest occurrence is the one shown
+  });
+
+  it.each([
+    ['same StoneSuite id', { localId: 'u1' }, { localId: 'u1' }],
+    ['same QuickBooks id', { qboId: '6' }, { qboId: '6', localId: 'new' }],
+  ])('drops a failure that a newer success resolved (%s)', (_name, okIds, errIds) => {
+    const ok = row({ status: 'ok', ...okIds });
+    const err = row({ status: 'error', message: 'Skipped', ...errIds });
+    expect(splitActivityLog([ok, err]).attention).toEqual([]);
+  });
+
+  it('keeps a failure whose success is for a different customer', () => {
+    const ok = row({ status: 'ok', localId: 'other' });
+    const err = row({ status: 'error', localId: 'u1', message: 'Skipped' });
+    expect(splitActivityLog([ok, err]).attention).toHaveLength(1);
+  });
+
+  it('keeps a failure that is newer than the success for the same customer', () => {
+    const err = row({ status: 'error', localId: 'u1', message: 'Failed again' });
+    const ok = row({ status: 'ok', localId: 'u1' });
+    expect(splitActivityLog([err, ok]).attention).toHaveLength(1);
+  });
+
+  it('handles an empty log', () => {
+    expect(splitActivityLog([])).toEqual({ attention: [], recent: [] });
+  });
+});
+
+describe('summarizeCustomerSync', () => {
+  const none = { sent: 0, received: 0, imported: 0, linked: 0, skipped: 0, failed: 0 };
+
+  it.each([
+    [none, 'Customers are already in step.'],
+    [{ ...none, sent: 12, received: 3, skipped: 1 }, '12 sent, 3 received, 1 skipped'],
+    [{ ...none, imported: 2, linked: 5 }, '2 imported as Draft, 5 linked'],
+    [{ ...none, failed: 1 }, '1 failed'],
+  ])('%j -> %s', (result, want) => {
+    expect(summarizeCustomerSync(result)).toBe(want);
+  });
+});
 
 describe('describeLogEntry', () => {
   it.each([

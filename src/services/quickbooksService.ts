@@ -1,5 +1,10 @@
 import { tenantClient } from '@/api/tenantClient';
-import type { QuickBooksCheckResult, QuickBooksLogEntry, QuickBooksStatus } from '@/types/quickbooks';
+import type {
+  QuickBooksCheckResult,
+  QuickBooksCustomerSyncResult,
+  QuickBooksLogEntry,
+  QuickBooksStatus,
+} from '@/types/quickbooks';
 
 const BASE = '/tenant/integrations/quickbooks';
 
@@ -30,6 +35,11 @@ export const quickbooksService = {
     tenantClient
       .post<{ success: boolean; companyName: string; country?: string }>(`${BASE}/check`)
       .then((r): QuickBooksCheckResult => ({ companyName: r.data.companyName, country: r.data.country })),
+  // One two-way customer sync (newest edit wins); the result counts what happened.
+  syncCustomers: () =>
+    tenantClient
+      .post<{ success: boolean; result: QuickBooksCustomerSyncResult }>(`${BASE}/sync/customers`)
+      .then((r) => r.data.result),
   syncLog: (limit?: number) =>
     tenantClient
       .get<{ success: boolean; entries: QuickBooksLogEntry[] }>(`${BASE}/sync-log`, { params: { limit } })

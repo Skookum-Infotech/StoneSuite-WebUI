@@ -6,7 +6,7 @@ import { apiErrorMessage } from '@/api/tenantClient';
 import { ErrorNote, PageHeader, Spinner } from '@/components/tenant/ui';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { quickbooksService } from '@/services/quickbooksService';
-import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY } from '@/lib/quickbooksQuery';
+import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY, summarizeCustomerSync } from '@/lib/quickbooksQuery';
 import { DisconnectQuickBooksDialog } from './DisconnectQuickBooksDialog';
 import { QuickBooksActivityList } from './QuickBooksActivityList';
 
@@ -47,6 +47,18 @@ export default function QuickBooksPage() {
     mutationFn: quickbooksService.check,
     onSuccess: (r) => toast.success(`QuickBooks answered: ${r.companyName || 'connection is working'}.`),
     // Success or failure, the backend logged the attempt.
+    onSettled: () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY }),
+  });
+
+  const syncCustomers = useMutation({
+    mutationFn: quickbooksService.syncCustomers,
+    onSuccess: (r) => {
+      const message = summarizeCustomerSync(r);
+      // Skips and failures are explained in Recent activity, so point there.
+      if (r.failed > 0 || r.skipped > 0) toast.warning(`${message}. See recent activity for details.`);
+      else toast.success(message);
+    },
+    // Success or failure, the backend logged what it did.
     onSettled: () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY }),
   });
 
@@ -97,7 +109,16 @@ export default function QuickBooksPage() {
               <dd className="text-stone-900 dark:text-white">{formatDate(status.refreshExpiresAt)}</dd>
             </dl>
             {canConfigure && (
-              <div className="mt-5 flex gap-2">
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => syncCustomers.mutate()}
+                  disabled={syncCustomers.isPending}
+                  aria-label="Sync customers with QuickBooks now"
+                  className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-950 hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {syncCustomers.isPending ? 'Syncing customers…' : 'Sync customers now'}
+                </button>
                 <button
                   type="button"
                   onClick={() => check.mutate()}
@@ -143,10 +164,13 @@ export default function QuickBooksPage() {
           </>
         )}
 
-        {(connect.error || disconnect.error || check.error) && (
+        {(connect.error || disconnect.error || check.error || syncCustomers.error) && (
           <div className="mt-3">
             <ErrorNote>
-              {apiErrorMessage(connect.error ?? disconnect.error ?? check.error, 'The QuickBooks request failed.')}
+              {apiErrorMessage(
+                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error,
+                'The QuickBooks request failed.',
+              )}
             </ErrorNote>
           </div>
         )}

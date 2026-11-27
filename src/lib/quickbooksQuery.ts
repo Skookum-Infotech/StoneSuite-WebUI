@@ -1,14 +1,76 @@
+import type { QuickBooksCustomerSyncResult, QuickBooksLogEntry } from '@/types/quickbooks';
+
 /** React Query key for the tenant's QuickBooks connection status. */
 export const QUICKBOOKS_STATUS_KEY = ['quickbooks-status'] as const;
 
 /** React Query key for the QuickBooks recent-activity list. */
 export const QUICKBOOKS_LOG_KEY = ['quickbooks-sync-log'] as const;
 
+/** Rows asked of the server for the activity list (its maximum), so older problems stay findable. */
+export const LOG_FETCH_LIMIT = 100;
+
+/** How many of the newest rows the "Recent activity" list shows. */
+export const RECENT_ACTIVITY_COUNT = 10;
+
+/** A failure or skip still waiting for attention; `count` is how many times it was logged. */
+export interface AttentionItem {
+  entry: QuickBooksLogEntry;
+  count: number;
+}
+
+/** The ids that tie a log row to a customer: its StoneSuite id and its QuickBooks id. */
+function logKeys(e: QuickBooksLogEntry): string[] {
+  return [e.localId ? `local:${e.localId}` : '', e.qboId ? `qbo:${e.qboId}` : ''].filter(Boolean);
+}
+
+/**
+ * Splits the log (newest first) into what needs a person and what just happened.
+ * A failed or skipped row needs attention until a newer successful row exists for
+ * the same customer; identical messages are folded into one item with a count, so
+ * a problem that repeats on every sync is shown once instead of burying everything else.
+ */
+export function splitActivityLog(entries: QuickBooksLogEntry[]): {
+  attention: AttentionItem[];
+  recent: QuickBooksLogEntry[];
+} {
+  const resolved = new Set<string>();
+  const byMessage = new Map<string, AttentionItem>();
+  for (const e of entries) {
+    if (e.status === 'ok') {
+      logKeys(e).forEach((k) => resolved.add(k));
+      continue;
+    }
+    if (logKeys(e).some((k) => resolved.has(k))) continue;
+    const key = e.message ?? '';
+    const seen = byMessage.get(key);
+    if (seen) seen.count += 1;
+    else byMessage.set(key, { entry: e, count: 1 });
+  }
+  return { attention: [...byMessage.values()], recent: entries.slice(0, RECENT_ACTIVITY_COUNT) };
+}
+
 /** Plain-words label for one sync log row, e.g. "Checked connection" or "Pushed customer". */
 export function describeLogEntry(e: { direction: string; entityType: string }): string {
   if (e.direction === 'check') return 'Checked connection';
   const verb = e.direction === 'push' ? 'Sent' : 'Received';
   return `${verb} ${e.entityType}`;
+}
+
+/**
+ * One-line summary of a customer sync for the toast, e.g. "12 sent, 3 received,
+ * 1 skipped". Zero counts are left out; a run that did nothing says so.
+ */
+export function summarizeCustomerSync(r: QuickBooksCustomerSyncResult): string {
+  const parts: [number, string][] = [
+    [r.sent, 'sent'],
+    [r.received, 'received'],
+    [r.imported, 'imported as Draft'],
+    [r.linked, 'linked'],
+    [r.skipped, 'skipped'],
+    [r.failed, 'failed'],
+  ];
+  const shown = parts.filter(([n]) => n > 0).map(([n, label]) => `${n} ${label}`);
+  return shown.length ? shown.join(', ') : 'Customers are already in step.';
 }
 
 export interface QuickBooksCallbackQuery {
