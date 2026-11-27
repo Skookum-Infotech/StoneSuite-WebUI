@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Workflow, ShieldCheck, ArrowRight, UsersRound, UserRound, ScrollText, Upload, Building2, Sparkles, Timer } from 'lucide-react';
+import { Workflow, ShieldCheck, ArrowRight, UsersRound, UserRound, ScrollText, Upload, Building2, Sparkles, Timer, Link2 } from 'lucide-react';
 import { PageHeader } from '@/components/tenant/ui';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 
@@ -66,6 +66,13 @@ const sections: ConfigSection[] = [
     icon: Sparkles,
     title: 'StoneSuite Assistant',
     description: 'Turn the AI assistant on or off for your organization.',
+  },
+  {
+    to: '/config/integrations/quickbooks',
+    icon: Link2,
+    title: 'QuickBooks',
+    description: 'Connect or disconnect your QuickBooks Online company.',
+    requires: { resource: 'integration', action: 'read' },
   },
   {
     to: '/config/automation',
