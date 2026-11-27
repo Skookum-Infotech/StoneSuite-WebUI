@@ -6,8 +6,9 @@ import { apiErrorMessage } from '@/api/tenantClient';
 import { ErrorNote, PageHeader, Spinner } from '@/components/tenant/ui';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { quickbooksService } from '@/services/quickbooksService';
-import { QUICKBOOKS_STATUS_KEY } from '@/lib/quickbooksQuery';
+import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY } from '@/lib/quickbooksQuery';
 import { DisconnectQuickBooksDialog } from './DisconnectQuickBooksDialog';
+import { QuickBooksActivityList } from './QuickBooksActivityList';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -40,6 +41,13 @@ export default function QuickBooksPage() {
           : 'QuickBooks disconnected here. Access could not be revoked at Intuit — remove StoneSuite from your QuickBooks connected apps.',
       );
     },
+  });
+
+  const check = useMutation({
+    mutationFn: quickbooksService.check,
+    onSuccess: (r) => toast.success(`QuickBooks answered: ${r.companyName || 'connection is working'}.`),
+    // Success or failure, the backend logged the attempt.
+    onSettled: () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY }),
   });
 
   const status = statusQ.data;
@@ -89,14 +97,25 @@ export default function QuickBooksPage() {
               <dd className="text-stone-900 dark:text-white">{formatDate(status.refreshExpiresAt)}</dd>
             </dl>
             {canConfigure && (
-              <button
-                type="button"
-                onClick={() => setConfirming(true)}
-                aria-label="Disconnect QuickBooks"
-                className="mt-5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"
-              >
-                Disconnect
-              </button>
+              <div className="mt-5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => check.mutate()}
+                  disabled={check.isPending}
+                  aria-label="Check QuickBooks connection"
+                  className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                >
+                  {check.isPending ? 'Checking…' : 'Check connection'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirming(true)}
+                  aria-label="Disconnect QuickBooks"
+                  className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"
+                >
+                  Disconnect
+                </button>
+              </div>
             )}
           </>
         ) : (
@@ -124,14 +143,16 @@ export default function QuickBooksPage() {
           </>
         )}
 
-        {(connect.error || disconnect.error) && (
+        {(connect.error || disconnect.error || check.error) && (
           <div className="mt-3">
             <ErrorNote>
-              {apiErrorMessage(connect.error ?? disconnect.error, 'The QuickBooks request failed.')}
+              {apiErrorMessage(connect.error ?? disconnect.error ?? check.error, 'The QuickBooks request failed.')}
             </ErrorNote>
           </div>
         )}
       </section>
+
+      {status?.connected && <QuickBooksActivityList />}
 
       {confirming && (
         <DisconnectQuickBooksDialog

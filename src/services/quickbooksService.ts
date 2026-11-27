@@ -1,5 +1,5 @@
 import { tenantClient } from '@/api/tenantClient';
-import type { QuickBooksStatus } from '@/types/quickbooks';
+import type { QuickBooksCheckResult, QuickBooksLogEntry, QuickBooksStatus } from '@/types/quickbooks';
 
 const BASE = '/tenant/integrations/quickbooks';
 
@@ -25,6 +25,15 @@ export const quickbooksService = {
     tenantClient
       .post<{ success: boolean; status: QuickBooksStatus }>(`${BASE}/callback`, params)
       .then((r) => r.data.status),
+  // Live CompanyInfo call through the stored tokens; proves the connection still works.
+  check: () =>
+    tenantClient
+      .post<{ success: boolean; companyName: string; country?: string }>(`${BASE}/check`)
+      .then((r): QuickBooksCheckResult => ({ companyName: r.data.companyName, country: r.data.country })),
+  syncLog: (limit?: number) =>
+    tenantClient
+      .get<{ success: boolean; entries: QuickBooksLogEntry[] }>(`${BASE}/sync-log`, { params: { limit } })
+      .then((r) => r.data.entries),
   disconnect: () =>
     tenantClient
       .post<{ success: boolean; revoked: boolean }>(`${BASE}/disconnect`)

@@ -1,6 +1,16 @@
 /** React Query key for the tenant's QuickBooks connection status. */
 export const QUICKBOOKS_STATUS_KEY = ['quickbooks-status'] as const;
 
+/** React Query key for the QuickBooks recent-activity list. */
+export const QUICKBOOKS_LOG_KEY = ['quickbooks-sync-log'] as const;
+
+/** Plain-words label for one sync log row, e.g. "Checked connection" or "Pushed customer". */
+export function describeLogEntry(e: { direction: string; entityType: string }): string {
+  if (e.direction === 'check') return 'Checked connection';
+  const verb = e.direction === 'push' ? 'Sent' : 'Received';
+  return `${verb} ${e.entityType}`;
+}
+
 export interface QuickBooksCallbackQuery {
   code: string;
   state: string;

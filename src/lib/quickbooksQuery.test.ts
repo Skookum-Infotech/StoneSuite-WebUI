@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { parseQuickBooksCallback } from './quickbooksQuery';
+import { describeLogEntry, parseQuickBooksCallback } from './quickbooksQuery';
+
+describe('describeLogEntry', () => {
+  it.each([
+    [{ direction: 'check', entityType: 'company' }, 'Checked connection'],
+    [{ direction: 'push', entityType: 'customer' }, 'Sent customer'],
+    [{ direction: 'pull', entityType: 'invoice' }, 'Received invoice'],
+  ])('%j -> %s', (entry, want) => {
+    expect(describeLogEntry(entry)).toBe(want);
+  });
+});
 
 describe('parseQuickBooksCallback', () => {
   const cases: { name: string; search: string; ok: boolean; message?: RegExp }[] = [
