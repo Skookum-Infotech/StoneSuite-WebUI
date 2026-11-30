@@ -12,6 +12,7 @@ import {
   MIXED_SIDE, NORMAL_BALANCES,
   type CategorySide, type NormalBalance,
 } from '@/types/chartOfAccounts';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 /** What the dialog is being opened to do. A tagged union rather than four
  *  near-identical dialogs: the four operations differ only in which fields show
@@ -117,12 +118,12 @@ export function TaxonomyFormDialog({ intent, onClose }: {
   }
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="taxonomy-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl outline-none">
         <div className="mb-4 flex items-start justify-between gap-3">
@@ -232,7 +233,7 @@ export function TaxonomyFormDialog({ intent, onClose }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

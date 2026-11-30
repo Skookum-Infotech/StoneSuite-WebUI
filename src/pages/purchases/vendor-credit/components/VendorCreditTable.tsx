@@ -20,6 +20,8 @@ import { formatDateValue, LIST_DATE_OPTIONS } from '@/lib/dateUtils';
 import { VendorLink } from '@/pages/purchases/vendor/components/VendorLink';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { filteredListViews, type ViewOf } from '@/lib/listViews';
 
 // Columns still shown below the sm breakpoint (indexes into the header row); the rest return from sm up.
 const PHONE_COLUMNS = new Set([0, 1, 2, 6]);
@@ -64,6 +66,8 @@ function fmtDate(iso?: string | null): string {
   if (!iso) return '—';
   return formatDateValue(iso, undefined, LIST_DATE_OPTIONS);
 }
+
+const SAVED_VIEWS = filteredListViews('vendor-credits', SORT_FIELDS, EMPTY_FILTER_STATE);
 
 export function VendorCreditTable() {
   const navigate = useNavigate();
@@ -166,6 +170,15 @@ export function VendorCreditTable() {
     setPrevCursors([]);
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setFilters(view.filters);
+    setCursor('');
+    setPrevCursors([]);
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'desc');
     setCursor('');
@@ -251,6 +264,12 @@ export function VendorCreditTable() {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir, filters }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

@@ -12,6 +12,7 @@ import { fieldCls } from '@/components/crm/formUtils';
 import { cn } from '@/lib/utils';
 import { DISPOSITION_OPTIONS, DISPOSITION_LABELS } from '@/lib/fabricationForm';
 import type { FabricationJob, FabricationSlab, SlabDisposition } from '@/types/fabrication';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 function isConflict(err: unknown): boolean {
   return err instanceof AxiosError && err.response?.status === 409;
@@ -190,12 +191,12 @@ export function CancelFabricationJobDialog({ job, disabled, onCancelled }: {
       </button>
 
       {open && createPortal(
-        <div
+        <ModalShell
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cancel-fj-dialog-title"
-          onClick={(e) => e.target === e.currentTarget && !cancelMutation.isPending && close()}
+          onDismiss={() => !cancelMutation.isPending && close()}
         >
           <div ref={panelRef} tabIndex={-1} className="mx-4 w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl outline-none">
             <div className="mb-4 flex items-center gap-3" aria-live="polite">
@@ -357,7 +358,7 @@ export function CancelFabricationJobDialog({ job, disabled, onCancelled }: {
               </>
             )}
           </div>
-        </div>,
+        </ModalShell>,
         document.body,
       )}
     </>

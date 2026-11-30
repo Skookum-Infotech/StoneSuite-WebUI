@@ -72,7 +72,7 @@ export interface StorageUsage {
 
 /** One row of the per-feature token breakdown (largest first). */
 export interface TokenUsageBySource {
-  /** Backend source key — ask, route, report_interpret, doc_extract, import, other. */
+  /** Backend source key — ask, route, report_interpret, doc_extract, import, indexing, other. */
   source: string;
   totalTokens: number;
 }

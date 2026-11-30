@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { Ban } from 'lucide-react';
 import { useModalDialog } from '@/hooks/useModalDialog';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Void is terminal — no legal move leaves it — so the Danger Zone button asks
 // first. Mounted only while open (focus-in / restore-focus lines up); the page
@@ -14,12 +15,12 @@ export function ConfirmVendorPaymentVoidDialog({ paymentNumber, pending, onConfi
   const panelRef = useModalDialog(onCancel);
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="vp-void-confirm-title"
-      onClick={(e) => e.target === e.currentTarget && !pending && onCancel()}
+      onDismiss={() => !pending && onCancel()}
     >
       <div ref={panelRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -51,7 +52,7 @@ export function ConfirmVendorPaymentVoidDialog({ paymentNumber, pending, onConfi
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

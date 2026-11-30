@@ -65,11 +65,8 @@ export default defineConfig([
       // Accessibility (jsx-a11y-x)
       'jsx-a11y-x/alt-text': 'error',
       'jsx-a11y-x/aria-props': 'error',
-      // 'warn', not 'error': ~90 modal backdrops close on a mouse click while
-      // keyboard users dismiss with Escape (useModalDialog). Splitting the
-      // backdrop from the dialog element is the ModalShell refactor; once that
-      // lands this goes back to 'error'.
-      'jsx-a11y-x/click-events-have-key-events': 'warn',
+      // Modal backdrops use components/ui/ModalShell, never their own onClick.
+      'jsx-a11y-x/click-events-have-key-events': 'error',
       'jsx-a11y-x/interactive-supports-focus': 'error',
       'jsx-a11y-x/no-noninteractive-element-interactions': 'warn',
 

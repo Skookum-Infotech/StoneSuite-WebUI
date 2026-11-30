@@ -6,6 +6,7 @@ import { journalEntryService } from '@/services/journalEntryService';
 import { apiErrorMessage } from '@/api/tenantClient';
 import type { JournalEntry } from '@/types/journalEntry';
 import { DangerZoneAction } from '@/components/tenant/DangerZoneCard';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Cancel is legal from Draft/Approved only (cashtransfer/transitions.go) —
 // the generic transition endpoint, terminal (CANC never moves anywhere
@@ -59,12 +60,12 @@ export function CancelJournalEntryDialog({ journalEntryId, onCancelled }: {
       />
 
       {open && createPortal(
-        <div
+        <ModalShell
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cancel-je-dialog-title"
-          onClick={(e) => e.target === e.currentTarget && !cancel.isPending && close()}
+          onDismiss={() => !cancel.isPending && close()}
         >
           <div ref={panelRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
             <div className="mb-4 flex items-center gap-3">
@@ -106,7 +107,7 @@ export function CancelJournalEntryDialog({ journalEntryId, onCancelled }: {
               </button>
             </div>
           </div>
-        </div>,
+        </ModalShell>,
         document.body,
       )}
     </>

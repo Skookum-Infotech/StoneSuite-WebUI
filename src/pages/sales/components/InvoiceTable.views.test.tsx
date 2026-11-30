@@ -17,7 +17,6 @@ import { InvoiceTable } from './InvoiceTable';
 import { invoiceService } from '@/services/invoiceService';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useAuthStore } from '@/store/useAuthStore';
-import { INVOICE_VIEWS_PAGE } from '@/lib/invoiceSavedViews';
 import { savedViewsKey } from '@/lib/savedViews';
 import type { UserProfile } from '@/types/auth';
 
@@ -28,7 +27,7 @@ import type { UserProfile } from '@/types/auth';
 vi.setConfig({ testTimeout: 20_000 });
 const SETTLE = { timeout: 10_000 };
 const SEARCH_PLACEHOLDER = 'Search invoice #, customer, PO…';
-const key = savedViewsKey(INVOICE_VIEWS_PAGE, 'user-1', 'tenant-1');
+const key = savedViewsKey('invoices', 'user-1', 'tenant-1');
 
 function lastRequest() {
   return vi.mocked(invoiceService.searchInvoices).mock.calls.at(-1)?.[0];

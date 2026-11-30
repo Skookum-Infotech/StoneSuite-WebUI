@@ -8,6 +8,7 @@ import { Spinner } from '@/components/tenant/ui';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { cn } from '@/lib/utils';
 import type { Period, PeriodHistoryAction } from '@/types/accountingPeriod';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // One row per period per call, for the whole-period close/reopen pair and
 // for each of the six granular sub-ledger lock endpoints. Locking is amber
@@ -57,12 +58,12 @@ export function PeriodHistoryDrawer({ period, onClose }: { period: Period; onClo
   const employeeNames = new Map((lookups?.employees ?? []).map((e) => [String(e.id), e.name]));
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9998] flex justify-end bg-black/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="period-history-drawer-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl outline-none">
         <div className="flex shrink-0 items-center justify-between border-b border-stone-200 px-4 py-3.5">
@@ -114,7 +115,7 @@ export function PeriodHistoryDrawer({ period, onClose }: { period: Period; onClo
           )}
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

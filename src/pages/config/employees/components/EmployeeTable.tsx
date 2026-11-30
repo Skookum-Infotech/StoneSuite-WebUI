@@ -12,6 +12,8 @@ import { ReadOnlyStatusPill } from '@/pages/sales/components/ReadOnlyStatusPill'
 import { Select } from '@/components/ui/select';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { filteredListViews, type ViewOf } from '@/lib/listViews';
 import type { EmployeeSearchRequest } from '@/types/employee';
 
 // Columns still shown below the sm breakpoint (indexes into the header row); the rest return from sm up.
@@ -49,6 +51,8 @@ const APPROVAL_COLORS: Record<string, string> = {
 };
 
 const COLUMN_COUNT = 6;
+
+const SAVED_VIEWS = filteredListViews('employees', SORT_FIELDS, { statusCode: '' });
 
 // Employees are a dedicated relational module, so — like Expense — this table
 // talks to employeeService (/api/tenant/employees*) directly, with the same
@@ -125,6 +129,14 @@ export function EmployeeTable() {
     resetPaging();
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setStatusCode(view.filters.statusCode);
+    resetPaging();
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'asc');
     resetPaging();
@@ -198,6 +210,12 @@ export function EmployeeTable() {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir, filters: { statusCode } }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button
