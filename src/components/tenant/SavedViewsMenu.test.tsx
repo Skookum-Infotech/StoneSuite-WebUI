@@ -2,14 +2,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { InvoiceSavedViews } from './InvoiceSavedViews';
+import { SavedViewsMenu } from './SavedViewsMenu';
 import { useAuthStore } from '@/store/useAuthStore';
 import { ADD_VIEW_MESSAGES, MAX_SAVED_VIEWS, MAX_VIEW_NAME_LENGTH, savedViewsKey } from '@/lib/savedViews';
-import { INVOICE_VIEWS_PAGE, type InvoiceViewState } from '@/lib/invoiceSavedViews';
+import { listViews, type ViewOf } from '@/lib/listViews';
 import type { UserProfile } from '@/types/auth';
 
 const TENANT = 'tenant-1';
-const key = (userId = 'user-1') => savedViewsKey(INVOICE_VIEWS_PAGE, userId, TENANT);
+const SORT_FIELDS = ['createdAt', 'invoiceDate', 'balanceDue'] as const;
+const VIEWS = listViews('invoices', SORT_FIELDS);
+type InvoiceViewState = ViewOf<typeof VIEWS>;
+const key = (userId = 'user-1') => savedViewsKey(VIEWS.page, userId, TENANT);
 
 const NONE: InvoiceViewState = { term: '', sortBy: 'createdAt', sortDir: 'desc' };
 const OVERDUE: InvoiceViewState = { term: 'overdue', sortBy: 'balanceDue', sortDir: 'desc' };
@@ -32,7 +35,7 @@ function stored(userId = 'user-1'): { name: string; state: InvoiceViewState }[] 
 
 function setup(current: InvoiceViewState = NONE) {
   const onApply = vi.fn();
-  const utils = render(<InvoiceSavedViews current={current} onApply={onApply} />);
+  const utils = render(<SavedViewsMenu config={VIEWS} current={current} onApply={onApply} />);
   return { onApply, ...utils };
 }
 
@@ -46,7 +49,7 @@ async function saveAs(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByRole('button', { name: 'Save' }));
 }
 
-describe('InvoiceSavedViews', () => {
+describe('SavedViewsMenu', () => {
   beforeEach(() => {
     window.localStorage.clear();
     signIn('user-1');

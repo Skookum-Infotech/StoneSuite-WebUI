@@ -21,6 +21,8 @@ import { formatMoney, currencyCodeFor } from '@/lib/formatMoney';
 import { VendorLink } from '@/pages/purchases/vendor/components/VendorLink';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { filteredListViews, type ViewOf } from '@/lib/listViews';
 
 // Columns still shown below the sm breakpoint (indexes into the header row); the rest return from sm up.
 const PHONE_COLUMNS = new Set([0, 1, 2, 8]);
@@ -69,6 +71,8 @@ function fmtDate(iso?: string): string {
   if (!iso) return '—';
   return formatDateValue(iso, undefined, LIST_DATE_OPTIONS);
 }
+
+const SAVED_VIEWS = filteredListViews('vendor-bills', SORT_FIELDS, EMPTY_FILTER_STATE);
 
 export function VendorBillTable({ toolbarActions }: { toolbarActions?: ReactNode }) {
   const navigate = useNavigate();
@@ -173,6 +177,15 @@ export function VendorBillTable({ toolbarActions }: { toolbarActions?: ReactNode
     setPrevCursors([]);
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setFilters(view.filters);
+    setCursor('');
+    setPrevCursors([]);
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'desc');
     setCursor('');
@@ -256,6 +269,12 @@ export function VendorBillTable({ toolbarActions }: { toolbarActions?: ReactNode
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir, filters }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

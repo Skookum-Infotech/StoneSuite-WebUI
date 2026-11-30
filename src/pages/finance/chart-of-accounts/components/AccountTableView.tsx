@@ -20,6 +20,8 @@ import { AccountFormDrawer } from './AccountFormDrawer';
 import { formatDateValue, LIST_DATE_OPTIONS } from '@/lib/dateUtils';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { filteredListViews, type ViewOf } from '@/lib/listViews';
 
 const EXPORT_PAGE_SIZE = 200;
 const PAGE_SIZE = 25;
@@ -48,6 +50,13 @@ function fmtDate(iso?: string): string {
   if (!iso) return '—';
   return formatDateValue(iso, undefined, LIST_DATE_OPTIONS);
 }
+
+const SAVED_VIEWS = filteredListViews(
+  'chart-of-accounts',
+  SORT_FIELDS,
+  { ...EMPTY_ACCOUNT_TABLE_FILTER_STATE, includeInactive: false, includeHidden: false },
+  ['categoryCode', 'subCategoryCode'],
+);
 
 export function AccountTableView() {
   const navigate = useNavigate();
@@ -143,6 +152,17 @@ export function AccountTableView() {
 
   function applyFilters(next: AccountTableFilterState) {
     setFilters(next);
+    resetPaging();
+  }
+
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    const { includeInactive: inactive, includeHidden: hidden, ...saved } = view.filters;
+    setFilters(saved);
+    setIncludeInactive(inactive);
+    setIncludeHidden(hidden);
     resetPaging();
   }
 
@@ -242,6 +262,12 @@ export function AccountTableView() {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir, filters: { ...filters, includeInactive, includeHidden } }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

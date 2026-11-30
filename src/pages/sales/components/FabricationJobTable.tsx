@@ -15,6 +15,8 @@ import { formatDateValue, LIST_DATE_OPTIONS } from '@/lib/dateUtils';
 import { CustomerLink } from '@/components/crm/CustomerLink';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { listViews, type ViewOf } from '@/lib/listViews';
 
 const EXPORT_PAGE_SIZE = 200;
 
@@ -47,6 +49,8 @@ function fmtDate(iso?: string): string {
   if (!iso) return '—';
   return formatDateValue(iso, undefined, LIST_DATE_OPTIONS);
 }
+
+const SAVED_VIEWS = listViews('fabrication-jobs', SORT_FIELDS);
 
 export function FabricationJobTable() {
   const queryClient = useQueryClient();
@@ -131,6 +135,14 @@ export function FabricationJobTable() {
     setPrevCursors([]);
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setCursor('');
+    setPrevCursors([]);
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'desc');
     setCursor('');
@@ -194,6 +206,12 @@ export function FabricationJobTable() {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

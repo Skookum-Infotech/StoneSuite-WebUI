@@ -15,6 +15,8 @@ import { formatDateValue, LIST_DATE_OPTIONS } from '@/lib/dateUtils';
 import { CustomerLink } from '@/components/crm/CustomerLink';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { listViews, type ViewOf } from '@/lib/listViews';
 
 // Larger page size for CSV export — fewer round trips while paging through
 // every matching record (vs. the 25-row page size used for on-screen browsing).
@@ -47,6 +49,8 @@ const SORT_KEY: Record<SortField, string> = {
 function currency(n: number | undefined): string {
   return (n ?? 0).toLocaleString(undefined, { style: 'currency', currency: 'USD' });
 }
+
+const SAVED_VIEWS = listViews('sales-orders', SORT_FIELDS);
 
 export function SalesOrderTable({ toolbarActions }: { toolbarActions?: ReactNode }) {
   const navigate = useNavigate();
@@ -133,6 +137,14 @@ export function SalesOrderTable({ toolbarActions }: { toolbarActions?: ReactNode
     setPrevCursors([]);
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setCursor('');
+    setPrevCursors([]);
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'desc');
     setCursor('');
@@ -197,6 +209,12 @@ export function SalesOrderTable({ toolbarActions }: { toolbarActions?: ReactNode
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

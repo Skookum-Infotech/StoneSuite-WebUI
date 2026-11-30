@@ -18,6 +18,8 @@ import { EXPENSE_STATUS_COLORS } from '@/lib/expenseForm';
 import type { ExpenseSearchRequest } from '@/types/expense';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { filteredListViews, type ViewOf } from '@/lib/listViews';
 
 // Columns still shown below the sm breakpoint (indexes into the header row); the rest return from sm up.
 const PHONE_COLUMNS = new Set([0, 1, 3, 5]);
@@ -63,6 +65,8 @@ const APPROVAL_COLORS: Record<string, string> = {
 function currency(n: number | undefined): string {
   return (n ?? 0).toLocaleString(undefined, { style: 'currency', currency: 'USD' });
 }
+
+const SAVED_VIEWS = filteredListViews('expenses', SORT_FIELDS, EMPTY_FILTER_STATE);
 
 export function ExpenseTable() {
   const navigate = useNavigate();
@@ -166,6 +170,15 @@ export function ExpenseTable() {
     setPrevCursors([]);
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setFilters(view.filters);
+    setCursor('');
+    setPrevCursors([]);
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'desc');
     setCursor('');
@@ -248,6 +261,12 @@ export function ExpenseTable() {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir, filters }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

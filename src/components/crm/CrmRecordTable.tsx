@@ -23,6 +23,8 @@ import {
 } from '@/types/tenant';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { filteredListViews, type ViewOf } from '@/lib/listViews';
 
 // ── Avatar helpers ─────────────────────────────────────────────────────────────
 
@@ -132,6 +134,10 @@ export function CrmRecordTable({ config }: Props) {
   });
   const [nameFilter,    setNameFilter]    = useState(debouncedName);
   const [statusFilter,  setStatusFilter]  = useState('');
+  const savedViews = useMemo(
+    () => filteredListViews(`crm-${config.workflowKey}`, SORT_FIELDS, { status: '' }),
+    [config.workflowKey],
+  );
 
   // ── cursor-stack pagination ────────────────────────────────────────────────
   // cursor     = the cursor sent with the current request ('' = page 1)
@@ -226,6 +232,16 @@ export function CrmRecordTable({ config }: Props) {
     selection.clear();
     setNameFilter('');
     setStatusFilter('');
+    setCursor('');
+    setPrevCursors([]);
+  }
+
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof savedViews>) {
+    setNameFilter(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setStatusFilter(view.filters.status);
+    selection.clear();
     setCursor('');
     setPrevCursors([]);
   }
@@ -347,6 +363,12 @@ export function CrmRecordTable({ config }: Props) {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={savedViews}
+          current={{ term: nameFilter, sortBy, sortDir, filters: { status: statusFilter } }}
+          onApply={applyView}
+        />
 
         {/* Clear filters */}
         {hasFilters && (
