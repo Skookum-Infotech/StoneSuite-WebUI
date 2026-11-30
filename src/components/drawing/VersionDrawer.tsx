@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import type { Drawing } from '@/types/drawing';
 import { DrawingConflictError, drawingService, type VersionSummary } from '@/services/drawingService';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 function formatUpdated(v: VersionSummary): string {
   return `Version ${v.version} — ${v.updatedBy.name || 'Unknown'}, ${new Date(v.updatedAt).toLocaleString()}`;
@@ -55,12 +56,12 @@ export function VersionDrawer({ salesOrderId, currentVersion, onRestored, onClos
   const pieceCount = preview ? preview.areas.reduce((sum, a) => sum + a.pieces.length, 0) : 0;
 
   return createPortal(
-    <div
+    <ModalShell
       role="dialog"
       aria-modal="true"
       aria-labelledby="version-drawer-title"
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 flex max-h-[80vh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-xl bg-white p-6 shadow-2xl">
         <h3 id="version-drawer-title" className="text-sm font-bold text-stone-900">Version history</h3>
@@ -106,7 +107,7 @@ export function VersionDrawer({ salesOrderId, currentVersion, onRestored, onClos
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

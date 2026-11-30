@@ -6,6 +6,7 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { CreatedOrderDetails } from '@/pages/sales/created-order/components/CreatedOrderDetails';
 import type { CreatedOrder } from '@/types/createdOrder';
 import { CustomerOrderFormEditor } from './CustomerOrderFormEditor';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 interface CustomerOrderFormDialogProps {
   orderId: string;
@@ -28,16 +29,13 @@ export function CustomerOrderFormDialog({ orderId, form, isDraft, onClose }: Cus
   const contentRef = useModalDialog(onClose);
   const stopEditing = useCallback(() => setEditing(false), []);
 
-  // z-50, not the 9999 other dialogs use: the date pickers inside this form open
-  // in a popover at z-50, which must sit above the overlay (it is appended to
-  // the body after it, so equal z-index puts it on top).
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="customer-order-form-title"
-      onClick={(e) => e.target === e.currentTarget && !editing && onClose()}
+      onDismiss={() => !editing && onClose()}
     >
       <div
         ref={contentRef}
@@ -101,7 +99,7 @@ export function CustomerOrderFormDialog({ orderId, form, isDraft, onClose }: Cus
           </div>
         )}
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

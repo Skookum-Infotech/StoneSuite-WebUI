@@ -8,6 +8,7 @@
 
 import { createPortal } from 'react-dom';
 import { useModalDialog } from '@/hooks/useModalDialog';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 export function ConflictDialog({ onReloadLatest, onSaveAsCopy, onClose }: {
   onReloadLatest: () => void; onSaveAsCopy: () => void; onClose: () => void;
@@ -15,12 +16,12 @@ export function ConflictDialog({ onReloadLatest, onSaveAsCopy, onClose }: {
   const contentRef = useModalDialog(onClose);
 
   return createPortal(
-    <div
+    <ModalShell
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawing-conflict-dialog-title"
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl">
         <h3 id="drawing-conflict-dialog-title" className="text-sm font-bold text-stone-900">
@@ -47,7 +48,7 @@ export function ConflictDialog({ onReloadLatest, onSaveAsCopy, onClose }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

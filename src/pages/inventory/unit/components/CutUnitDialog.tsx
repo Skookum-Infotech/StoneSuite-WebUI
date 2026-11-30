@@ -8,6 +8,7 @@ import { useModalDialog } from '@/hooks/useModalDialog';
 import { useInventoryLookups } from '@/hooks/useInventoryLookups';
 import { ReasonSelect } from '@/components/inventory/ReasonSelect';
 import type { InventoryUnit, CutPiece, CutResult } from '@/types/inventory';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 let seq = 0;
 function nextKey() { seq += 1; return `piece-${seq}`; }
@@ -61,7 +62,7 @@ export function CutUnitDialog({ unit, onClose, onCut }: {
   });
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="cut-unit-title" onClick={(e) => e.target === e.currentTarget && !isPending && onClose()}>
+    <ModalShell className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="cut-unit-title" onDismiss={() => !isPending && onClose()}>
       <div ref={contentRef} tabIndex={-1} className="w-full max-w-lg max-h-[85vh] overflow-y-auto modal-scrollbar rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -132,7 +133,7 @@ export function CutUnitDialog({ unit, onClose, onCut }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { useDrawingEditor } from './DrawingEditorContext';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 const ROW_BUTTON_CLASS = 'rounded px-1.5 py-0.5 text-xs text-stone-300 hover:bg-stone-700 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent';
 
@@ -178,12 +179,12 @@ function DeleteAreaDialog({ areaName, onConfirm, onClose }: {
   const contentRef = useModalDialog(onClose);
 
   return createPortal(
-    <div
+    <ModalShell
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-area-dialog-title"
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl">
         <h3 id="delete-area-dialog-title" className="text-sm font-bold text-stone-900">
@@ -199,7 +200,7 @@ function DeleteAreaDialog({ areaName, onConfirm, onClose }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

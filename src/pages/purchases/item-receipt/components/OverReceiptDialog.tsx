@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import type { OverReceiptLine } from '@/lib/itemReceiptErrors';
 import { OverReceiptPanel, OVER_RECEIPT_TITLE_ID } from './OverReceiptPanel';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Modal shown by the New Item Receipt page when save-and-post is refused for
 // exceeding the ordered quantity. Nothing was saved (the backend creates and
@@ -19,9 +20,9 @@ export function OverReceiptDialog({ lines, canApprove, isPending, onConfirm, onC
   const contentRef = useModalDialog(onClose);
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
-      onClick={(e) => e.target === e.currentTarget && !isPending && onClose()}
+      onDismiss={() => !isPending && onClose()}
     >
       <div
         ref={contentRef}
@@ -39,7 +40,7 @@ export function OverReceiptDialog({ lines, canApprove, isPending, onConfirm, onC
           actions={{ onConfirm: () => onConfirm(reason.trim()), onClose }}
         />
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

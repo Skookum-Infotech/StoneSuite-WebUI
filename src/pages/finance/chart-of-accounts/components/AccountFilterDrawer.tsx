@@ -8,6 +8,7 @@ import { chartOfAccountsService } from '@/services/chartOfAccountsService';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { EMPTY_ACCOUNT_TABLE_FILTER_STATE, type AccountTableFilterState } from '@/lib/coaFilters';
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from '@/types/chartOfAccounts';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Filter drawer for the Chart of Accounts table view — mirrors
 // ItemReceiptFilterDrawer's "mount only while open" pattern. Does not offer
@@ -36,12 +37,12 @@ export function AccountFilterDrawer({ onClose, value, onApply }: {
     : categoryData?.subCategories ?? [];
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9998] flex justify-end bg-black/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="coa-filter-drawer-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="flex h-full w-full max-w-sm flex-col bg-white shadow-2xl outline-none">
         <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3.5 shrink-0">
@@ -143,7 +144,7 @@ export function AccountFilterDrawer({ onClose, value, onApply }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

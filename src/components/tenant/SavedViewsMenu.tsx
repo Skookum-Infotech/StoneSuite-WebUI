@@ -2,33 +2,32 @@ import { useId, useState, type FormEvent } from 'react';
 import { Bookmark, Trash2 } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 import { useSavedViews } from '@/hooks/useSavedViews';
-import {
-  INVOICE_VIEWS_PAGE, isInvoiceViewState, sameInvoiceView, type InvoiceViewState,
-} from '@/lib/invoiceSavedViews';
+import { sameListView, type ListViewConfig, type ListViewState } from '@/lib/listViews';
 import { ADD_VIEW_MESSAGES, MAX_VIEW_NAME_LENGTH } from '@/lib/savedViews';
 
 const BTN =
   'flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 h-8 text-xs font-medium text-stone-600 hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors';
 
 /**
- * Save the current search and sort as a named view, and apply or delete the
- * ones already saved. Views live in this browser for the signed-in user, so
- * they are not shared and do not follow to another device. The dropdown shows
- * the saved view the screen currently matches, if any.
+ * Save a list's current search, sort and filters as a named view, and apply or
+ * delete the ones already saved. Views live in this browser for the signed-in
+ * user, so they are not shared and do not follow to another device. The
+ * dropdown shows the saved view the screen currently matches, if any.
  */
-export function InvoiceSavedViews({
-  current, onApply,
+export function SavedViewsMenu<S extends ListViewState>({
+  config, current, onApply,
 }: {
-  current: InvoiceViewState;
-  onApply: (state: InvoiceViewState) => void;
+  config: ListViewConfig<S>;
+  current: NoInfer<S>;
+  onApply: (state: NoInfer<S>) => void;
 }) {
-  const { views, add, remove, persisted } = useSavedViews(INVOICE_VIEWS_PAGE, isInvoiceViewState);
+  const { views, add, remove, persisted } = useSavedViews(config.page, config.isState);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
 
-  const matching = views.find((v) => sameInvoiceView(v.state, current));
+  const matching = views.find((v) => sameListView(v.state, current));
 
   function save(e: FormEvent) {
     e.preventDefault();

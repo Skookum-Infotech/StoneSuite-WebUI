@@ -19,10 +19,10 @@ import { SelectAllCheckbox, SelectRowCheckbox } from '@/components/tenant/Select
 import type { InvoiceSearchRequest } from '@/types/invoice';
 import { formatDateValue, LIST_DATE_OPTIONS } from '@/lib/dateUtils';
 import { CustomerLink } from '@/components/crm/CustomerLink';
-import { InvoiceSavedViews } from './InvoiceSavedViews';
-import type { InvoiceViewState } from '@/lib/invoiceSavedViews';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { listViews, type ViewOf } from '@/lib/listViews';
 
 const EXPORT_PAGE_SIZE = 200;
 
@@ -51,6 +51,8 @@ const SORT_KEY: Record<SortField, string> = {
   grandTotal: 'grand_total',
   balanceDue: 'balance_due',
 };
+
+const SAVED_VIEWS = listViews('invoices', SORT_FIELDS);
 
 export function InvoiceTable() {
   const navigate = useNavigate();
@@ -164,8 +166,8 @@ export function InvoiceTable() {
     downloadCsv(buildCsvFilename('Invoice'), buildCsvText(INVOICE_CSV_HEADERS, rows.map(invoiceCsvRow)));
   }
 
-  // A saved view is the same as typing the search and picking the sort by hand.
-  function applyView(view: InvoiceViewState) {
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
     setTerm(view.term);
     setSort(view.sortBy, view.sortDir);
     setCursor('');
@@ -231,7 +233,11 @@ export function InvoiceTable() {
           ))}
         </div>
 
-        <InvoiceSavedViews current={{ term, sortBy, sortDir }} onApply={applyView} />
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

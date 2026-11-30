@@ -8,6 +8,7 @@ import { useModalDialog } from '@/hooks/useModalDialog';
 import { purchaseOrderService } from '@/services/purchaseOrderService';
 import { PO_STATUS_COLORS } from '@/lib/purchaseOrderForm';
 import { RECEIVABLE_PO_STATUS_CODES } from '@/lib/itemReceiptForm';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 const RESULT_LIMIT = 15;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -45,12 +46,12 @@ export function PurchaseOrderPickerDialog({ onClose, onSelect, onCreatePurchaseO
   const records = data?.records ?? [];
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="po-picker-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 flex max-h-[80vh] w-full max-w-lg flex-col rounded-xl bg-white shadow-2xl outline-none">
         <div className="shrink-0 border-b border-stone-200 px-5 py-4">
@@ -142,7 +143,7 @@ export function PurchaseOrderPickerDialog({ onClose, onSelect, onCreatePurchaseO
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

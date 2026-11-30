@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { chartOfAccountsService } from '@/services/chartOfAccountsService';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Renders a 409 that carries blockingSlots (AD-7) — naming the default-slot(s)
 // pointing at the account and deep-linking to Default Accounts so the user
@@ -27,12 +28,12 @@ export function BlockingSlotsDialog({
   const labelFor = (key: string) => defaults.find((s) => s.key === key)?.label ?? key;
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="blocking-slots-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -75,7 +76,7 @@ export function BlockingSlotsDialog({
           </Link>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

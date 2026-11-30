@@ -81,6 +81,7 @@ export const TOKEN_SOURCE_LABELS: Record<string, string> = {
   doc_extract: 'Document extraction',
   report_interpret: 'Report builder',
   import: 'Data import',
+  indexing: 'Search indexing',
   other: 'Other',
 };
 

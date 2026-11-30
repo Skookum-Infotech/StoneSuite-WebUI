@@ -24,14 +24,15 @@ const NO_WORKFLOW: WorkflowBlock = { stages: [] };
 
 /** Sidebar card above Quick Actions showing the whole flow a record belongs to
  *  (Quote to Payment, or Requisition to Payment), with each stage's linked
- *  record and status. Clicking a stage pins its sub-status panel open; only one is open at a time. */
+ *  record and status. Pointing at a stage shows its sub-status panel; only one is open at a time. */
 export function WorkflowCard({ module, statusCode, statusLabel, workflow = NO_WORKFLOW, links = NO_LINKS }: WorkflowCardProps) {
   const merged = useDerivedWorkflow(links, workflow);
   const view = buildWorkflowStages(module, statusLabel, merged, statusCode);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  // A pinned panel closes on Esc or a click outside the card, nothing else.
+  // Besides the pointer leaving the card, Esc and an outside click close the panel
+  // (keyboard and touch users never "leave").
   useEffect(() => {
     if (!openKey) return undefined;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenKey(null); };
@@ -47,7 +48,7 @@ export function WorkflowCard({ module, statusCode, statusLabel, workflow = NO_WO
   if (!view) return null;
 
   return (
-    <div ref={cardRef} className="mb-4 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+    <div ref={cardRef} className="mb-4 rounded-xl border border-stone-200 bg-white p-4 shadow-sm" onMouseLeave={() => setOpenKey(null)}>
       <div className="mb-2.5 flex items-center justify-between">
         <p className="text-xs font-semibold text-stone-500">Progress Bar</p>
         <span className="text-2xs text-stone-500">Stage {view.hereIndex + 1} of {view.stages.length}</span>
@@ -61,8 +62,7 @@ export function WorkflowCard({ module, statusCode, statusLabel, workflow = NO_WO
             hereStatusCode={statusCode}
             lineColor={connectorColor(view.stages, idx)}
             open={openKey === stage.key}
-            locked={openKey !== null && openKey !== stage.key}
-            onToggle={() => setOpenKey((cur) => (cur === null ? stage.key : cur === stage.key ? null : cur))}
+            onOpenChange={(open) => setOpenKey(open ? stage.key : null)}
           />
         ))}
       </ol>

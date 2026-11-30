@@ -14,6 +14,8 @@ import { ItemFilterDrawer } from './ItemFilterDrawer';
 import type { InventoryItemSearchRequest } from '@/types/inventory';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { filteredListViews, type ViewOf } from '@/lib/listViews';
 
 const EXPORT_PAGE_SIZE = 200;
 
@@ -23,6 +25,8 @@ const PAGE_SIZE = 25;
 
 const SORT_LABELS: Record<SortField, string> = { sku: 'SKU', name: 'Name' };
 const SORT_FIELDS = Object.keys(SORT_LABELS) as SortField[];
+
+const SAVED_VIEWS = filteredListViews('inventory-items', SORT_FIELDS, EMPTY_FILTER_STATE);
 
 export function ItemTable() {
   const navigate = useNavigate();
@@ -107,6 +111,15 @@ export function ItemTable() {
     setPrevCursors([]);
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setFilters(view.filters);
+    setCursor('');
+    setPrevCursors([]);
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'asc');
     setCursor('');
@@ -177,6 +190,12 @@ export function ItemTable() {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir, filters }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button onClick={clearFilters} className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 h-8 text-xs text-stone-500 hover:bg-stone-50 transition-colors">

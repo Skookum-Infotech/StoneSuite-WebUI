@@ -11,6 +11,7 @@ import { statusToastLabel } from '@/lib/statusToast';
 import { cn } from '@/lib/utils';
 import { BT_STATUS_CODES, btActions, type BtAction } from '@/lib/binTransferStatus';
 import type { BinTransfer } from '@/types/binTransfer';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 const COMPLETE_TO = 'COMP';
 const CANCEL_TO = 'CANC';
@@ -70,12 +71,12 @@ function ConfirmDialog({ action, slabCount, pending, error, onConfirm, onClose }
   const destructive = action.to === CANCEL_TO;
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      onClick={(e) => e.target === e.currentTarget && !pending && onClose()}
+      onDismiss={() => !pending && onClose()}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-3 flex items-center gap-3">
@@ -129,7 +130,7 @@ function ConfirmDialog({ action, slabCount, pending, error, onConfirm, onClose }
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

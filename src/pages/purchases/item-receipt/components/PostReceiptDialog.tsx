@@ -9,6 +9,7 @@ import { apiErrorMessage } from '@/api/tenantClient';
 import { overReceiptDetails, type OverReceiptLine } from '@/lib/itemReceiptErrors';
 import type { ItemReceipt } from '@/types/itemReceipt';
 import { OverReceiptPanel, OVER_RECEIPT_TITLE_ID } from './OverReceiptPanel';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 type PostBranch = 'confirm' | 'approve' | 'escalate';
 
@@ -62,9 +63,9 @@ function PostReceiptDialogPanel({ itemReceiptId, onClose, onPosted }: {
   const branch: PostBranch = !overReceipt ? 'confirm' : canApprove ? 'approve' : 'escalate';
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
-      onClick={(e) => e.target === e.currentTarget && !post.isPending && onClose()}
+      onDismiss={() => !post.isPending && onClose()}
     >
       {/* Keyed on `branch` so the panel fully remounts when the dialog's content
           swaps to a structurally different view — otherwise useModalDialog's
@@ -84,7 +85,7 @@ function PostReceiptDialogPanel({ itemReceiptId, onClose, onPosted }: {
         onConfirm={() => post.mutate(undefined)}
         onConfirmOverReceipt={() => post.mutate(reason)}
       />
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

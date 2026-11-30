@@ -6,6 +6,7 @@ import { refundService } from '@/services/refundService';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { DangerZoneAction } from '@/components/tenant/DangerZoneCard';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Mirrors DeletePaymentDialog. The 409 "has live applications" server message
 // (backend AD-9: delete blocked while applications exist — unapply or void
@@ -59,12 +60,12 @@ function DeleteRefundModal({ label, error, isPending, onConfirm, onClose }: {
   const contentRef = useModalDialog(onClose);
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-refund-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl">
         <div className="mb-4 flex items-center gap-3">
@@ -111,7 +112,7 @@ function DeleteRefundModal({ label, error, isPending, onConfirm, onClose }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }
