@@ -32,11 +32,11 @@ export function QuickBooksAutoSyncRow({ status, canConfigure }: QuickBooksAutoSy
     <div className="mt-5 flex items-start justify-between gap-4 rounded-lg border border-stone-200 px-4 py-3 dark:border-stone-800">
       <div className="min-w-0">
         <p id={labelId} className="text-sm font-semibold text-stone-900 dark:text-white">
-          Sync customers automatically
+          Sync automatically
         </p>
         <p id={descId} className="mt-0.5 text-xs text-stone-500">
-          Once a day, and a few seconds after a customer is approved or changes status. Edits made in QuickBooks
-          arrive with the daily run, or when you press Sync customers now.
+          Customers, items and invoices, once a day and a few seconds after one is saved or changes status. Edits made
+          in QuickBooks arrive with the daily run, or when you press one of the Sync buttons below.
         </p>
         <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-300">
           {status.lastSyncedAt ? `Last synced ${relativeTime(status.lastSyncedAt)}` : 'Not synced yet'}
@@ -48,7 +48,7 @@ export function QuickBooksAutoSyncRow({ status, canConfigure }: QuickBooksAutoSy
         disabled={!canConfigure || setAutoSync.isPending}
         aria-labelledby={labelId}
         aria-describedby={descId}
-        aria-label="Sync customers automatically"
+        aria-label="Sync automatically"
       />
     </div>
   );

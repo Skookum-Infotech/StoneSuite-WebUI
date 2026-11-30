@@ -36,7 +36,7 @@ describe('QuickBooksAutoSyncRow', () => {
   it('turns automatic sync off when the switch is flipped', async () => {
     setAutoSync.mockResolvedValue({ ...base, autoSync: false });
     renderRow(base);
-    const toggle = screen.getByRole('switch', { name: 'Sync customers automatically' });
+    const toggle = screen.getByRole('switch', { name: 'Sync automatically' });
     expect(toggle).toBeChecked();
     await userEvent.click(toggle);
     await waitFor(() => expect(setAutoSync).toHaveBeenCalledWith(false));
@@ -44,6 +44,6 @@ describe('QuickBooksAutoSyncRow', () => {
 
   it('is read-only without Integration Configure access', () => {
     renderRow(base, false);
-    expect(screen.getByRole('switch', { name: 'Sync customers automatically' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Sync automatically' })).toBeDisabled();
   });
 });

@@ -17,6 +17,8 @@ const CRM_RECORDS_KEY = 'crm-records';
 const CUSTOMER_KEY = 'customer';
 /** React Query key root for the inventory item list. */
 const ITEMS_KEY = 'inventory-items';
+/** React Query key root for the invoice list. */
+const INVOICES_KEY = 'invoices';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -79,6 +81,12 @@ export default function QuickBooksPage() {
   const syncItems = useMutation({
     mutationFn: quickbooksService.syncItems,
     onSuccess: (r) => onSynced(r, 'Items', [ITEMS_KEY]),
+    onSettled: refreshLog,
+  });
+
+  const syncInvoices = useMutation({
+    mutationFn: quickbooksService.syncInvoices,
+    onSuccess: (r) => onSynced(r, 'Invoices', [INVOICES_KEY]),
     onSettled: refreshLog,
   });
 
@@ -151,6 +159,15 @@ export default function QuickBooksPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => syncInvoices.mutate()}
+                  disabled={syncInvoices.isPending}
+                  aria-label="Sync invoices with QuickBooks now"
+                  className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-950 hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {syncInvoices.isPending ? 'Syncing invoices…' : 'Sync invoices now'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => check.mutate()}
                   disabled={check.isPending}
                   aria-label="Check QuickBooks connection"
@@ -194,11 +211,11 @@ export default function QuickBooksPage() {
           </>
         )}
 
-        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error) && (
+        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error || syncInvoices.error) && (
           <div className="mt-3">
             <ErrorNote>
               {apiErrorMessage(
-                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error,
+                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error ?? syncInvoices.error,
                 'The QuickBooks request failed.',
               )}
             </ErrorNote>

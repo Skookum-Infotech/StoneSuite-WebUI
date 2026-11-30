@@ -57,12 +57,12 @@ export function describeLogEntry(e: { direction: string; entityType: string }): 
 }
 
 /** What a sync is about, for the "already in step" wording. */
-export type SyncNoun = 'Customers' | 'Items';
+export type SyncNoun = 'Customers' | 'Items' | 'Invoices';
 
 /**
- * One-line summary of a customer or item sync for the toast, e.g. "12 sent, 3
- * received, 1 skipped". Zero counts are left out; a run that did nothing says so.
- * Imported customers arrive as Drafts; imported items are simply items.
+ * One-line summary of a customer, item or invoice sync for the toast, e.g. "12 sent,
+ * 3 received, 1 skipped". Zero counts are left out; a run that did nothing says so.
+ * Imported customers arrive as Drafts; imported items and invoices are simply that.
  */
 export function summarizeSync(r: QuickBooksCustomerSyncResult, noun: SyncNoun = 'Customers'): string {
   const parts: [number, string][] = [
