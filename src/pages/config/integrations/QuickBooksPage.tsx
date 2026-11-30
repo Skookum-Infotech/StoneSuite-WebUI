@@ -21,6 +21,8 @@ const ITEMS_KEY = 'inventory-items';
 const INVOICES_KEY = 'invoices';
 /** React Query key root for the payment list. */
 const PAYMENTS_KEY = 'payments';
+/** React Query key root for the credit memo list. */
+const CREDIT_MEMOS_KEY = 'creditMemos';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -97,6 +99,16 @@ export default function QuickBooksPage() {
     onSuccess: (r) => {
       // Payments change invoice balances too, so both lists are refreshed.
       onSynced(r, 'Payments', [PAYMENTS_KEY]);
+      void qc.invalidateQueries({ queryKey: [INVOICES_KEY] });
+    },
+    onSettled: refreshLog,
+  });
+
+  const syncCreditMemos = useMutation({
+    mutationFn: quickbooksService.syncCreditMemos,
+    onSuccess: (r) => {
+      // Applying a credit changes the invoice's balance too, so both lists are refreshed.
+      onSynced(r, 'Credit memos', [CREDIT_MEMOS_KEY]);
       void qc.invalidateQueries({ queryKey: [INVOICES_KEY] });
     },
     onSettled: refreshLog,
@@ -189,6 +201,15 @@ export default function QuickBooksPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => syncCreditMemos.mutate()}
+                  disabled={syncCreditMemos.isPending}
+                  aria-label="Sync credit memos with QuickBooks now"
+                  className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-950 hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {syncCreditMemos.isPending ? 'Syncing credit memos…' : 'Sync credit memos now'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => check.mutate()}
                   disabled={check.isPending}
                   aria-label="Check QuickBooks connection"
@@ -232,11 +253,11 @@ export default function QuickBooksPage() {
           </>
         )}
 
-        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error || syncInvoices.error || syncPayments.error) && (
+        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error || syncInvoices.error || syncPayments.error || syncCreditMemos.error) && (
           <div className="mt-3">
             <ErrorNote>
               {apiErrorMessage(
-                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error ?? syncInvoices.error ?? syncPayments.error,
+                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error ?? syncInvoices.error ?? syncPayments.error ?? syncCreditMemos.error,
                 'The QuickBooks request failed.',
               )}
             </ErrorNote>

@@ -57,6 +57,13 @@ export const quickbooksService = {
     tenantClient
       .post<{ success: boolean; result: QuickBooksCustomerSyncResult }>(`${BASE}/sync/payments`)
       .then((r) => r.data.result),
+  // One two-way credit memo sync (newest edit wins), including where each credit was
+  // applied to an invoice; the result counts what happened. Customers, items and invoices
+  // should be synced first.
+  syncCreditMemos: () =>
+    tenantClient
+      .post<{ success: boolean; result: QuickBooksCustomerSyncResult }>(`${BASE}/sync/credit-memos`)
+      .then((r) => r.data.result),
   // Turns the automatic syncs on or off; answers with the refreshed status.
   setAutoSync: (enabled: boolean) =>
     tenantClient
