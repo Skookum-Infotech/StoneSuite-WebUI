@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { WorkflowCard } from './WorkflowCard';
@@ -54,36 +54,87 @@ describe('WorkflowCard', () => {
     expect(rings[0].closest('li')).toHaveAttribute('aria-current', 'step');
   });
 
-  it('opens one pinned panel at a time and locks the other stages until it closes', async () => {
+  it('shows a stage panel on hover and swaps it as soon as the next stage is hovered', async () => {
     const user = userEvent.setup();
     renderCard(workflow);
     const req = screen.getByRole('button', { name: /Requisition/ });
     const po = screen.getByRole('button', { name: /Purchase order/ });
-    await user.click(req);
-    expect(req).toHaveAttribute('aria-expanded', 'true');
-    await user.click(po);
-    expect(po).toHaveAttribute('aria-expanded', 'false');
-    expect(req).toHaveAttribute('aria-expanded', 'true');
-    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await user.hover(req);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Requisition REQ-0014');
+    await user.hover(po);
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Purchase order');
     expect(req).toHaveAttribute('aria-expanded', 'false');
+    expect(po).toHaveAttribute('aria-expanded', 'true');
+    await user.unhover(po);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('shows the sub-statuses of a stage that has not started', async () => {
+    const user = userEvent.setup();
+    renderCard(workflow);
+    await user.hover(screen.getByRole('button', { name: /Vendor bill/ }));
+    const panel = within(screen.getByRole('tooltip'));
+    expect(panel.getByText('Vendor bill')).toBeInTheDocument();
+    expect(panel.getAllByRole('listitem').length).toBeGreaterThan(1);
+    expect(panel.queryByText('(current)')).not.toBeInTheDocument();
+  });
+
+  it('keeps the panel open while the pointer is inside it', async () => {
+    const user = userEvent.setup();
+    renderCard(workflow);
+    await user.hover(screen.getByRole('button', { name: /Purchase order/ }));
+    const po = screen.getByRole('button', { name: /Purchase order/ });
+    // user-event sends no relatedTarget, which React needs to tell a move into
+    // the panel from a move off the card.
+    fireEvent.mouseOut(po, { relatedTarget: screen.getByRole('tooltip') });
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.mouseOut(screen.getByRole('tooltip'), { relatedTarget: document.body });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('keeps the panel open on repeat clicks and closes it on Esc or an outside click', async () => {
+    const user = userEvent.setup();
+    renderCard(workflow);
+    const po = screen.getByRole('button', { name: /Purchase order/ });
+    await user.click(po);
     await user.click(po);
     expect(po).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+    expect(po).toHaveAttribute('aria-expanded', 'false');
+    await user.click(po);
     await user.click(document.body);
     expect(po).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('toggles a panel from the keyboard', async () => {
+    const user = userEvent.setup();
+    renderCard(workflow);
+    const req = screen.getByRole('button', { name: /Requisition/ });
+    await user.tab();
+    expect(req).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(req).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Enter}');
+    expect(req).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('expands the hidden steps in place instead of navigating', async () => {
     const user = userEvent.setup();
     render(withClient(<WorkflowCard module="fabrication" statusCode="ORCV" statusLabel="Order Received" />));
     await user.click(screen.getByRole('button', { name: /Fabrication/ }));
-    await user.click(screen.getByRole('button', { name: /3 more steps/ }));
+    // A bare click: user-event's pointer move would read as leaving the card.
+    fireEvent.click(screen.getByRole('button', { name: /3 more steps/ }));
     expect(screen.getByRole('button', { name: 'Show fewer' })).toBeInTheDocument();
     expect(screen.queryByText(/more steps/)).not.toBeInTheDocument();
   });
 
-  it("lists the current record's sub-statuses in the panel", () => {
+  it("lists the current record's sub-statuses in the panel", async () => {
+    const user = userEvent.setup();
     renderCard(workflow);
-    const panel = within(screen.getAllByRole('tooltip')[1]);
+    await user.hover(screen.getByRole('button', { name: /Purchase order/ }));
+    const panel = within(screen.getByRole('tooltip'));
     expect(panel.getByText('Partially Received')).toBeInTheDocument();
     expect(panel.getByText(/Sent/)).toBeInTheDocument();
   });
@@ -100,7 +151,7 @@ describe('WorkflowCard', () => {
     );
     render(withClient(<WorkflowCard module="invoice" statusCode="SENT" statusLabel="Sent" links={{ salesOrderId: 'so-1' }} />));
     const link = await screen.findByRole('button', { name: /Sales order/ });
-    expect(link).toHaveTextContent('SO-0042');
+    await waitFor(() => expect(link).toHaveTextContent('SO-0042'));
   });
 
   it('shows the source purchase order on an item receipt even when the server sent no workflow block', async () => {
@@ -112,7 +163,7 @@ describe('WorkflowCard', () => {
     ]);
     render(withClient(<WorkflowCard module="itemReceipt" statusCode="PART" statusLabel="Partial" links={{ purchaseOrderId: 'po-1' }} />));
     const link = await screen.findByRole('button', { name: /Purchase order/ });
-    expect(link).toHaveTextContent('PORD-000020');
+    await waitFor(() => expect(link).toHaveTextContent('PORD-000020'));
   });
 
   it('shows the receipt on a purchase order once one is created', async () => {
@@ -121,7 +172,7 @@ describe('WorkflowCard', () => {
     ]);
     render(withClient(<WorkflowCard module="purchaseOrder" statusCode="PART" statusLabel="Partially Received" links={{ purchaseOrderId: 'po-1' }} />));
     const link = await screen.findByRole('button', { name: /Receiving/ });
-    expect(link).toHaveTextContent('IRCT-000034');
+    await waitFor(() => expect(link).toHaveTextContent('IRCT-000034'));
   });
 
   it("colours the current status below the stage name with that status's pill colour", () => {
