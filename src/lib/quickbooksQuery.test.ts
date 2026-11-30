@@ -138,6 +138,8 @@ describe('summarizeSync for invoices and payments', () => {
     ['Payments' as const, { ...none, received: 2, failed: 1 }, '2 received, 1 failed'],
     ['Credit memos' as const, none, 'Credit memos are already in step.'],
     ['Credit memos' as const, { ...none, sent: 1, linked: 2 }, '1 sent, 2 linked'],
+    ['Refunds' as const, none, 'Refunds are already in step.'],
+    ['Refunds' as const, { ...none, sent: 2, imported: 1 }, '2 sent, 1 imported'],
   ])('%s %j -> %s', (noun, result, want) => {
     expect(summarizeSync(result, noun)).toBe(want);
   });

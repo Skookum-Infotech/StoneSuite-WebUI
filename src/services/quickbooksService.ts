@@ -64,6 +64,12 @@ export const quickbooksService = {
     tenantClient
       .post<{ success: boolean; result: QuickBooksCustomerSyncResult }>(`${BASE}/sync/credit-memos`)
       .then((r) => r.data.result),
+  // One two-way refund sync (StoneSuite's sent refunds against QuickBooks refund receipts,
+  // newest edit wins); the result counts what happened. Customers should be synced first.
+  syncRefunds: () =>
+    tenantClient
+      .post<{ success: boolean; result: QuickBooksCustomerSyncResult }>(`${BASE}/sync/refunds`)
+      .then((r) => r.data.result),
   // Turns the automatic syncs on or off; answers with the refreshed status.
   setAutoSync: (enabled: boolean) =>
     tenantClient

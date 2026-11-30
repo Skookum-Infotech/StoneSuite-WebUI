@@ -23,6 +23,8 @@ const INVOICES_KEY = 'invoices';
 const PAYMENTS_KEY = 'payments';
 /** React Query key root for the credit memo list. */
 const CREDIT_MEMOS_KEY = 'creditMemos';
+/** React Query key root for the refund list. */
+const REFUNDS_KEY = 'refunds';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -111,6 +113,12 @@ export default function QuickBooksPage() {
       onSynced(r, 'Credit memos', [CREDIT_MEMOS_KEY]);
       void qc.invalidateQueries({ queryKey: [INVOICES_KEY] });
     },
+    onSettled: refreshLog,
+  });
+
+  const syncRefunds = useMutation({
+    mutationFn: quickbooksService.syncRefunds,
+    onSuccess: (r) => onSynced(r, 'Refunds', [REFUNDS_KEY]),
     onSettled: refreshLog,
   });
 
@@ -210,6 +218,15 @@ export default function QuickBooksPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => syncRefunds.mutate()}
+                  disabled={syncRefunds.isPending}
+                  aria-label="Sync refunds with QuickBooks now"
+                  className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-950 hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {syncRefunds.isPending ? 'Syncing refunds…' : 'Sync refunds now'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => check.mutate()}
                   disabled={check.isPending}
                   aria-label="Check QuickBooks connection"
@@ -253,11 +270,11 @@ export default function QuickBooksPage() {
           </>
         )}
 
-        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error || syncInvoices.error || syncPayments.error || syncCreditMemos.error) && (
+        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error || syncInvoices.error || syncPayments.error || syncCreditMemos.error || syncRefunds.error) && (
           <div className="mt-3">
             <ErrorNote>
               {apiErrorMessage(
-                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error ?? syncInvoices.error ?? syncPayments.error ?? syncCreditMemos.error,
+                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error ?? syncInvoices.error ?? syncPayments.error ?? syncCreditMemos.error ?? syncRefunds.error,
                 'The QuickBooks request failed.',
               )}
             </ErrorNote>
