@@ -19,6 +19,8 @@ const CUSTOMER_KEY = 'customer';
 const ITEMS_KEY = 'inventory-items';
 /** React Query key root for the invoice list. */
 const INVOICES_KEY = 'invoices';
+/** React Query key root for the payment list. */
+const PAYMENTS_KEY = 'payments';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -87,6 +89,16 @@ export default function QuickBooksPage() {
   const syncInvoices = useMutation({
     mutationFn: quickbooksService.syncInvoices,
     onSuccess: (r) => onSynced(r, 'Invoices', [INVOICES_KEY]),
+    onSettled: refreshLog,
+  });
+
+  const syncPayments = useMutation({
+    mutationFn: quickbooksService.syncPayments,
+    onSuccess: (r) => {
+      // Payments change invoice balances too, so both lists are refreshed.
+      onSynced(r, 'Payments', [PAYMENTS_KEY]);
+      void qc.invalidateQueries({ queryKey: [INVOICES_KEY] });
+    },
     onSettled: refreshLog,
   });
 
@@ -168,6 +180,15 @@ export default function QuickBooksPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => syncPayments.mutate()}
+                  disabled={syncPayments.isPending}
+                  aria-label="Sync payments with QuickBooks now"
+                  className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-950 hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {syncPayments.isPending ? 'Syncing payments…' : 'Sync payments now'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => check.mutate()}
                   disabled={check.isPending}
                   aria-label="Check QuickBooks connection"
@@ -211,11 +232,11 @@ export default function QuickBooksPage() {
           </>
         )}
 
-        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error || syncInvoices.error) && (
+        {(connect.error || disconnect.error || check.error || syncCustomers.error || syncItems.error || syncInvoices.error || syncPayments.error) && (
           <div className="mt-3">
             <ErrorNote>
               {apiErrorMessage(
-                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error ?? syncInvoices.error,
+                connect.error ?? disconnect.error ?? check.error ?? syncCustomers.error ?? syncItems.error ?? syncInvoices.error ?? syncPayments.error,
                 'The QuickBooks request failed.',
               )}
             </ErrorNote>

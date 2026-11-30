@@ -51,6 +51,12 @@ export const quickbooksService = {
     tenantClient
       .post<{ success: boolean; result: QuickBooksCustomerSyncResult }>(`${BASE}/sync/invoices`)
       .then((r) => r.data.result),
+  // One two-way payment sync (newest edit wins); the result counts what happened.
+  // Customers and invoices should be synced first: a payment only goes once both are linked.
+  syncPayments: () =>
+    tenantClient
+      .post<{ success: boolean; result: QuickBooksCustomerSyncResult }>(`${BASE}/sync/payments`)
+      .then((r) => r.data.result),
   // Turns the automatic syncs on or off; answers with the refreshed status.
   setAutoSync: (enabled: boolean) =>
     tenantClient

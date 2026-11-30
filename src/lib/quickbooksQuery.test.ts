@@ -128,13 +128,15 @@ describe('summarizeSync for items', () => {
   });
 });
 
-describe('summarizeSync for invoices', () => {
+describe('summarizeSync for invoices and payments', () => {
   const none = { sent: 0, received: 0, imported: 0, linked: 0, skipped: 0, failed: 0 };
 
   it.each([
-    [none, 'Invoices are already in step.'],
-    [{ ...none, sent: 3, imported: 1, skipped: 2 }, '3 sent, 1 imported, 2 skipped'],
-  ])('%j -> %s', (result, want) => {
-    expect(summarizeSync(result, 'Invoices')).toBe(want);
+    ['Invoices' as const, none, 'Invoices are already in step.'],
+    ['Invoices' as const, { ...none, sent: 3, imported: 1, skipped: 2 }, '3 sent, 1 imported, 2 skipped'],
+    ['Payments' as const, none, 'Payments are already in step.'],
+    ['Payments' as const, { ...none, received: 2, failed: 1 }, '2 received, 1 failed'],
+  ])('%s %j -> %s', (noun, result, want) => {
+    expect(summarizeSync(result, noun)).toBe(want);
   });
 });
