@@ -2,6 +2,7 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 type Props = {
   title: string;
@@ -26,12 +27,12 @@ export function TenantDialog({ title, subtitle, tone, onClose, children }: Props
   }, [onClose]);
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div className="mx-4 w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
         <div className="mb-4 flex items-center gap-3">
@@ -55,7 +56,7 @@ export function TenantDialog({ title, subtitle, tone, onClose, children }: Props
         </div>
         {children}
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

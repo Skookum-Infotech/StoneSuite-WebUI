@@ -8,6 +8,7 @@ import { useModalDialog } from '@/hooks/useModalDialog';
 import { cn } from '@/lib/utils';
 import { UNIT_STATUS_AVAILABLE, UNIT_STATUS_RECEIVED, UNIT_STATUS_RESERVED } from '@/types/inventory';
 import type { InventoryUnit } from '@/types/inventory';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const PICKER_LIMIT = 30;
@@ -58,12 +59,12 @@ export function SlabPickerDialog({ warehouseId, addedIds, onAdd, onClose }: {
   }
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="slab-picker-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 flex max-h-[80vh] w-full max-w-xl flex-col rounded-xl bg-white shadow-2xl outline-none">
         <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-4">
@@ -168,7 +169,7 @@ export function SlabPickerDialog({ warehouseId, addedIds, onAdd, onClose }: {
           </div>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

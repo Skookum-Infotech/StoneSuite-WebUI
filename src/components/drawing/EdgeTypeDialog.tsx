@@ -18,6 +18,7 @@ import {
 } from '@/lib/drawing/edgeTypes';
 import { EdgeFinishPicker } from './EdgeFinishPicker';
 import { useSaveEdgeType } from './useEdgeTypes';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 const FIELD_CLASS = 'w-full rounded border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/30';
 const COLOR_FIELD_CLASS = 'h-8 w-14 cursor-pointer rounded border border-stone-300 bg-white p-0.5';
@@ -63,13 +64,12 @@ export function EdgeTypeDialog({ type, types, onSaved, onClose }: {
   };
 
   return createPortal(
-    <div
+    <ModalShell
       role="dialog"
       aria-modal="true"
       aria-labelledby="edge-type-dialog-title"
-      // z-50 like the Cutout dialog, so the pricing-type dropdown (a z-50 popover) opens above it.
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
@@ -147,7 +147,7 @@ export function EdgeTypeDialog({ type, types, onSaved, onClose }: {
           </div>
         </form>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

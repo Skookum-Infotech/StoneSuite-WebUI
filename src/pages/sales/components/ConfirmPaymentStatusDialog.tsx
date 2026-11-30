@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { Ban, Landmark, type LucideIcon } from 'lucide-react';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import type { PaymentHeaderCode } from '@/lib/paymentForm';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 interface ConfirmCopy {
   icon: LucideIcon;
@@ -55,12 +56,12 @@ export function ConfirmPaymentStatusDialog({ target, paymentNumber, pending, onC
   const Icon = copy.icon;
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-status-confirm-title"
-      onClick={(e) => e.target === e.currentTarget && !pending && onCancel()}
+      onDismiss={() => !pending && onCancel()}
     >
       <div ref={panelRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -98,7 +99,7 @@ export function ConfirmPaymentStatusDialog({ target, paymentNumber, pending, onC
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

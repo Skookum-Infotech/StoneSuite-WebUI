@@ -10,6 +10,7 @@ import { VendorBillPicker, type VendorBillRef } from '@/pages/purchases/vendor-p
 import type { VendorCredit } from '@/types/vendorCredit';
 import { formatMoney, currencyCodeFor } from '@/lib/formatMoney';
 import { lookupService } from '@/services/lookupService';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Applies part of a vendor credit's unapplied balance to one vendor bill.
 // Reuses VendorBillPicker (vendor-payment/components) rather than
@@ -46,12 +47,12 @@ export function ApplyToBillDialog({ credit, onClose, onApplied }: {
   const validAmount = Number.isFinite(parsedAmount) && parsedAmount > 0 && !overCap;
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="apply-vendor-credit-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -132,7 +133,7 @@ export function ApplyToBillDialog({ credit, onClose, onApplied }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

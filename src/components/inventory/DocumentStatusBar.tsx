@@ -6,6 +6,7 @@ import { useModalDialog } from '@/hooks/useModalDialog';
 import {
   docStatusLabel, docTransitionLabel, APPROVAL_TARGET_STATUS,
 } from '@/lib/inventoryDocumentStatus';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Renders one confirm-gated button per legal transition target, sourced
 // purely from the server's `nextStatuses` on the record's own GET (spec:
@@ -95,12 +96,12 @@ function TransitionConfirmDialog({ fromCode, toCode, onCancel, onConfirm }: {
   const isCancel = toCode === 'CANC';
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="doc-transition-confirm-title"
-      onClick={(e) => e.target === e.currentTarget && onCancel()}
+      onDismiss={onCancel}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -143,7 +144,7 @@ function TransitionConfirmDialog({ fromCode, toCode, onCancel, onConfirm }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

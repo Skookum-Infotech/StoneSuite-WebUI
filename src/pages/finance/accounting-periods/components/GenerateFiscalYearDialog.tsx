@@ -12,6 +12,7 @@ import { fieldLabelCls, readonlyCls } from '@/components/crm/formUtils';
 import { cn } from '@/lib/utils';
 import { MAX_GENERATE_YEARS } from '@/types/accountingPeriod';
 import type { AccountingCalendar, FiscalYear } from '@/types/accountingPeriod';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 const YEAR_OPTIONS = Array.from({ length: MAX_GENERATE_YEARS }, (_, i) => i + 1);
 
@@ -71,12 +72,12 @@ export function GenerateFiscalYearDialog({ onClose, fiscalYears, calendar }: {
     list.length > 1 ? `${list[0].name} – ${list[list.length - 1].name}` : list[0]?.name;
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="generate-fy-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-md rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -178,7 +179,7 @@ export function GenerateFiscalYearDialog({ onClose, fiscalYears, calendar }: {
           )}
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

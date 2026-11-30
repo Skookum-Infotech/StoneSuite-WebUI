@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import type { SAMLConfig, SAMLProvider } from "@/types/tenant";
 import { SamlDerivedFields } from "./SamlDerivedFields";
 import { EnabledToggle } from "./EnabledToggle";
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Partial, not exhaustive: SAMLProvider also accepts a custom slug (see its
 // definition in types/tenant.ts) that has no entry here, and falls back to
@@ -264,14 +265,12 @@ export function SamlConnectForm({ provider }: SamlConnectFormProps) {
       )}
 
       {confirmingDelete && existing && (
-        <div
+        <ModalShell
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-saml-config-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setConfirmingDelete(false);
-          }}
+          onDismiss={() => setConfirmingDelete(false)}
         >
           <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
             <div className="flex items-start gap-3 mb-4">
@@ -316,7 +315,7 @@ export function SamlConnectForm({ provider }: SamlConnectFormProps) {
               </button>
             </div>
           </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

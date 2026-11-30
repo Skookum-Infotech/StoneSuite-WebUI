@@ -8,6 +8,7 @@ import { apiErrorMessage } from '@/api/tenantClient';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { textareaCls } from '@/components/crm/formUtils';
 import type { Expense } from '@/types/expense';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Rejects a submitted expense claim (POST /expenses/{id}/reject), always
 // capturing a reason — spec AD-5: rejection is a dedicated decision, never
@@ -91,12 +92,12 @@ function RejectDialogContent({ expenseId, onClose, onRejected }: {
   const contentRef = useModalDialog(closeIfIdle);
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="reject-exp-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && closeIfIdle()}
+      onDismiss={closeIfIdle}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -152,7 +153,7 @@ function RejectDialogContent({ expenseId, onClose, onRejected }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

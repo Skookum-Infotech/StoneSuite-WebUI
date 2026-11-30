@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/formatMoney";
 import { formatReportDate } from "@/lib/reportFormat";
 import { reportsService } from "@/services/reportsService";
 import type { FinanceWindowParams } from "@/types/reports";
+import { ModalShell } from '@/components/ui/ModalShell';
 
 interface AccountLinesPanelProps {
   /** The account's display name, e.g. "4101 · Product Sales". */
@@ -35,14 +36,13 @@ export function AccountLinesPanel({ title, accountId, params, onClose }: Account
   });
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end bg-stone-900/30" onClick={onClose}>
+    <ModalShell className="fixed inset-0 z-50 flex justify-end bg-stone-900/30" onDismiss={onClose}>
       <aside
         ref={contentRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Journal lines for ${title}`}
         tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
         className="flex h-full w-full max-w-lg flex-col bg-white shadow-xl outline-none"
       >
         <header className="flex items-start justify-between gap-3 border-b border-stone-200 px-4 py-3">
@@ -96,7 +96,7 @@ export function AccountLinesPanel({ title, accountId, params, onClose }: Account
           )}
         </div>
       </aside>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

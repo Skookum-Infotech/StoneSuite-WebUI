@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ShieldCheck } from 'lucide-react'
 import { useModalDialog } from '@/hooks/useModalDialog'
+import { ModalShell } from '@/components/ui/ModalShell';
 
 interface TwoStepDialogShellProps {
   title: string
@@ -23,12 +24,12 @@ export function TwoStepDialogShell({ title, description, busy, onClose, children
   const contentRef = useModalDialog(closeIfIdle)
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      onClick={(e) => e.target === e.currentTarget && closeIfIdle()}
+      onDismiss={closeIfIdle}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-5 flex items-center gap-3">
@@ -42,7 +43,7 @@ export function TwoStepDialogShell({ title, description, busy, onClose, children
         </div>
         {children}
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   )
 }

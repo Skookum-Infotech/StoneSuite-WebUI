@@ -9,6 +9,7 @@ import { workflowService } from '@/services/tenantServices';
 import { activeCustomFields } from '@/lib/customFields';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { EMPTY_FILTER_STATE, type ItemReceiptFilterState } from '@/lib/itemReceiptFilters';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Filter drawer for the Item Receipt list — mirrors PurchaseOrderFilterDrawer
 // (same "mount only while open" pattern so `draft` re-initializes from
@@ -40,12 +41,12 @@ export function ItemReceiptFilterDrawer({ onClose, value, onApply }: {
     setDraft((d) => ({ ...d, [key]: val }));
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9998] flex justify-end bg-black/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ir-filter-drawer-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="flex h-full w-full max-w-sm flex-col bg-white shadow-2xl outline-none">
         <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3.5 shrink-0">
@@ -147,7 +148,7 @@ export function ItemReceiptFilterDrawer({ onClose, value, onApply }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }
