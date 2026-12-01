@@ -13,6 +13,9 @@ import {
 import type { Account, AccountType } from '@/types/chartOfAccounts';
 
 const RESULT_LIMIT = 8;
+/** The list's max height (max-h-64) and the sticky form action bar it must not run under. */
+const LIST_HEIGHT_PX = 256;
+const ACTION_BAR_RESERVE_PX = 72;
 
 export interface AccountRef {
   id: string;
@@ -33,6 +36,10 @@ export interface AccountPickerOptions {
   /** Restricts results to these chart-of-accounts categories by code (e.g. 4000
    *  Revenue). Like `types`, it switches to POST /accounts/search. */
   categoryCodes?: number[];
+  /** Says why an account cannot be picked on this form (null = it can). Such accounts
+   *  are still listed, after the ones that can be picked, but greyed out with the reason
+   *  and not clickable — e.g. an item's account that QuickBooks has no counterpart for. */
+  unavailable?: (account: AccountRef) => string | null;
 }
 
 // Shared account picker — the highest-leverage piece of this module. Every
@@ -67,10 +74,12 @@ export function AccountPicker({
     ariaLabel = 'Search account',
     types,
     categoryCodes,
+    unavailable,
   } = options ?? {};
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
   const [open, setOpen] = useState(false);
+  const [dropUp, setDropUp] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { hasPermission } = useUserPermissions();
   const canCreate = hasPermission('chart_of_account', 'create');
@@ -112,6 +121,12 @@ export function AccountPicker({
     },
   });
 
+  // Accounts that cannot be picked sink below the ones that can, so a long list does not
+  // bury the usable ones under greyed-out rows.
+  const orderedResults = results
+    .map((account) => ({ account, reason: unavailable?.(account) ?? null }))
+    .sort((x, y) => Number(x.reason !== null) - Number(y.reason !== null));
+
   // Runs only once the (postable/active/type-narrowed) list has no exact code or
   // name match, and deliberately without those narrowings, so an inactive,
   // hidden, header or wrong-type account of that code/name is still found.
@@ -127,6 +142,18 @@ export function AccountPicker({
     },
   });
   const showNotFound = open && debounced.length > 0 && !isFetching && !isChecking && !exactInResults;
+
+  // Opens the list below the field, or above it when the field is near the bottom of the
+  // screen: a form's last section sits above its sticky action bar, which would otherwise
+  // cover the list (and the form's own scroll area would clip it).
+  function openList() {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (rect) {
+      const spaceBelow = window.innerHeight - rect.bottom - ACTION_BAR_RESERVE_PX;
+      setDropUp(spaceBelow < LIST_HEIGHT_PX && rect.top > spaceBelow);
+    }
+    setOpen(true);
+  }
 
   function select(account: AccountRef) {
     onChange(account);
@@ -161,8 +188,8 @@ export function AccountPicker({
           type="text"
           required={required}
           value={term}
-          onChange={(e) => { setTerm(e.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
+          onChange={(e) => { setTerm(e.target.value); if (!open) openList(); }}
+          onFocus={openList}
           placeholder={placeholder}
           className={cn(fieldCls, 'pl-8')}
           aria-label={ariaLabel}
@@ -173,21 +200,29 @@ export function AccountPicker({
       </div>
 
       {open && (
-        <div className="absolute z-20 mt-1 w-full rounded-lg border border-stone-200 bg-white py-1 shadow-lg max-h-64 overflow-y-auto modal-scrollbar">
+        <div
+          className={cn(
+            'absolute z-20 w-full rounded-lg border border-stone-200 bg-white py-1 shadow-lg max-h-64 overflow-y-auto modal-scrollbar',
+            dropUp ? 'bottom-full mb-1' : 'mt-1',
+          )}
+        >
           {results.length === 0 && !isFetching && (
             <p className="px-3 py-2 text-xs text-stone-500">
               {debounced ? 'No matching accounts.' : 'No postable accounts available.'}
             </p>
           )}
-          {results.map((a) => (
+          {orderedResults.map(({ account: a, reason }) => (
             <button
               key={a.id}
               type="button"
               onClick={() => select(a)}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-stone-700 hover:bg-accent/10 transition-colors"
+              disabled={reason !== null}
+              title={reason ?? undefined}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-stone-700 hover:bg-accent/10 transition-colors disabled:cursor-not-allowed disabled:text-stone-400 disabled:hover:bg-transparent"
             >
               <span className="font-mono text-2xs text-stone-500 shrink-0">{a.code}</span>
               <span className="truncate">{a.name}</span>
+              {reason && <span className="ml-auto shrink-0 text-2xs italic">{reason}</span>}
             </button>
           ))}
           {showNotFound && (

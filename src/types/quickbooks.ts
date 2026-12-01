@@ -76,6 +76,18 @@ export interface QuickBooksRecordStatus {
   message?: string;
 }
 
+/** POST .../sync/record: what the run did, and where the record stands afterwards. */
+export interface QuickBooksRecordSyncResult {
+  result: QuickBooksCustomerSyncResult;
+  record: QuickBooksRecordStatus | null;
+}
+
+/** GET .../accounts. `accountIds` are the StoneSuite accounts QuickBooks has a counterpart for. */
+export interface QuickBooksMatchedAccounts {
+  connected: boolean;
+  accountIds: string[];
+}
+
 /** GET .../record-status. `connected` is false while QuickBooks is not connected, with no records. */
 export interface QuickBooksRecordStatusResult {
   connected: boolean;

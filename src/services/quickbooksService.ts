@@ -3,7 +3,9 @@ import type {
   QuickBooksCheckResult,
   QuickBooksCustomerSyncResult,
   QuickBooksLogEntry,
+  QuickBooksMatchedAccounts,
   QuickBooksRecordEntity,
+  QuickBooksRecordSyncResult,
   QuickBooksRecordStatusResult,
   QuickBooksStatus,
 } from '@/types/quickbooks';
@@ -92,6 +94,17 @@ export const quickbooksService = {
         params: { entityType, ids: ids.join(',') },
       })
       .then((r): QuickBooksRecordStatusResult => ({ connected: r.data.connected, records: r.data.records })),
+  // Syncs one record with QuickBooks, linking what it points at that QuickBooks lacks first.
+  // Answers with where the record stands afterwards.
+  syncRecord: (entityType: QuickBooksRecordEntity, id: string) =>
+    tenantClient
+      .post<{ success: boolean } & QuickBooksRecordSyncResult>(`${BASE}/sync/record`, { entityType, id })
+      .then((r): QuickBooksRecordSyncResult => ({ result: r.data.result, record: r.data.record })),
+  // The StoneSuite accounts QuickBooks has a counterpart for; the item form offers only those.
+  matchedAccounts: () =>
+    tenantClient
+      .get<{ success: boolean } & QuickBooksMatchedAccounts>(`${BASE}/accounts`)
+      .then((r): QuickBooksMatchedAccounts => ({ connected: r.data.connected, accountIds: r.data.accountIds })),
   disconnect: () =>
     tenantClient
       .post<{ success: boolean; revoked: boolean }>(`${BASE}/disconnect`)

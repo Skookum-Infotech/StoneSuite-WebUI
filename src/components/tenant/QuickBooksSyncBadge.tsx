@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { CircleCheck, CircleDashed, Loader2, RefreshCw, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useQuickBooksRecordStatus } from '@/hooks/useQuickBooksRecordStatus';
-import { useQuickBooksSync } from '@/hooks/useQuickBooksSync';
+import { useQuickBooksRecordSync } from '@/hooks/useQuickBooksRecordSync';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { INTEGRATION_RESOURCE, INTEGRATIONS } from '@/pages/config/integrations/integrationsCatalog';
 import { describeRecordSync, entityLabel, type RecordSyncTone } from '@/lib/quickbooksQuery';
@@ -25,12 +25,13 @@ const QUICKBOOKS_PAGE = INTEGRATIONS[0].to;
 interface SyncDetailProps {
   record: QuickBooksRecordStatus;
   entityType: QuickBooksRecordEntity;
+  recordId: string;
 }
 
-/** The popover body: what the state means, and what can be done about a failure. */
-function SyncDetail({ record, entityType }: SyncDetailProps) {
+/** The popover body: what the state means, and what can be done about it. */
+function SyncDetail({ record, entityType, recordId }: SyncDetailProps) {
   const { hasPermission } = useUserPermissions();
-  const sync = useQuickBooksSync();
+  const sync = useQuickBooksRecordSync(entityType, recordId);
   const canConfigure = hasPermission(INTEGRATION_RESOURCE, 'configure');
   const canRead = hasPermission(INTEGRATION_RESOURCE, 'read');
   const noun = entityLabel(entityType).toLowerCase();
@@ -42,15 +43,15 @@ function SyncDetail({ record, entityType }: SyncDetailProps) {
       )}
       {record.state === 'not_synced' && (
         <p>
-          This record has not been sent to QuickBooks yet. It goes across on the next sync, once the records it
-          depends on are there.
+          This record has not been sent to QuickBooks yet. It goes across on the next sync, or now with Sync this
+          record, together with anything it needs that QuickBooks does not have yet.
         </p>
       )}
       {record.state === 'failed' && (
         <>
           <p className="font-semibold text-red-700">The last sync of this record did not go through.</p>
           {record.message && <p className="break-words text-stone-600">{record.message}</p>}
-          <p>Fix what it says, and it is tried again on the next sync. Other {noun} are not held up.</p>
+          <p>Fix what it says, then sync this record again. Other {noun} are not held up.</p>
         </>
       )}
 
@@ -71,21 +72,21 @@ function SyncDetail({ record, entityType }: SyncDetailProps) {
         </dl>
       )}
 
-      {record.state !== 'synced' && (canConfigure || canRead) && (
+      {(canConfigure || (record.state !== 'synced' && canRead)) && (
         <div className="flex items-center gap-2 border-t border-stone-100 pt-2">
           {canConfigure && (
             <button
               type="button"
-              onClick={sync.run}
-              disabled={sync.pending}
-              aria-label="Sync everything with QuickBooks now"
+              onClick={() => sync.mutate()}
+              disabled={sync.isPending}
+              aria-label="Sync this record with QuickBooks now"
               className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-2.5 py-1.5 text-xs font-semibold text-stone-950 transition-colors hover:bg-brand-dark disabled:opacity-50"
             >
-              {sync.pending ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-              {sync.pending ? 'Syncing…' : 'Sync now'}
+              {sync.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+              {sync.isPending ? 'Syncing…' : 'Sync this record'}
             </button>
           )}
-          {canRead && (
+          {record.state !== 'synced' && canRead && (
             <Link
               to={QUICKBOOKS_PAGE}
               aria-label="Open QuickBooks activity"
@@ -130,7 +131,7 @@ export function QuickBooksSyncBadge({ entityType, recordId }: QuickBooksSyncBadg
         </button>
       </PopoverTrigger>
       <PopoverContent align="start">
-        <SyncDetail record={record} entityType={entityType} />
+        <SyncDetail record={record} entityType={entityType} recordId={recordId} />
       </PopoverContent>
     </Popover>
   );

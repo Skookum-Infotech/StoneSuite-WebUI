@@ -6,9 +6,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { QuickBooksRecordStatusResult } from '@/types/quickbooks';
 import { QuickBooksSyncBadge } from './QuickBooksSyncBadge';
 
-const { recordStatus, hasPermission } = vi.hoisted(() => ({ recordStatus: vi.fn(), hasPermission: vi.fn() }));
-vi.mock('@/services/quickbooksService', () => ({ quickbooksService: { recordStatus } }));
+const { recordStatus, syncRecord, hasPermission, toastWarning, toastSuccess } = vi.hoisted(() => ({
+  recordStatus: vi.fn(),
+  syncRecord: vi.fn(),
+  hasPermission: vi.fn(),
+  toastWarning: vi.fn(),
+  toastSuccess: vi.fn(),
+}));
+vi.mock('@/services/quickbooksService', () => ({ quickbooksService: { recordStatus, syncRecord } }));
 vi.mock('@/hooks/useUserPermissions', () => ({ useUserPermissions: () => ({ hasPermission }) }));
+vi.mock('sonner', () => ({ toast: { warning: toastWarning, success: toastSuccess, info: vi.fn(), error: vi.fn() } }));
 
 const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
@@ -31,6 +38,9 @@ describe('QuickBooksSyncBadge', () => {
   // Braces matter: vitest runs a function returned from a hook as cleanup, and mockReset returns the mock.
   beforeEach(() => {
     recordStatus.mockReset();
+    syncRecord.mockReset();
+    toastWarning.mockReset();
+    toastSuccess.mockReset();
     hasPermission.mockReset();
     hasPermission.mockReturnValue(false);
   });
@@ -70,7 +80,7 @@ describe('QuickBooksSyncBadge', () => {
     expect(screen.queryByRole('button', { name: /QuickBooks sync status/ })).not.toBeInTheDocument();
   });
 
-  it('explains a failure and offers Sync now only to someone who can configure', async () => {
+  it('explains a failure and offers Sync this record only to someone who can configure', async () => {
     answer({
       connected: true,
       records: [{ id: 'inv-1', state: 'failed', message: 'Skipped Invoice 7: its customer is not in QuickBooks' }],
@@ -79,8 +89,43 @@ describe('QuickBooksSyncBadge', () => {
     renderBadge();
     await userEvent.click(await screen.findByRole('button', { name: 'QuickBooks sync status: Sync failed' }));
     expect(await screen.findByText(/its customer is not in QuickBooks/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sync everything with QuickBooks now' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sync this record with QuickBooks now' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Open QuickBooks activity' })).not.toBeInTheDocument();
+  });
+
+  it('syncs only this record, and says where it ended up', async () => {
+    answer({ connected: true, records: [{ id: 'inv-1', state: 'failed', message: 'nope' }] });
+    syncRecord.mockResolvedValue({
+      result: { sent: 1, received: 0, imported: 0, linked: 0, skipped: 0, failed: 0 },
+      record: { id: 'inv-1', state: 'synced' },
+    });
+    hasPermission.mockImplementation((_resource: string, action: string) => action === 'configure');
+    renderBadge();
+    await userEvent.click(await screen.findByRole('button', { name: 'QuickBooks sync status: Sync failed' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sync this record with QuickBooks now' }));
+    await vi.waitFor(() => expect(syncRecord).toHaveBeenCalledWith('invoice', 'inv-1'));
+    await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Synced with QuickBooks.'));
+  });
+
+  it('shows the reason when the record still could not be sent', async () => {
+    answer({ connected: true, records: [{ id: 'inv-1', state: 'not_synced' }] });
+    syncRecord.mockResolvedValue({
+      result: { sent: 0, received: 0, imported: 0, linked: 0, skipped: 1, failed: 0 },
+      record: { id: 'inv-1', state: 'failed', message: 'Skipped Concrete: the income account "X" has no match in QuickBooks' },
+    });
+    hasPermission.mockImplementation((_resource: string, action: string) => action === 'configure');
+    renderBadge();
+    await userEvent.click(await screen.findByRole('button', { name: /QuickBooks sync status/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sync this record with QuickBooks now' }));
+    await vi.waitFor(() => expect(toastWarning).toHaveBeenCalledWith(expect.stringContaining('has no match in QuickBooks')));
+  });
+
+  it('also lets someone retry a record that is already in step', async () => {
+    answer({ connected: true, records: [{ id: 'inv-1', state: 'synced', lastSyncedAt: iso(5) }] });
+    hasPermission.mockImplementation((_resource: string, action: string) => action === 'configure');
+    renderBadge();
+    await userEvent.click(await screen.findByRole('button', { name: /QuickBooks sync status/ }));
+    expect(await screen.findByRole('button', { name: 'Sync this record with QuickBooks now' })).toBeInTheDocument();
   });
 
   it('offers no action to someone who can only view the record', async () => {
@@ -88,7 +133,7 @@ describe('QuickBooksSyncBadge', () => {
     renderBadge();
     await userEvent.click(await screen.findByRole('button', { name: 'QuickBooks sync status: Sync failed' }));
     expect(await screen.findByText('nope')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sync everything with QuickBooks now' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sync this record with QuickBooks now' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Open QuickBooks activity' })).not.toBeInTheDocument();
   });
 

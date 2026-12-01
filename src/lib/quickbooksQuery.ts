@@ -28,6 +28,30 @@ export function describeRecordSync(
   }
 }
 
+/** What to tell the person after one record was synced on its own. */
+export interface RecordSyncOutcome {
+  kind: 'success' | 'warning' | 'info';
+  text: string;
+}
+
+const OUTCOME_SYNCED = 'Synced with QuickBooks.';
+const OUTCOME_FAILED = 'The sync did not go through.';
+const OUTCOME_NOT_SENT = 'Nothing was sent. Drafts and records still awaiting approval are not sent to QuickBooks.';
+
+/** The message for a record's own sync, from where the record stands afterwards. */
+export function describeRecordSyncOutcome(record: Pick<QuickBooksRecordStatus, 'state' | 'message'> | null): RecordSyncOutcome {
+  switch (record?.state) {
+    case 'synced':
+      return { kind: 'success', text: OUTCOME_SYNCED };
+    case 'failed':
+      return { kind: 'warning', text: record.message || OUTCOME_FAILED };
+    case 'not_synced':
+      return { kind: 'info', text: OUTCOME_NOT_SENT };
+    default:
+      return { kind: 'success', text: 'Sync finished.' };
+  }
+}
+
 /** React Query key for the QuickBooks recent-activity list. */
 export const QUICKBOOKS_LOG_KEY = ['quickbooks-sync-log'] as const;
 

@@ -9,7 +9,7 @@ import {
   summarizeSync,
   type SyncNoun,
 } from '@/lib/quickbooksQuery';
-import type { QuickBooksCustomerSyncResult } from '@/types/quickbooks';
+import type { QuickBooksCustomerSyncResult, QuickBooksRecordEntity } from '@/types/quickbooks';
 
 /** React Query key roots for the lists a sync can change (see each list page). */
 const CRM_RECORDS_KEY = 'crm-records';
@@ -19,6 +19,16 @@ const INVOICES_KEY = 'invoices';
 const PAYMENTS_KEY = 'payments';
 const CREDIT_MEMOS_KEY = 'creditMemos';
 const REFUNDS_KEY = 'refunds';
+
+/** The lists a sync of each record type may have changed. Payments and credit memos move an invoice's balance too. */
+export const RECORD_LIST_KEYS: Record<QuickBooksRecordEntity, string[][]> = {
+  customer: [[CRM_RECORDS_KEY, CUSTOMER_KEY]],
+  item: [[ITEMS_KEY]],
+  invoice: [[INVOICES_KEY]],
+  payment: [[PAYMENTS_KEY], [INVOICES_KEY]],
+  credit_memo: [[CREDIT_MEMOS_KEY], [INVOICES_KEY]],
+  refund: [[REFUNDS_KEY]],
+};
 
 /** One entity's place in the run: what to call, and which lists it may have changed. */
 interface SyncStep {
@@ -36,13 +46,12 @@ interface SyncStep {
  * one button and not six.
  */
 const SYNC_STEPS: SyncStep[] = [
-  { noun: 'Customers', call: () => quickbooksService.syncCustomers(), invalidates: [[CRM_RECORDS_KEY, CUSTOMER_KEY]] },
-  { noun: 'Items', call: () => quickbooksService.syncItems(), invalidates: [[ITEMS_KEY]] },
-  { noun: 'Invoices', call: () => quickbooksService.syncInvoices(), invalidates: [[INVOICES_KEY]] },
-  // Payments and credit memos move an invoice's balance, so both refresh invoices too.
-  { noun: 'Payments', call: () => quickbooksService.syncPayments(), invalidates: [[PAYMENTS_KEY], [INVOICES_KEY]] },
-  { noun: 'Credit memos', call: () => quickbooksService.syncCreditMemos(), invalidates: [[CREDIT_MEMOS_KEY], [INVOICES_KEY]] },
-  { noun: 'Refunds', call: () => quickbooksService.syncRefunds(), invalidates: [[REFUNDS_KEY]] },
+  { noun: 'Customers', call: () => quickbooksService.syncCustomers(), invalidates: RECORD_LIST_KEYS.customer },
+  { noun: 'Items', call: () => quickbooksService.syncItems(), invalidates: RECORD_LIST_KEYS.item },
+  { noun: 'Invoices', call: () => quickbooksService.syncInvoices(), invalidates: RECORD_LIST_KEYS.invoice },
+  { noun: 'Payments', call: () => quickbooksService.syncPayments(), invalidates: RECORD_LIST_KEYS.payment },
+  { noun: 'Credit memos', call: () => quickbooksService.syncCreditMemos(), invalidates: RECORD_LIST_KEYS.credit_memo },
+  { noun: 'Refunds', call: () => quickbooksService.syncRefunds(), invalidates: RECORD_LIST_KEYS.refund },
 ];
 
 /** The order as plain text, for the panel's explanation. */

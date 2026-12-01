@@ -3,6 +3,7 @@ import type { QuickBooksLogEntry } from '@/types/quickbooks';
 import {
   attentionCountsByEntity,
   describeRecordSync,
+  describeRecordSyncOutcome,
   entityLabel,
   type AttentionItem,
   describeLogEntry,
@@ -217,6 +218,18 @@ describe('summarizeSync for invoices and payments', () => {
     ['Refunds' as const, { ...none, sent: 2, imported: 1 }, '2 sent, 1 imported'],
   ])('%s %j -> %s', (noun, result, want) => {
     expect(summarizeSync(result, noun)).toBe(want);
+  });
+});
+
+describe('describeRecordSyncOutcome', () => {
+  it.each([
+    [{ state: 'synced' as const }, 'success', 'Synced with QuickBooks.'],
+    [{ state: 'failed' as const, message: 'Skipped X: no email' }, 'warning', 'Skipped X: no email'],
+    [{ state: 'failed' as const }, 'warning', 'The sync did not go through.'],
+    [{ state: 'not_synced' as const }, 'info', 'Nothing was sent. Drafts and records still awaiting approval are not sent to QuickBooks.'],
+    [null, 'success', 'Sync finished.'],
+  ])('%j -> %s', (record, kind, text) => {
+    expect(describeRecordSyncOutcome(record)).toEqual({ kind, text });
   });
 });
 
