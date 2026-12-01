@@ -68,10 +68,10 @@ const sections: ConfigSection[] = [
     description: 'Turn the AI assistant on or off for your organization.',
   },
   {
-    to: '/config/integrations/quickbooks',
+    to: '/config/integrations',
     icon: Link2,
-    title: 'QuickBooks',
-    description: 'Connect or disconnect your QuickBooks Online company.',
+    title: 'Integrations',
+    description: 'Connect StoneSuite to other tools, such as QuickBooks Online, and manage their sync.',
     requires: { resource: 'integration', action: 'read' },
   },
   {

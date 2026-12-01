@@ -78,6 +78,7 @@ const CompanyProfilePage = lazyWithRetry(
 const AIAssistantConfigPage = lazyWithRetry(
   () => import("@/pages/config/ai-assistant/AIAssistantConfigPage"),
 );
+const IntegrationsPage = lazyWithRetry(() => import("@/pages/config/integrations/IntegrationsPage"));
 const QuickBooksPage = lazyWithRetry(() => import("@/pages/config/integrations/QuickBooksPage"));
 const QuickBooksCallbackPage = lazyWithRetry(
   () => import("@/pages/config/integrations/QuickBooksCallbackPage"),
@@ -1820,6 +1821,14 @@ export const router = createBrowserRouter([
         element: lazy_(
           <PermissionGuard resource="company_profile" action="read">
             <CompanyProfilePage />
+          </PermissionGuard>,
+        ),
+      },
+      {
+        path: "config/integrations",
+        element: lazy_(
+          <PermissionGuard resource="integration" action="read">
+            <IntegrationsPage />
           </PermissionGuard>,
         ),
       },

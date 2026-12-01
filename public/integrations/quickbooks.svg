@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="QuickBooks">
+  <!-- STAND-IN mark drawn by hand, not Intuit's artwork. Replace this file with the official
+       QuickBooks logo icon (same path) from Intuit's brand assets; no code change needed. -->
+  <circle cx="32" cy="32" r="32" fill="#2CA01C"/>
+  <g fill="none" stroke="#fff" stroke-width="5">
+    <circle cx="22.5" cy="33" r="7.5"/>
+    <path d="M30 33V46"/>
+    <circle cx="41.5" cy="31" r="7.5"/>
+    <path d="M34 18V31"/>
+  </g>
+</svg>

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { QuickBooksLogEntry } from '@/types/quickbooks';
 import {
+  attentionCountsByEntity,
+  entityLabel,
+  type AttentionItem,
   describeLogEntry,
   parseQuickBooksCallback,
   RECENT_ACTIVITY_COUNT,
@@ -71,6 +74,33 @@ describe('splitActivityLog', () => {
 
   it('handles an empty log', () => {
     expect(splitActivityLog([])).toEqual({ attention: [], recent: [] });
+  });
+});
+
+describe('entityLabel', () => {
+  it.each([
+    ['invoice', 'Invoices'],
+    ['credit_memo', 'Credit memos'],
+    ['vendor_bill', 'Vendor bill'],
+    ['', 'Other'],
+  ])('%s -> %s', (type, want) => {
+    expect(entityLabel(type)).toBe(want);
+  });
+});
+
+describe('attentionCountsByEntity', () => {
+  const item = (entityType: string): AttentionItem => ({ entry: row({ entityType, status: 'error' }), count: 1 });
+
+  it('counts per entity type, biggest first', () => {
+    const got = attentionCountsByEntity([item('payment'), item('invoice'), item('invoice'), item('invoice'), item('payment')]);
+    expect(got).toEqual([
+      { entityType: 'invoice', count: 3 },
+      { entityType: 'payment', count: 2 },
+    ]);
+  });
+
+  it('is empty for no items', () => {
+    expect(attentionCountsByEntity([])).toEqual([]);
   });
 });
 

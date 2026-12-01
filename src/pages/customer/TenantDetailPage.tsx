@@ -1,6 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { platformService } from '@/services/tenantServices';
 import { apiErrorMessage } from '@/api/tenantClient';
@@ -8,7 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { tenantAvatarClass, tenantInitials } from '@/lib/tenantDisplay';
 import { cn } from '@/lib/utils';
-import { Spinner, ErrorNote, EmptyState } from '@/components/tenant/ui';
+import { BackLink, Spinner, ErrorNote, EmptyState } from '@/components/tenant/ui';
 import { TenantActions } from '@/components/customer/TenantActions';
 import { TenantGeneralTab } from '@/components/customer/TenantGeneralTab';
 import { TenantSettingsTab } from '@/components/customer/TenantSettingsTab';
@@ -28,17 +27,6 @@ const TAB_PARAM = 'tab';
 
 function toTabKey(raw: string | null): TabKey {
   return TABS.some((t) => t.key === raw) ? (raw as TabKey) : 'general';
-}
-
-function BackToCustomers() {
-  return (
-    <Link
-      to={CUSTOMERS_PATH}
-      className="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-stone-800"
-    >
-      <ArrowLeft className="size-3.5" aria-hidden="true" /> Back to customers
-    </Link>
-  );
 }
 
 // Dedicated platform-admin view of one customer (replaces the old expand-in-place
@@ -98,7 +86,12 @@ export default function TenantDetailPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="space-y-5 p-6">
-        <BackToCustomers />
+        {/* With a customer loaded, the link sits in the header's actions; otherwise it stands alone, right-aligned. */}
+        {!tenant && (
+          <div className="flex justify-end">
+            <BackLink to={CUSTOMERS_PATH}>Back to customers</BackLink>
+          </div>
+        )}
 
         {tenantsQ.isLoading && <Spinner label="Loading customer…" />}
         {tenantsQ.isError && <ErrorNote>{apiErrorMessage(tenantsQ.error, 'Failed to load customer.')}</ErrorNote>}
@@ -127,7 +120,10 @@ export default function TenantDetailPage() {
                   </div>
                 </div>
               </div>
-              <TenantActions tenant={tenant} onPurged={() => navigate(CUSTOMERS_PATH)} />
+              <div className="flex flex-wrap items-center gap-4">
+                <TenantActions tenant={tenant} onPurged={() => navigate(CUSTOMERS_PATH)} />
+                <BackLink to={CUSTOMERS_PATH}>Back to customers</BackLink>
+              </div>
             </div>
 
             <div role="tablist" aria-label="Customer sections" className={TAB_LIST_CLASS}>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Copy, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, Copy } from 'lucide-react';
+import { BackLink } from '@/components/tenant/ui';
 import { platformService, type OnboardingFormData } from '@/services/tenantServices';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { OnboardingForm } from '@/components/customer/OnboardingForm';
@@ -76,14 +77,10 @@ export default function AddCustomerPage() {
 
   return (
     <div className="flex-1 bg-stone-50 p-6">
-      <button
-        type="button"
-        onClick={() => navigate('/customer/onboarding')}
-        className="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-stone-800"
-      >
-        <ArrowLeft className="size-3.5" /> Customer Onboarding
-      </button>
-      <h1 className="mb-4 text-base font-bold text-stone-900">Onboard a Customer</h1>
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <h1 className="text-base font-bold text-stone-900">Onboard a Customer</h1>
+        <BackLink to="/customer/onboarding">Customer Onboarding</BackLink>
+      </div>
       <OnboardingForm
         submitting={onboard.isPending}
         errorMessage={onboard.error ? apiErrorMessage(onboard.error, 'Onboarding failed.') : null}

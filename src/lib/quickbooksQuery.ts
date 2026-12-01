@@ -49,6 +49,35 @@ export function splitActivityLog(entries: QuickBooksLogEntry[]): {
   return { attention: [...byMessage.values()], recent: entries.slice(0, RECENT_ACTIVITY_COUNT) };
 }
 
+/** How many "Needs attention" items show before the "Show all" control. */
+export const ATTENTION_PREVIEW_COUNT = 6;
+
+/** Plain-words names for the sync log's entity types. */
+const ENTITY_LABELS: Record<string, string> = {
+  customer: 'Customers',
+  item: 'Items',
+  invoice: 'Invoices',
+  payment: 'Payments',
+  credit_memo: 'Credit memos',
+  refund: 'Refunds',
+  company: 'Connection',
+};
+
+/** "credit_memo" -> "Credit memos"; an unknown type is shown in sentence case rather than raw. */
+export function entityLabel(entityType: string): string {
+  const known = ENTITY_LABELS[entityType];
+  if (known) return known;
+  const words = entityType.replace(/_/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Other';
+}
+
+/** How many attention items each entity type has, biggest first (ties keep first-seen order). */
+export function attentionCountsByEntity(items: AttentionItem[]): { entityType: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const { entry } of items) counts.set(entry.entityType, (counts.get(entry.entityType) ?? 0) + 1);
+  return [...counts.entries()].map(([entityType, count]) => ({ entityType, count })).sort((a, b) => b.count - a.count);
+}
+
 /** Plain-words label for one sync log row, e.g. "Checked connection" or "Pushed customer". */
 export function describeLogEntry(e: { direction: string; entityType: string }): string {
   if (e.direction === 'check') return 'Checked connection';

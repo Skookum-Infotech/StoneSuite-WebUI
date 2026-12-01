@@ -778,9 +778,11 @@ export const sidebarNav: SidebarNavConfig = {
             },
             {
               type: "link",
-              id: "quickbooks",
-              label: "QuickBooks",
-              path: "/config/integrations/quickbooks",
+              id: "integrations",
+              label: "Integrations",
+              // The hub; each integration (QuickBooks, ...) opens from a tile there,
+              // so the sidebar stays one link however many are added.
+              path: "/config/integrations",
               icon: Link2,
               iconColor: "text-green-600 dark:text-green-400",
               permission: { resource: "integration", action: "read" },

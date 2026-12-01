@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { feedbackAdminService } from '@/services/feedbackAdminService';
 import { apiErrorMessage } from '@/api/tenantClient';
-import { Spinner, ErrorNote } from '@/components/tenant/ui';
+import { BackLink, Spinner, ErrorNote } from '@/components/tenant/ui';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { FeedbackDetailSidebar } from './components/FeedbackDetailSidebar';
@@ -22,7 +22,6 @@ import type { FeedbackStatus } from '@/types/feedback';
 
 export default function FeedbackDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportPdfError, setExportPdfError] = useState<string | null>(null);
 
@@ -111,15 +110,6 @@ export default function FeedbackDetailPage() {
 
   return (
     <div className="p-4 sm:p-6 3xl:p-10 4xl:p-14">
-      <button
-        type="button"
-        onClick={() => navigate('/platform/feedback')}
-        className="mb-4 flex items-center gap-1.5 text-xs font-medium text-stone-500 transition-colors hover:text-stone-800 dark:hover:text-stone-200"
-      >
-        <ArrowLeft className="size-3.5" />
-        Back to Support Tickets
-      </button>
-
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -138,6 +128,7 @@ export default function FeedbackDetailPage() {
             {ticket.area && ` · ${feedbackAreaLabel(ticket.area)}`} · {ticket.tenantName} · reported by {ticket.reporterName} ({ticket.reporterEmail}) · {formatFeedbackTime(ticket.createdAt)}
           </p>
         </div>
+        <BackLink to="/platform/feedback">Back to Support Tickets</BackLink>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-5 border-t border-stone-100 pt-4 dark:border-white/10 lg:grid-cols-[1fr_320px]">
