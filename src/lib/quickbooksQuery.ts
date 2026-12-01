@@ -85,8 +85,8 @@ export function describeLogEntry(e: { direction: string; entityType: string }): 
   return `${verb} ${e.entityType}`;
 }
 
-/** What a sync is about, for the "already in step" wording. */
-export type SyncNoun = 'Customers' | 'Items' | 'Invoices' | 'Payments' | 'Credit memos' | 'Refunds';
+/** What a sync is about, for the "already in step" wording. "Everything" is a whole run. */
+export type SyncNoun = 'Customers' | 'Items' | 'Invoices' | 'Payments' | 'Credit memos' | 'Refunds' | 'Everything';
 
 /**
  * One-line summary of a customer, item, invoice, payment, credit memo or refund sync for the toast, e.g.
@@ -103,7 +103,9 @@ export function summarizeSync(r: QuickBooksCustomerSyncResult, noun: SyncNoun = 
     [r.failed, 'failed'],
   ];
   const shown = parts.filter(([n]) => n > 0).map(([n, label]) => `${n} ${label}`);
-  return shown.length ? shown.join(', ') : `${noun} are already in step.`;
+  if (shown.length) return shown.join(', ');
+  // "Everything is", but "Customers are".
+  return `${noun} ${noun === 'Everything' ? 'is' : 'are'} already in step.`;
 }
 
 /** summarizeSync for customers. */

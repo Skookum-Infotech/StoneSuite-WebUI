@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { quickbooksService } from '@/services/quickbooksService';
@@ -13,73 +14,103 @@ const PAYMENTS_KEY = 'payments';
 const CREDIT_MEMOS_KEY = 'creditMemos';
 const REFUNDS_KEY = 'refunds';
 
-/** One "Sync … now" action on the QuickBooks page. */
-export interface QuickBooksSyncAction {
-  id: string;
+/** One entity's place in the run: what to call, and which lists it may have changed. */
+interface SyncStep {
   noun: SyncNoun;
-  /** Plain words for what the sync moves, shown on its card. */
-  blurb: string;
+  call: () => Promise<QuickBooksCustomerSyncResult>;
+  /** Query keys to refetch afterwards. */
+  invalidates: string[][];
+}
+
+/**
+ * The entities, in the order they must be synced. A record can only sync once the
+ * records it points at have: an invoice needs its customer and its items in
+ * QuickBooks, and a payment needs the invoices it pays. Syncing one entity on its
+ * own skips everything whose dependencies are not there yet, which is why this is
+ * one button and not six.
+ */
+const SYNC_STEPS: SyncStep[] = [
+  { noun: 'Customers', call: () => quickbooksService.syncCustomers(), invalidates: [[CRM_RECORDS_KEY, CUSTOMER_KEY]] },
+  { noun: 'Items', call: () => quickbooksService.syncItems(), invalidates: [[ITEMS_KEY]] },
+  { noun: 'Invoices', call: () => quickbooksService.syncInvoices(), invalidates: [[INVOICES_KEY]] },
+  // Payments and credit memos move an invoice's balance, so both refresh invoices too.
+  { noun: 'Payments', call: () => quickbooksService.syncPayments(), invalidates: [[PAYMENTS_KEY], [INVOICES_KEY]] },
+  { noun: 'Credit memos', call: () => quickbooksService.syncCreditMemos(), invalidates: [[CREDIT_MEMOS_KEY], [INVOICES_KEY]] },
+  { noun: 'Refunds', call: () => quickbooksService.syncRefunds(), invalidates: [[REFUNDS_KEY]] },
+];
+
+/** The order as plain text, for the panel's explanation. */
+export const ENTITY_ORDER_NOTE = SYNC_STEPS.map((s) => s.noun).join(' → ');
+
+/** An empty tally, which each step's counts are added to. */
+const EMPTY_RESULT: QuickBooksCustomerSyncResult = {
+  sent: 0,
+  received: 0,
+  imported: 0,
+  linked: 0,
+  skipped: 0,
+  failed: 0,
+};
+
+/** Adds one step's counts to the running total. */
+function addResult(
+  total: QuickBooksCustomerSyncResult,
+  step: QuickBooksCustomerSyncResult,
+): QuickBooksCustomerSyncResult {
+  return {
+    sent: total.sent + step.sent,
+    received: total.received + step.received,
+    imported: total.imported + step.imported,
+    linked: total.linked + step.linked,
+    skipped: total.skipped + step.skipped,
+    failed: total.failed + step.failed,
+  };
+}
+
+/** The one "Sync now" action on the QuickBooks page. */
+export interface QuickBooksSyncAction {
+  /** Runs every entity sync in dependency order. */
   run: () => void;
   pending: boolean;
+  /** Which entity is syncing right now, for the button's label; null when idle. */
+  current: SyncNoun | null;
   error: unknown;
 }
 
 /**
- * The six per-entity syncs, each a mutation that says what it did and refreshes the
- * lists it may have changed. Payments and credit memos also refresh invoices, since
- * both move an invoice's balance.
+ * One sync covering every entity, run in the order above. The lists each step may
+ * have changed are refreshed as it finishes, and the run ends with a single summary
+ * rather than six toasts.
  */
-export function useQuickBooksSync(): QuickBooksSyncAction[] {
+export function useQuickBooksSync(): QuickBooksSyncAction {
   const qc = useQueryClient();
+  const [current, setCurrent] = useState<SyncNoun | null>(null);
 
-  const onSynced = (r: QuickBooksCustomerSyncResult, noun: SyncNoun, listKeys: readonly string[][]) => {
-    const message = summarizeSync(r, noun);
-    // Skips and failures are explained in Recent activity, so point there.
-    if (r.failed > 0 || r.skipped > 0) toast.warning(`${message}. See recent activity for details.`);
-    else toast.success(message);
-    listKeys.forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
-    void qc.invalidateQueries({ queryKey: QUICKBOOKS_STATUS_KEY });
-  };
-  // Success or failure, the backend logged what it did.
-  const refreshLog = () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY });
-
-  const customers = useMutation({
-    mutationFn: quickbooksService.syncCustomers,
-    onSuccess: (r) => onSynced(r, 'Customers', [[CRM_RECORDS_KEY, CUSTOMER_KEY]]),
-    onSettled: refreshLog,
-  });
-  const items = useMutation({
-    mutationFn: quickbooksService.syncItems,
-    onSuccess: (r) => onSynced(r, 'Items', [[ITEMS_KEY]]),
-    onSettled: refreshLog,
-  });
-  const invoices = useMutation({
-    mutationFn: quickbooksService.syncInvoices,
-    onSuccess: (r) => onSynced(r, 'Invoices', [[INVOICES_KEY]]),
-    onSettled: refreshLog,
-  });
-  const payments = useMutation({
-    mutationFn: quickbooksService.syncPayments,
-    onSuccess: (r) => onSynced(r, 'Payments', [[PAYMENTS_KEY], [INVOICES_KEY]]),
-    onSettled: refreshLog,
-  });
-  const creditMemos = useMutation({
-    mutationFn: quickbooksService.syncCreditMemos,
-    onSuccess: (r) => onSynced(r, 'Credit memos', [[CREDIT_MEMOS_KEY], [INVOICES_KEY]]),
-    onSettled: refreshLog,
-  });
-  const refunds = useMutation({
-    mutationFn: quickbooksService.syncRefunds,
-    onSuccess: (r) => onSynced(r, 'Refunds', [[REFUNDS_KEY]]),
-    onSettled: refreshLog,
+  const sync = useMutation({
+    mutationFn: async () => {
+      let total = EMPTY_RESULT;
+      try {
+        for (const step of SYNC_STEPS) {
+          setCurrent(step.noun);
+          total = addResult(total, await step.call());
+          step.invalidates.forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
+        }
+      } finally {
+        setCurrent(null);
+        // Success or failure, the backend logged what it did and the connection's
+        // "last synced" may have moved.
+        void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY });
+        void qc.invalidateQueries({ queryKey: QUICKBOOKS_STATUS_KEY });
+      }
+      return total;
+    },
+    onSuccess: (total) => {
+      const message = summarizeSync(total, 'Everything');
+      // Skips and failures are explained in Needs attention, so point there.
+      if (total.failed > 0 || total.skipped > 0) toast.warning(`${message}. See recent activity for details.`);
+      else toast.success(message);
+    },
   });
 
-  return [
-    { id: 'customers', noun: 'Customers', blurb: 'Customer records, both ways.', run: () => customers.mutate(), pending: customers.isPending, error: customers.error },
-    { id: 'items', noun: 'Items', blurb: 'Catalog items used on invoice lines.', run: () => items.mutate(), pending: items.isPending, error: items.error },
-    { id: 'invoices', noun: 'Invoices', blurb: 'Invoices once they are sent to the customer.', run: () => invoices.mutate(), pending: invoices.isPending, error: invoices.error },
-    { id: 'payments', noun: 'Payments', blurb: 'Payments, including ones recorded in QuickBooks.', run: () => payments.mutate(), pending: payments.isPending, error: payments.error },
-    { id: 'credit-memos', noun: 'Credit memos', blurb: 'Credit memos and where they were applied.', run: () => creditMemos.mutate(), pending: creditMemos.isPending, error: creditMemos.error },
-    { id: 'refunds', noun: 'Refunds', blurb: 'Refunds paid back to customers.', run: () => refunds.mutate(), pending: refunds.isPending, error: refunds.error },
-  ];
+  return { run: () => sync.mutate(), pending: sync.isPending, current, error: sync.error };
 }

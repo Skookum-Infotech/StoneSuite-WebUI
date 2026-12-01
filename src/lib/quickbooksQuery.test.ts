@@ -117,6 +117,17 @@ describe('summarizeCustomerSync', () => {
   });
 });
 
+describe('summarizeSync for a whole run', () => {
+  const none = { sent: 0, received: 0, imported: 0, linked: 0, skipped: 0, failed: 0 };
+
+  it.each([
+    [none, 'Everything is already in step.'],
+    [{ ...none, sent: 4, received: 2, skipped: 1 }, '4 sent, 2 received, 1 skipped'],
+  ])('%j -> %s', (result, want) => {
+    expect(summarizeSync(result, 'Everything')).toBe(want);
+  });
+});
+
 describe('describeLogEntry', () => {
   it.each([
     [{ direction: 'check', entityType: 'company' }, 'Checked connection'],

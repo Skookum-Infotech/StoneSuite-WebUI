@@ -28,7 +28,7 @@ export default function QuickBooksPage() {
   const [confirming, setConfirming] = useState(false);
 
   const statusQ = useQuery({ queryKey: QUICKBOOKS_STATUS_KEY, queryFn: quickbooksService.getStatus });
-  const syncs = useQuickBooksSync();
+  const sync = useQuickBooksSync();
 
   const connect = useMutation({
     mutationFn: quickbooksService.connect,
@@ -57,7 +57,7 @@ export default function QuickBooksPage() {
   });
 
   const status = statusQ.data;
-  const actionError = [connect.error, disconnect.error, check.error, ...syncs.map((s) => s.error)].find(Boolean);
+  const actionError = [connect.error, disconnect.error, check.error, sync.error].find(Boolean);
 
   return (
     <div className="p-6 3xl:p-10 4xl:p-14">
@@ -91,7 +91,7 @@ export default function QuickBooksPage() {
               onCheck={() => check.mutate()}
               onDisconnect={() => setConfirming(true)}
             />
-            {canConfigure && <QuickBooksSyncPanel actions={syncs} />}
+            {canConfigure && <QuickBooksSyncPanel action={sync} realtime={Boolean(status.webhooks)} />}
           </div>
           <QuickBooksActivityList />
         </div>

@@ -44,6 +44,12 @@ export interface QuickBooksStatus {
   refreshExpiresAt?: string;
   /** True when syncs run on their own (daily, and after a customer is approved). */
   autoSync: boolean;
+  /**
+   * True when this server receives Intuit's notifications, so a change made in
+   * QuickBooks reaches StoneSuite within seconds instead of waiting for a sync.
+   * It is a server setting, not a tenant one.
+   */
+  webhooks?: boolean;
   /** When the last customer sync finished cleanly; absent before the first. */
   lastSyncedAt?: string;
 }

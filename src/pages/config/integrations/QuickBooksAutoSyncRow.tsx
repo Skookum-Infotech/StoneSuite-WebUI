@@ -35,8 +35,11 @@ export function QuickBooksAutoSyncRow({ status, canConfigure }: QuickBooksAutoSy
           Sync automatically
         </p>
         <p id={descId} className="mt-0.5 text-xs text-stone-500">
-          Customers, items, invoices, payments, credit memos and refunds, once a day and a few seconds after one is saved or changes status. Edits made
-          in QuickBooks arrive with the daily run, or when you press one of the Sync now buttons.
+          Customers, items, invoices, payments, credit memos and refunds, once a day and a few seconds after one is
+          saved or changes status.{' '}
+          {status.webhooks
+            ? 'QuickBooks tells us the moment something changes there, so those edits arrive within seconds.'
+            : 'Edits made in QuickBooks arrive with the daily run, or when you press Sync now.'}
         </p>
         <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-300">
           {status.lastSyncedAt ? `Last synced ${relativeTime(status.lastSyncedAt)}` : 'Not synced yet'}
