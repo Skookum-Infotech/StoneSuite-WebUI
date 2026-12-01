@@ -1,5 +1,4 @@
 import type { QuickBooksStatus } from '@/types/quickbooks';
-import { QuickBooksAutoSyncRow } from './QuickBooksAutoSyncRow';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -15,7 +14,7 @@ interface QuickBooksConnectionCardProps {
   onDisconnect: () => void;
 }
 
-/** The connected company's details, the auto-sync switch, and the connection's own actions. */
+/** The connected company's details and the connection's own actions. */
 export function QuickBooksConnectionCard({
   status,
   canConfigure,
@@ -26,7 +25,7 @@ export function QuickBooksConnectionCard({
   return (
     <section
       aria-label="QuickBooks connection"
-      className="rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900"
+      className="flex h-full flex-col rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900"
     >
       <h2 className="text-sm font-semibold text-stone-950 dark:text-white">Connection</h2>
       <dl className="mt-4 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-y-2 text-sm">
@@ -43,10 +42,13 @@ export function QuickBooksConnectionCard({
         </dd>
         <dt className="text-stone-500">Access renews by</dt>
         <dd className="text-stone-900 dark:text-white">{formatDate(status.refreshExpiresAt)}</dd>
+        <dt className="text-stone-500">Live updates</dt>
+        <dd className="text-stone-900 dark:text-white">
+          {status.webhooks ? 'On — QuickBooks changes arrive within seconds' : 'Off — changes arrive with the daily sync'}
+        </dd>
       </dl>
-      <QuickBooksAutoSyncRow status={status} canConfigure={canConfigure} />
       {canConfigure && (
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-auto flex flex-wrap gap-2 pt-5">
           <button
             type="button"
             onClick={onCheck}

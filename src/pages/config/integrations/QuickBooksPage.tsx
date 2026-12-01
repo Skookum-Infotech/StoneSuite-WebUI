@@ -83,7 +83,7 @@ export default function QuickBooksPage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="space-y-6">
-          <div className={`grid items-start gap-6 ${canConfigure ? 'xl:grid-cols-[minmax(24rem,2fr)_3fr]' : ''}`}>
+          <div className="grid items-stretch gap-6 xl:grid-cols-2">
             <QuickBooksConnectionCard
               status={status}
               canConfigure={canConfigure}
@@ -91,7 +91,7 @@ export default function QuickBooksPage() {
               onCheck={() => check.mutate()}
               onDisconnect={() => setConfirming(true)}
             />
-            {canConfigure && <QuickBooksSyncPanel action={sync} realtime={Boolean(status.webhooks)} />}
+            <QuickBooksSyncPanel status={status} canConfigure={canConfigure} action={sync} />
           </div>
           <QuickBooksActivityList />
         </div>

@@ -34,8 +34,8 @@ export const QUICKBOOKS_LOG_KEY = ['quickbooks-sync-log'] as const;
 /** Rows asked of the server for the activity list (its maximum), so older problems stay findable. */
 export const LOG_FETCH_LIMIT = 100;
 
-/** How many of the newest rows the "Recent activity" list shows. */
-export const RECENT_ACTIVITY_COUNT = 10;
+/** Rows per page in both activity panels, so the two stay the same height. */
+export const ACTIVITY_PAGE_SIZE = 8;
 
 /** A failure or skip still waiting for attention; `count` is how many times it was logged. */
 export interface AttentionItem {
@@ -49,10 +49,11 @@ function logKeys(e: QuickBooksLogEntry): string[] {
 }
 
 /**
- * Splits the log (newest first) into what needs a person and what just happened.
- * A failed or skipped row needs attention until a newer successful row exists for
- * the same customer; identical messages are folded into one item with a count, so
- * a problem that repeats on every sync is shown once instead of burying everything else.
+ * Splits the log (newest first) into what needs a person and what happened. A failed
+ * or skipped row needs attention until a newer successful row exists for the same
+ * record, or until someone clears it (`dismissed`); identical messages are folded into
+ * one item with a count, so a problem that repeats on every sync is shown once instead
+ * of burying everything else. `recent` is every row, newest first, for paging.
  */
 export function splitActivityLog(entries: QuickBooksLogEntry[]): {
   attention: AttentionItem[];
@@ -65,17 +66,26 @@ export function splitActivityLog(entries: QuickBooksLogEntry[]): {
       logKeys(e).forEach((k) => resolved.add(k));
       continue;
     }
-    if (logKeys(e).some((k) => resolved.has(k))) continue;
+    if (e.dismissed || logKeys(e).some((k) => resolved.has(k))) continue;
     const key = e.message ?? '';
     const seen = byMessage.get(key);
     if (seen) seen.count += 1;
     else byMessage.set(key, { entry: e, count: 1 });
   }
-  return { attention: [...byMessage.values()], recent: entries.slice(0, RECENT_ACTIVITY_COUNT) };
+  return { attention: [...byMessage.values()], recent: entries };
 }
 
-/** How many "Needs attention" items show before the "Show all" control. */
-export const ATTENTION_PREVIEW_COUNT = 6;
+/** How many pages `total` rows make at `size` per page; an empty list is still one page. */
+export function pageCount(total: number, size: number = ACTIVITY_PAGE_SIZE): number {
+  return Math.max(1, Math.ceil(total / size));
+}
+
+/** The rows on one page. A page past the end (the list shrank) is clamped to the last. */
+export function pageSlice<T>(items: T[], page: number, size: number = ACTIVITY_PAGE_SIZE): T[] {
+  const last = pageCount(items.length, size) - 1;
+  const at = Math.min(Math.max(page, 0), last);
+  return items.slice(at * size, (at + 1) * size);
+}
 
 /** Plain-words names for the sync log's entity types. */
 const ENTITY_LABELS: Record<string, string> = {
@@ -85,6 +95,7 @@ const ENTITY_LABELS: Record<string, string> = {
   payment: 'Payments',
   credit_memo: 'Credit memos',
   refund: 'Refunds',
+  credit_application: 'Credit applications',
   company: 'Connection',
 };
 

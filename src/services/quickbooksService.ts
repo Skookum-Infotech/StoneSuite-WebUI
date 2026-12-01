@@ -81,6 +81,9 @@ export const quickbooksService = {
     tenantClient
       .get<{ success: boolean; entries: QuickBooksLogEntry[] }>(`${BASE}/sync-log`, { params: { limit } })
       .then((r) => r.data.entries),
+  // Hides the failures logged so far from Needs attention. Nothing is deleted, and a problem
+  // that happens again shows up again.
+  clearAttention: () => tenantClient.post<{ success: boolean }>(`${BASE}/sync-log/clear`).then(() => undefined),
   // Where each named record stands with QuickBooks, for the sync badge. One call serves a
   // detail page (one id) or a list page (its visible rows); the server caps it at 100 ids.
   recordStatus: (entityType: QuickBooksRecordEntity, ids: string[]) =>

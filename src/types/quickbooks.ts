@@ -8,6 +8,8 @@ export interface QuickBooksLogEntry {
   status: 'ok' | 'error';
   message?: string;
   createdAt: string;
+  /** A failure someone cleared from Needs attention; it is still in the log. */
+  dismissed?: boolean;
 }
 
 export interface QuickBooksCheckResult {

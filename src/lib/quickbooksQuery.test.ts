@@ -7,7 +7,9 @@ import {
   type AttentionItem,
   describeLogEntry,
   parseQuickBooksCallback,
-  RECENT_ACTIVITY_COUNT,
+  ACTIVITY_PAGE_SIZE,
+  pageCount,
+  pageSlice,
   splitActivityLog,
   summarizeCustomerSync,
   summarizeSync,
@@ -29,18 +31,25 @@ function row(over: Partial<QuickBooksLogEntry>): QuickBooksLogEntry {
 }
 
 describe('splitActivityLog', () => {
-  it('keeps the newest rows as recent activity', () => {
-    const entries = Array.from({ length: RECENT_ACTIVITY_COUNT + 5 }, () => row({}));
+  it('keeps every row, newest first, as recent activity for paging', () => {
+    const entries = Array.from({ length: ACTIVITY_PAGE_SIZE + 5 }, () => row({}));
     const { recent, attention } = splitActivityLog(entries);
-    expect(recent).toEqual(entries.slice(0, RECENT_ACTIVITY_COUNT));
+    expect(recent).toEqual(entries);
     expect(attention).toEqual([]);
   });
 
-  it('surfaces an old skip that a big sync pushed out of the recent rows', () => {
+  it('leaves a failure someone cleared out of Needs attention but still in recent activity', () => {
+    const cleared = row({ status: 'error', message: 'Skipped X', dismissed: true });
+    const live = row({ status: 'error', message: 'Skipped Y' });
+    const { attention, recent } = splitActivityLog([live, cleared]);
+    expect(attention).toEqual([{ entry: live, count: 1 }]);
+    expect(recent).toContain(cleared);
+  });
+
+  it('surfaces an old skip that a big sync pushed far down the log', () => {
     const skip = row({ status: 'error', direction: 'pull', qboId: '6', message: 'Skipped Dylan: no email' });
     const imports = Array.from({ length: 30 }, (_, i) => row({ direction: 'pull', qboId: `q${i}` }));
-    const { attention, recent } = splitActivityLog([...imports, skip]);
-    expect(recent).not.toContain(skip);
+    const { attention } = splitActivityLog([...imports, skip]);
     expect(attention).toEqual([{ entry: skip, count: 1 }]);
   });
 
@@ -75,6 +84,30 @@ describe('splitActivityLog', () => {
 
   it('handles an empty log', () => {
     expect(splitActivityLog([])).toEqual({ attention: [], recent: [] });
+  });
+});
+
+describe('paging', () => {
+  const rows = Array.from({ length: 20 }, (_, i) => i);
+
+  it.each([
+    [20, 3],
+    [8, 1],
+    [9, 2],
+    [0, 1],
+  ])('%i rows make %i pages', (total, want) => {
+    expect(pageCount(total, ACTIVITY_PAGE_SIZE)).toBe(want);
+  });
+
+  it('slices a page and keeps the order', () => {
+    expect(pageSlice(rows, 0, 8)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(pageSlice(rows, 2, 8)).toEqual([16, 17, 18, 19]);
+  });
+
+  it('clamps a page that no longer exists to the last one, and a negative page to the first', () => {
+    expect(pageSlice(rows, 9, 8)).toEqual([16, 17, 18, 19]);
+    expect(pageSlice(rows, -3, 8)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(pageSlice([], 4, 8)).toEqual([]);
   });
 });
 
