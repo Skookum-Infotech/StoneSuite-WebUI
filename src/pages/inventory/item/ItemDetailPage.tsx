@@ -10,6 +10,7 @@ import { Spinner, ErrorNote, Badge } from '@/components/tenant/ui';
 import { ModernSection } from '@/components/crm/FormPrimitives';
 import { readonlyCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
+import { QuickBooksSyncBadge } from '@/components/tenant/QuickBooksSyncBadge';
 import { SalesDetailSidebar } from '@/pages/sales/components/SalesDetailSidebar';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -141,7 +142,12 @@ export default function ItemDetailPage() {
         title={item.name}
         subtitle={item.description}
         recordNumber={item.sku}
-        statusBadge={<Badge color={item.isActive ? '#22c55e' : '#a8a29e'}>{item.isActive ? 'Active' : 'Inactive'}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={item.isActive ? '#22c55e' : '#a8a29e'}>{item.isActive ? 'Active' : 'Inactive'}</Badge>
+            <QuickBooksSyncBadge entityType="item" recordId={id} />
+          </>
+        )}
       />
 
       <div className="flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-stone-200 bg-white px-5 3xl:px-12 4xl:px-16 modal-scrollbar py-2.5">
@@ -175,6 +181,14 @@ export default function ItemDetailPage() {
                   <ReadonlyField label="Track Stock" value={item.tracking === TRACKING_SERIALIZED || item.trackStock !== false ? 'Yes' : 'No'} />
                   <ReadonlyField label="Kit/Packages" value={(item.kits ?? []).map((k) => k.name).join(', ')} />
                   <ReadonlyField label="Length / Width Unit" value={DIMENSION_UNIT_LABELS[itemDimensionUnit(item)]} />
+                </div>
+              </ModernSection>
+
+              <ModernSection title="Accounting" index={2}>
+                <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <ReadonlyField label="Income Account" value={accountText(item.incomeAccount)} />
+                  <ReadonlyField label="Expense Account" value={accountText(item.expenseAccount)} />
+                  <ReadonlyField label="Asset Account" value={accountText(item.assetAccount)} />
                 </div>
               </ModernSection>
 
@@ -279,6 +293,11 @@ export default function ItemDetailPage() {
       </div>
     </div>
   );
+}
+
+/** "4000 Sales" for an account ref, or undefined when the item has none. */
+function accountText(a: { code: string; name: string } | null | undefined): string | undefined {
+  return a ? `${a.code} ${a.name}` : undefined;
 }
 
 function ReadonlyField({ label, value }: { label: string; value?: string }) {

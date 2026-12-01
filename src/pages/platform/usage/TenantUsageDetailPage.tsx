@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { apiErrorMessage } from '@/api/tenantClient';
-import { EmptyState, ErrorNote, Spinner } from '@/components/tenant/ui';
+import { BackLink, EmptyState, ErrorNote, Spinner } from '@/components/tenant/ui';
 import { PLATFORM_USAGE_KEY } from '@/hooks/useAckUsageAlert';
 import { useUsagePeriod } from '@/hooks/useUsagePeriod';
 import { tenantDetailPath } from '@/lib/tenantDisplay';
@@ -61,9 +61,12 @@ export default function TenantUsageDetailPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="space-y-5 p-6">
-        <Link to={USAGE_LIST_PATH} className="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-stone-800">
-          <ArrowLeft className="size-3.5" aria-hidden="true" /> Back to usage
-        </Link>
+        {/* With the tenant loaded, the link sits in the header's actions; otherwise it stands alone, right-aligned. */}
+        {!detail && (
+          <div className="flex justify-end">
+            <BackLink to={USAGE_LIST_PATH}>Back to usage</BackLink>
+          </div>
+        )}
 
         {PLATFORM_USAGE_MOCK && <SampleDataNote />}
         {detailQ.isLoading && <Spinner label="Loading tenant usage…" />}
@@ -92,6 +95,7 @@ export default function TenantUsageDetailPage() {
                 <Link to={tenantDetailPath(detail.tenant.tenantId)} className={LINK_CLASS} aria-label={`Open ${detail.tenant.displayName} customer settings`}>
                   Open customer <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </Link>
+                <BackLink to={USAGE_LIST_PATH}>Back to usage</BackLink>
               </div>
             </div>
 

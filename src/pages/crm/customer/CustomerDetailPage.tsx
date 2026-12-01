@@ -30,6 +30,7 @@ import { PortalAccessPanel } from "@/pages/crm/customer/components/PortalAccessP
 import { PortalAccessStatusCard } from "@/pages/crm/customer/components/PortalAccessStatusCard";
 import { useBreadcrumbStore } from "@/store/useBreadcrumbStore";
 import { CrmPageHeader } from "@/pages/crm/components/CrmPageHeader";
+import { QuickBooksSyncBadge } from "@/components/tenant/QuickBooksSyncBadge";
 import { readonlyCls, fieldLabelCls, resolveStatusColor } from "@/components/crm/formUtils";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { recordApprovalState, type StatusInfo } from "@/types/tenant";
@@ -189,7 +190,12 @@ export default function CustomerDetailPage() {
         title={company}
         subtitle="Customer"
         recordNumber={record.recordNumber}
-        statusBadge={statusInfo && <Badge color={resolveStatusColor(statusInfo.stateKey, statusInfo.color)}>{statusInfo.statusLabel}</Badge>}
+        statusBadge={(
+          <>
+            {statusInfo && <Badge color={resolveStatusColor(statusInfo.stateKey, statusInfo.color)}>{statusInfo.statusLabel}</Badge>}
+            <QuickBooksSyncBadge entityType="customer" recordId={id} />
+          </>
+        )}
         actions={canChangeStatus && (
           <CustomerStatusActions
             recordId={id}

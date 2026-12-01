@@ -35,6 +35,7 @@ import {
   ListTree,
   Settings2,
   Fingerprint,
+  Link2,
   Warehouse,
   MapPin,
   ClipboardEdit,
@@ -774,6 +775,17 @@ export const sidebarNav: SidebarNavConfig = {
               icon: Boxes,
               iconColor: "text-purple-500 dark:text-purple-400",
               permission: { resource: "inventory_lookup", action: "read" },
+            },
+            {
+              type: "link",
+              id: "integrations",
+              label: "Integrations",
+              // The hub; each integration (QuickBooks, ...) opens from a tile there,
+              // so the sidebar stays one link however many are added.
+              path: "/config/integrations",
+              icon: Link2,
+              iconColor: "text-green-600 dark:text-green-400",
+              permission: { resource: "integration", action: "read" },
             },
             {
               type: "link",

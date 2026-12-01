@@ -12,6 +12,7 @@ import { ModernSection } from '@/components/crm/FormPrimitives';
 import { readonlyCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { FilesContent } from '@/components/crm/CrmSubTabsPanel';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
+import { QuickBooksSyncBadge } from '@/components/tenant/QuickBooksSyncBadge';
 import { RecordApprovalBanner } from '@/components/tenant/RecordApprovalBanner';
 import { RecordCommunicationTab } from '@/components/tenant/RecordCommunicationTab';
 import { SendToCustomerDialog } from '@/components/tenant/SendToCustomerDialog';
@@ -172,7 +173,12 @@ export default function InvoiceDetailPage() {
         title={invoice.invoiceNumber || 'Invoice'}
         subtitle={invoice.customer.name}
         recordNumber={invoice.invoiceNumber}
-        statusBadge={<Badge color={color}>{invoice.status}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={color}>{invoice.status}</Badge>
+            <QuickBooksSyncBadge entityType="invoice" recordId={id} />
+          </>
+        )}
         actions={(
           <>
             {canEdit && (

@@ -15,6 +15,7 @@ import {
   DIMENSION_UNITS, DIMENSION_UNIT_LABELS, dimensionToMm, normalizeUnit,
 } from '@/lib/lineDimensions';
 import { mmToFormText } from '@/lib/inventoryItemForm';
+import { ItemAccountsSection } from './ItemAccountsSection';
 
 const switchTileCls = 'flex flex-col gap-1 rounded-lg border border-stone-200 bg-stone-50/60 px-3 py-2.5';
 
@@ -335,6 +336,8 @@ export function ItemFormBody({ data, set }: {
           </ModernFieldShell>
         </div>
       </ModernSection>
+
+      <ItemAccountsSection data={data} set={set} />
     </div>
   );
 }

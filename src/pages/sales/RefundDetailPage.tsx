@@ -11,6 +11,7 @@ import { ModernSection } from '@/components/crm/FormPrimitives';
 import { readonlyCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { FilesContent } from '@/components/crm/CrmSubTabsPanel';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
+import { QuickBooksSyncBadge } from '@/components/tenant/QuickBooksSyncBadge';
 import { RecordApprovalBanner } from '@/components/tenant/RecordApprovalBanner';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -163,7 +164,12 @@ export default function RefundDetailPage() {
         title={refund.refundNumber || 'Refund'}
         subtitle={refund.customer.name}
         recordNumber={refund.refundNumber}
-        statusBadge={<Badge color={color}>{refund.status}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={color}>{refund.status}</Badge>
+            <QuickBooksSyncBadge entityType="refund" recordId={id} />
+          </>
+        )}
       />
 
       <RecordApprovalBanner
