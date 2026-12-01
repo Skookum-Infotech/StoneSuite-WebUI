@@ -10,6 +10,7 @@ import { Spinner, ErrorNote, Badge } from '@/components/tenant/ui';
 import { ModernSection } from '@/components/crm/FormPrimitives';
 import { readonlyCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
+import { QuickBooksSyncBadge } from '@/components/tenant/QuickBooksSyncBadge';
 import { SalesDetailSidebar } from '@/pages/sales/components/SalesDetailSidebar';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -141,7 +142,12 @@ export default function ItemDetailPage() {
         title={item.name}
         subtitle={item.description}
         recordNumber={item.sku}
-        statusBadge={<Badge color={item.isActive ? '#22c55e' : '#a8a29e'}>{item.isActive ? 'Active' : 'Inactive'}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={item.isActive ? '#22c55e' : '#a8a29e'}>{item.isActive ? 'Active' : 'Inactive'}</Badge>
+            <QuickBooksSyncBadge entityType="item" recordId={id} />
+          </>
+        )}
       />
 
       <div className="flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-stone-200 bg-white px-5 3xl:px-12 4xl:px-16 modal-scrollbar py-2.5">

@@ -12,6 +12,7 @@ import { ModernSection } from '@/components/crm/FormPrimitives';
 import { readonlyCls, fieldLabelCls, fieldCls } from '@/components/crm/formUtils';
 import { FilesContent } from '@/components/crm/CrmSubTabsPanel';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
+import { QuickBooksSyncBadge } from '@/components/tenant/QuickBooksSyncBadge';
 import { RecordApprovalBanner } from '@/components/tenant/RecordApprovalBanner';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -211,7 +212,12 @@ export default function PaymentDetailPage() {
         title={payment.paymentNumber || 'Payment'}
         subtitle={payment.customer.name}
         recordNumber={payment.paymentNumber}
-        statusBadge={<Badge color={color}>{payment.status}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={color}>{payment.status}</Badge>
+            <QuickBooksSyncBadge entityType="payment" recordId={id} />
+          </>
+        )}
         actions={headerCodes.length > 0 && (
           <>
             {headerCodes.includes(PAYMENT_DEPOSITED_CODE) && (

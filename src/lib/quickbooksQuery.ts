@@ -1,7 +1,32 @@
-import type { QuickBooksCustomerSyncResult, QuickBooksLogEntry } from '@/types/quickbooks';
+import { relativeTime } from '@/lib/recentRecordRoute';
+import type { QuickBooksCustomerSyncResult, QuickBooksLogEntry, QuickBooksRecordStatus } from '@/types/quickbooks';
 
 /** React Query key for the tenant's QuickBooks connection status. */
 export const QUICKBOOKS_STATUS_KEY = ['quickbooks-status'] as const;
+
+/** React Query key root for the per-record sync badge; a sync invalidates the whole root. */
+export const QUICKBOOKS_RECORD_STATUS_KEY = ['quickbooks-record-status'] as const;
+
+/** How the sync badge looks: green for in step, red for a problem, grey for nothing yet. */
+export type RecordSyncTone = 'ok' | 'bad' | 'idle';
+
+/** The badge's one-line label and colour for a record. `now` is injectable for tests. */
+export function describeRecordSync(
+  record: Pick<QuickBooksRecordStatus, 'state' | 'lastSyncedAt'>,
+  now: Date = new Date(),
+): { label: string; tone: RecordSyncTone } {
+  switch (record.state) {
+    case 'synced':
+      return {
+        label: record.lastSyncedAt ? `Synced ${relativeTime(record.lastSyncedAt, now)}` : 'Synced',
+        tone: 'ok',
+      };
+    case 'failed':
+      return { label: 'Sync failed', tone: 'bad' };
+    default:
+      return { label: 'Not in QuickBooks', tone: 'idle' };
+  }
+}
 
 /** React Query key for the QuickBooks recent-activity list. */
 export const QUICKBOOKS_LOG_KEY = ['quickbooks-sync-log'] as const;

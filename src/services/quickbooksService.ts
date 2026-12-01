@@ -3,6 +3,8 @@ import type {
   QuickBooksCheckResult,
   QuickBooksCustomerSyncResult,
   QuickBooksLogEntry,
+  QuickBooksRecordEntity,
+  QuickBooksRecordStatusResult,
   QuickBooksStatus,
 } from '@/types/quickbooks';
 
@@ -79,6 +81,14 @@ export const quickbooksService = {
     tenantClient
       .get<{ success: boolean; entries: QuickBooksLogEntry[] }>(`${BASE}/sync-log`, { params: { limit } })
       .then((r) => r.data.entries),
+  // Where each named record stands with QuickBooks, for the sync badge. One call serves a
+  // detail page (one id) or a list page (its visible rows); the server caps it at 100 ids.
+  recordStatus: (entityType: QuickBooksRecordEntity, ids: string[]) =>
+    tenantClient
+      .get<{ success: boolean } & QuickBooksRecordStatusResult>(`${BASE}/record-status`, {
+        params: { entityType, ids: ids.join(',') },
+      })
+      .then((r): QuickBooksRecordStatusResult => ({ connected: r.data.connected, records: r.data.records })),
   disconnect: () =>
     tenantClient
       .post<{ success: boolean; revoked: boolean }>(`${BASE}/disconnect`)

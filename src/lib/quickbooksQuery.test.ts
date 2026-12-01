@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { QuickBooksLogEntry } from '@/types/quickbooks';
 import {
   attentionCountsByEntity,
+  describeRecordSync,
   entityLabel,
   type AttentionItem,
   describeLogEntry,
@@ -183,5 +184,19 @@ describe('summarizeSync for invoices and payments', () => {
     ['Refunds' as const, { ...none, sent: 2, imported: 1 }, '2 sent, 1 imported'],
   ])('%s %j -> %s', (noun, result, want) => {
     expect(summarizeSync(result, noun)).toBe(want);
+  });
+});
+
+describe('describeRecordSync', () => {
+  const now = new Date('2026-12-01T12:00:00Z');
+  it.each([
+    [{ state: 'synced' as const, lastSyncedAt: '2026-12-01T11:55:00Z' }, 'Synced 5m ago', 'ok'],
+    [{ state: 'synced' as const, lastSyncedAt: '2026-12-01T11:59:40Z' }, 'Synced just now', 'ok'],
+    [{ state: 'synced' as const, lastSyncedAt: '2026-11-30T12:00:00Z' }, 'Synced 1d ago', 'ok'],
+    [{ state: 'synced' as const }, 'Synced', 'ok'],
+    [{ state: 'failed' as const, lastSyncedAt: '2026-12-01T11:55:00Z' }, 'Sync failed', 'bad'],
+    [{ state: 'not_synced' as const }, 'Not in QuickBooks', 'idle'],
+  ])('%j -> %s', (record, label, tone) => {
+    expect(describeRecordSync(record, now)).toEqual({ label, tone });
   });
 });

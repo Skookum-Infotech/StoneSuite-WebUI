@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { quickbooksService } from '@/services/quickbooksService';
-import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY, summarizeSync, type SyncNoun } from '@/lib/quickbooksQuery';
+import {
+  QUICKBOOKS_LOG_KEY,
+  QUICKBOOKS_RECORD_STATUS_KEY,
+  QUICKBOOKS_STATUS_KEY,
+  summarizeSync,
+  type SyncNoun,
+} from '@/lib/quickbooksQuery';
 import type { QuickBooksCustomerSyncResult } from '@/types/quickbooks';
 
 /** React Query key roots for the lists a sync can change (see each list page). */
@@ -101,6 +107,8 @@ export function useQuickBooksSync(): QuickBooksSyncAction {
         // "last synced" may have moved.
         void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY });
         void qc.invalidateQueries({ queryKey: QUICKBOOKS_STATUS_KEY });
+        // Every record's badge may have moved.
+        void qc.invalidateQueries({ queryKey: QUICKBOOKS_RECORD_STATUS_KEY });
       }
       return total;
     },

@@ -53,3 +53,29 @@ export interface QuickBooksStatus {
   /** When the last customer sync finished cleanly; absent before the first. */
   lastSyncedAt?: string;
 }
+
+/** The record types that have a QuickBooks sync state of their own (the badge's entity types). */
+export type QuickBooksRecordEntity = 'customer' | 'item' | 'invoice' | 'payment' | 'credit_memo' | 'refund';
+
+/**
+ * Where one record stands with QuickBooks: `synced` (linked, nothing wrong), `failed`
+ * (the newest sync attempt went wrong and has not been put right), `not_synced` (not
+ * in QuickBooks yet and nothing has failed).
+ */
+export type QuickBooksRecordState = 'synced' | 'failed' | 'not_synced';
+
+export interface QuickBooksRecordStatus {
+  id: string;
+  state: QuickBooksRecordState;
+  qboId?: string;
+  /** When the record was last sent to or received from QuickBooks. */
+  lastSyncedAt?: string;
+  /** Why it failed; only on `failed`. */
+  message?: string;
+}
+
+/** GET .../record-status. `connected` is false while QuickBooks is not connected, with no records. */
+export interface QuickBooksRecordStatusResult {
+  connected: boolean;
+  records: QuickBooksRecordStatus[];
+}
