@@ -1,6 +1,24 @@
 import type { ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+/**
+ * "Back to …" link for the right-hand end of a page header (PageHeader's `action`, or the
+ * actions group of a custom header) — never a row of its own above the title, which pushes
+ * the header down and breaks its alignment with the rest of the page.
+ */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-brand-dark underline-offset-2 hover:underline"
+    >
+      <ArrowLeft className="size-3.5" aria-hidden="true" />
+      {children}
+    </Link>
+  );
+}
 
 export function PageHeader({
   title,

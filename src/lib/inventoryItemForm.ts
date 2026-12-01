@@ -7,7 +7,7 @@
 // field. toItemPayload always builds the whole object — never a partial —
 // so an edit save can never silently clear an attribute the form didn't
 // touch.
-import type { InventoryItem, InventoryItemInput, KitRef, TrackingMode, Warehouse } from '@/types/inventory';
+import type { InventoryItem, InventoryItemInput, ItemAccountRef, KitRef, TrackingMode, Warehouse } from '@/types/inventory';
 import { TRACKING_QUANTITY, TRACKING_SERIALIZED } from '@/types/inventory';
 import { toNumericWarehouseId } from './inventoryWarehouse';
 import { itemPrice } from './itemPrice';
@@ -119,8 +119,18 @@ export function itemDefaults(): Record<string, unknown> {
     default_warehouse_id: '',
     barcode: '',
     track_stock: true,
+    income_account: null,
+    expense_account: null,
+    asset_account: null,
     kits: [],
   };
+}
+
+/** The account chosen on the form (state holds the whole ref so the picker can show
+ *  its code and name); '' is what the API reads as "no account". */
+function accountIdOf(v: unknown): string {
+  const ref = v as ItemAccountRef | null | undefined;
+  return ref && typeof ref.id === 'string' ? ref.id : '';
 }
 
 /** The kits chosen on the form. Form state holds {id, name} so the chips can be
@@ -161,6 +171,10 @@ export function toItemPayload(data: Record<string, unknown>, warehouses: Warehou
     // Always sent: the server leaves an item's kits alone only when this is
     // omitted, so the form's own list (possibly empty) is the truth on a save.
     kitIds: kitsOf(data).map((k) => k.id),
+    // Always sent, like every field of this whole-object write: '' clears the account.
+    incomeAccountId: accountIdOf(data.income_account),
+    expenseAccountId: accountIdOf(data.expense_account),
+    assetAccountId: accountIdOf(data.asset_account),
   };
 }
 
@@ -189,6 +203,9 @@ export function fromItem(item: InventoryItem, warehouses: Warehouse[] = []): Rec
     default_warehouse_id: warehouseUuidOrEmpty(warehouses, item.defaultWarehouseId),
     barcode: item.barcode ?? '',
     track_stock: item.trackStock ?? true,
+    income_account: item.incomeAccount ?? null,
+    expense_account: item.expenseAccount ?? null,
+    asset_account: item.assetAccount ?? null,
     kits: (item.kits ?? []).map((k) => ({ id: k.id, name: k.name })),
   };
 }

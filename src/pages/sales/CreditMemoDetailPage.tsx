@@ -13,6 +13,7 @@ import { ModernSection } from '@/components/crm/FormPrimitives';
 import { readonlyCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { FilesContent } from '@/components/crm/CrmSubTabsPanel';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
+import { QuickBooksSyncBadge } from '@/components/tenant/QuickBooksSyncBadge';
 import { RecordApprovalBanner } from '@/components/tenant/RecordApprovalBanner';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -185,7 +186,12 @@ export default function CreditMemoDetailPage() {
         title={creditMemo.creditMemoNumber || 'Credit Memo'}
         subtitle={creditMemo.customer.name}
         recordNumber={creditMemo.creditMemoNumber}
-        statusBadge={<Badge color={color}>{creditMemo.status}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={color}>{creditMemo.status}</Badge>
+            <QuickBooksSyncBadge entityType="credit_memo" recordId={id} />
+          </>
+        )}
       />
 
       <RecordApprovalBanner

@@ -25,6 +25,7 @@ describe('toItemPayload (whole-object write — PATCH has PUT semantics)', () =>
       purchaseUnitPrice: 30, currencyId: 1, taxRateId: 2, customFields: {}, tracking: TRACKING_SERIALIZED,
       materialId: 3, colorId: 4, finishId: 5, thicknessMm: 30, thicknessUnit: 'mm', lengthMm: 3000, widthMm: 1600.2, originCountryId: 7,
       barcode: '012345', defaultWarehouseId: 8, trackStock: true, kitIds: [], dimensionUnit: 'in',
+      incomeAccountId: '', expenseAccountId: '', assetAccountId: '',
     })
   })
 
@@ -110,6 +111,8 @@ describe('fromItem / toItemPayload round-trip', () => {
       tracking: TRACKING_SERIALIZED, materialId: 3, colorId: 4, finishId: 5,
       thicknessMm: 20, lengthMm: 3000, widthMm: 1600, originCountryId: 7, barcode: 'BC1', defaultWarehouseId: 8,
       kits: [{ id: 'k1', name: 'Kitchen' }],
+      incomeAccount: { id: 'acc-inc', code: '4000', name: 'Sales' },
+      expenseAccount: { id: 'acc-exp', code: '5000', name: 'COGS' },
       createdAt: '2026-01-01', updatedAt: '2026-01-02',
     }
     const payload = toItemPayload(fromItem(item, [warehouseWithNumericId]), [warehouseWithNumericId])
@@ -118,6 +121,7 @@ describe('fromItem / toItemPayload round-trip', () => {
       purchaseUnitPrice: 7, currencyId: 1, taxRateId: 2, customFields: {}, tracking: TRACKING_SERIALIZED,
       materialId: 3, colorId: 4, finishId: 5, thicknessMm: 20, thicknessUnit: 'mm', lengthMm: 3000, widthMm: 1600, originCountryId: 7,
       barcode: 'BC1', defaultWarehouseId: 8, trackStock: true, kitIds: ['k1'], dimensionUnit: 'in',
+      incomeAccountId: 'acc-inc', expenseAccountId: 'acc-exp', assetAccountId: '',
     })
   })
 
@@ -159,5 +163,34 @@ describe("validateItem", () => {
     ["purchase_unit_price", { purchase_unit_price: "-1" }],
   ])("flags a missing or invalid %s", (key, patch) => {
     expect(validateItem({ ...filled, ...patch }).map((e) => e.key)).toEqual([key])
+  })
+})
+
+describe('item accounts', () => {
+  const account = (id: string) => ({ id, code: '4000', name: 'Sales' })
+
+  it('starts with no accounts and sends "" (clear) for each', () => {
+    const payload = toItemPayload(itemDefaults())
+    expect(itemDefaults().income_account).toBeNull()
+    expect([payload.incomeAccountId, payload.expenseAccountId, payload.assetAccountId]).toEqual(['', '', ''])
+  })
+
+  it('sends the chosen accounts ids', () => {
+    const payload = toItemPayload({
+      ...itemDefaults(), income_account: account('inc'), expense_account: account('exp'), asset_account: account('ast'),
+    })
+    expect([payload.incomeAccountId, payload.expenseAccountId, payload.assetAccountId]).toEqual(['inc', 'exp', 'ast'])
+  })
+
+  it('loads the accounts of an item back into the form, so an unedited save keeps them', () => {
+    const item = {
+      id: 'i1', sku: 'S', name: 'N', description: '', unitId: 1, unitPrice: 1, purchaseUnitPrice: 1, isActive: true,
+      customFields: {}, tracking: TRACKING_QUANTITY, thicknessMm: 0, barcode: '', createdAt: '', updatedAt: '',
+      incomeAccount: account('inc'),
+    } as InventoryItem
+    const form = fromItem(item)
+    expect(form.income_account).toEqual(account('inc'))
+    expect(form.expense_account).toBeNull()
+    expect(toItemPayload(form).incomeAccountId).toBe('inc')
   })
 })

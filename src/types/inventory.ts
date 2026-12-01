@@ -78,6 +78,13 @@ export const TRACKING_QUANTITY = 'quantity';
 export const TRACKING_SERIALIZED = 'serialized';
 export type TrackingMode = typeof TRACKING_QUANTITY | typeof TRACKING_SERIALIZED;
 
+/** A chart-of-accounts account as an item shows it. */
+export interface ItemAccountRef {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface InventoryItem {
   id: string; // inventory_item_uuid
   sku: string;
@@ -121,6 +128,10 @@ export interface InventoryItem {
    *  item. The API always sends it; optional here so a hand-built item (a test
    *  fixture) still type-checks — absent reads as on. */
   trackStock?: boolean;
+  /** Where the item is booked: sales, purchases/cost of goods, and stock on hand. */
+  incomeAccount?: ItemAccountRef | null;
+  expenseAccount?: ItemAccountRef | null;
+  assetAccount?: ItemAccountRef | null;
   /** The kits this item is in. Sent by the single-item GET only; list and
    *  search rows leave it out. */
   kits?: KitRef[];
@@ -157,6 +168,10 @@ export interface InventoryItemInput {
   /** mm, cm, in, ft or m. Omit to leave the item's unit as it is. */
   dimensionUnit?: string;
   trackStock?: boolean;
+  /** Chart-of-accounts ids. An empty string clears the account; omit to leave it as it is. */
+  incomeAccountId?: string;
+  expenseAccountId?: string;
+  assetAccountId?: string;
   /** When present, makes exactly these kits (ids) the item's kits. Omit to
    *  leave its memberships alone; `[]` takes the item out of every kit. */
   kitIds?: string[];
