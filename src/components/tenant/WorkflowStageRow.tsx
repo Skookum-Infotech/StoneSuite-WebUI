@@ -11,11 +11,9 @@ interface WorkflowStageRowProps {
   hereStatusCode: string;
   /** Colour of the line down to the next stage; grey when absent. */
   lineColor?: string;
-  /** Whether this row's panel is pinned open. */
+  /** Whether this row's panel is showing. */
   open: boolean;
-  /** Another row's panel is open, so this one cannot open until it closes. */
-  locked: boolean;
-  onToggle: () => void;
+  onOpenChange: (open: boolean) => void;
 }
 
 const UPCOMING_RING = '#e8e8e8';
@@ -43,20 +41,13 @@ function withStatusColour(stage: WorkflowStageView, number: string | undefined, 
 }
 
 /** One row of the progress card: icon marker, stage name, linked record + status.
- *  Clicking it pins the sub-status panel open until it is clicked again (or Esc /
- *  an outside click, handled by the card); the panel carries the link to the
- *  record, so a click on the row itself never navigates. The marker is a 20px grid cell with a centred icon.
+ *  Pointing at (or clicking) it shows its sub-status panel at once, replacing any
+ *  other; Enter or Space toggles it from the keyboard. A click never navigates.
+ *  The marker is a 20px grid cell with a centred icon.
  *  The colours come from a per-stage palette (data), so they are set inline like
  *  the shared Badge does. */
-export function WorkflowStageRow({ stage, isLast, hereStatusCode, lineColor, open, locked, onToggle }: WorkflowStageRowProps) {
+export function WorkflowStageRow({ stage, isLast, hereStatusCode, lineColor, open, onOpenChange }: WorkflowStageRowProps) {
   const single = stage.records.length === 1 ? stage.records[0] : undefined;
-  const hasPanel = stage.state === 'here' || stage.records.length > 0;
-  const rowCls = cn(
-    'relative flex min-h-9 w-full gap-2.5 rounded-lg px-1.5 py-1 -mx-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-dark',
-    hasPanel && !locked && 'hover:bg-stone-50',
-    hasPanel && open && 'bg-stone-50',
-    hasPanel && locked && 'cursor-default',
-  );
   const pal = stagePalette(stage);
   const { ring, fill, icon } = markerColors(stage);
   const Icon = STAGE_ICONS[stage.key];
@@ -111,12 +102,21 @@ export function WorkflowStageRow({ stage, isLast, hereStatusCode, lineColor, ope
 
   return (
     <li aria-current={stage.state === 'here' ? 'step' : undefined} className="relative">
-      {hasPanel ? (
-        <button type="button" className={rowCls} aria-expanded={open} aria-disabled={locked || undefined} onClick={onToggle}>{body}</button>
-      ) : (
-        <div className={rowCls}>{body}</div>
-      )}
-      {hasPanel && <WorkflowStagePanel stage={stage} hereStatusCode={hereStatusCode} open={open} />}
+      <button
+        type="button"
+        onMouseEnter={() => onOpenChange(true)}
+        className={cn(
+          'relative flex min-h-9 w-full gap-2.5 rounded-lg px-1.5 py-1 -mx-1.5 text-left outline-none hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-brand-dark',
+          open && 'bg-stone-50',
+        )}
+        aria-expanded={open}
+        // A keyboard activation reports no click count. Only it may close the panel:
+        // a pointer click always follows the hover that just opened it.
+        onClick={(e) => onOpenChange(e.detail === 0 ? !open : true)}
+      >
+        {body}
+      </button>
+      {open && <WorkflowStagePanel stage={stage} hereStatusCode={hereStatusCode} />}
     </li>
   );
 }

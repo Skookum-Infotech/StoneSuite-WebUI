@@ -5,6 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { journalEntryService } from '@/services/journalEntryService';
 import { apiErrorMessage } from '@/api/tenantClient';
 import type { JournalEntry } from '@/types/journalEntry';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Approve moves a Draft journal entry to Approved (cashtransfer AD-5: a
 // single-step approval, not a multi-approver chain) — the generic transition
@@ -60,12 +61,12 @@ export function ApproveJournalEntryDialog({ journalEntryId, onApproved }: {
       </button>
 
       {open && createPortal(
-        <div
+        <ModalShell
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="approve-je-dialog-title"
-          onClick={(e) => e.target === e.currentTarget && !approve.isPending && close()}
+          onDismiss={() => !approve.isPending && close()}
         >
           <div ref={panelRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
             <div className="mb-4 flex items-center gap-3">
@@ -103,7 +104,7 @@ export function ApproveJournalEntryDialog({ journalEntryId, onApproved }: {
               </button>
             </div>
           </div>
-        </div>,
+        </ModalShell>,
         document.body,
       )}
     </>

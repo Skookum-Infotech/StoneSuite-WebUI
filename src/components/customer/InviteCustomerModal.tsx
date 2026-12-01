@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { platformService } from '@/services/tenantServices';
 import { apiErrorMessage } from '@/api/tenantClient';
 import type { CreateTenantResult } from '@/types/tenant';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 const inviteSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
@@ -52,9 +53,9 @@ export function InviteCustomerModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div
+    <ModalShell
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      closeOnEscape onDismiss={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Invite customer"
@@ -109,7 +110,7 @@ export function InviteCustomerModal({ onClose }: { onClose: () => void }) {
           </form>
         )}
       </div>
-    </div>
+    </ModalShell>
   );
 }
 

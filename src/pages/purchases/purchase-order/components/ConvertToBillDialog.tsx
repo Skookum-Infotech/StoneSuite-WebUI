@@ -6,6 +6,7 @@ import { apiErrorMessage } from '@/api/tenantClient';
 import { purchaseOrderService } from '@/services/purchaseOrderService';
 import type { BillableLine } from '@/lib/purchaseOrderForm';
 import type { VendorBill } from '@/types/vendorBill';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Confirmation modal for POST /purchase-orders/{id}/convert-to-bill (the Create
 // Bill button). Unlike ConvertToPurchaseOrderDialog (requisition -> PO), there
@@ -30,12 +31,12 @@ export function ConvertToBillDialog({ purchaseOrder, lines, onClose, onConverted
   });
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="convert-to-bill-title"
-      onClick={(e) => e.target === e.currentTarget && !convert.isPending && onClose()}
+      onDismiss={() => !convert.isPending && onClose()}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-md rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -98,7 +99,7 @@ export function ConvertToBillDialog({ purchaseOrder, lines, onClose, onConverted
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

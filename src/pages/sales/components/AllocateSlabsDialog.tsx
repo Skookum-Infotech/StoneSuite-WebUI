@@ -14,6 +14,7 @@ import { suggestSlabs } from '@/lib/slabSuggest';
 import { formatStockQty } from '@/lib/stockShortage';
 import { UNIT_STATUS_AVAILABLE } from '@/types/inventory';
 import type { FabricationJobPiece, FabricationMaterial } from '@/types/fabrication';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 const CANDIDATE_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -104,12 +105,12 @@ export function AllocateSlabsDialog({ jobId, material, pieces, onClose }: {
     : failure ? apiErrorMessage(failure, 'Failed to allocate slabs.') : null;
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="allocate-slabs-title"
-      onClick={(e) => e.target === e.currentTarget && !allocate.isPending && onClose()}
+      onDismiss={() => !allocate.isPending && onClose()}
     >
       <div className="mx-4 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl bg-white p-6 shadow-2xl">
         <div className="mb-4">
@@ -237,7 +238,7 @@ export function AllocateSlabsDialog({ jobId, material, pieces, onClose }: {
           </div>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

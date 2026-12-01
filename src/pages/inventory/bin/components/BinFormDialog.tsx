@@ -11,6 +11,7 @@ import { WarehouseSelect } from '@/components/inventory/WarehouseSelect';
 import { defaultWarehouseUuid } from '@/lib/inventoryWarehouse';
 import { BIN_TYPES } from '@/types/inventory';
 import type { Bin, BinInput, Warehouse } from '@/types/inventory';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Create/edit dialog for a bin. Depth is capped at 4 server-side; this only
 // offers a parent bin picker (flattened, indented) rather than enforcing the
@@ -63,7 +64,7 @@ export function BinFormDialog({ bin, warehouses, allBins, defaultWarehouseId, de
   const parentOptions = allBins.filter((b) => b.warehouseId === warehouseId && b.id !== bin?.id);
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="bin-form-title" onClick={(e) => e.target === e.currentTarget && !isPending && onClose()}>
+    <ModalShell className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="bin-form-title" onDismiss={() => !isPending && onClose()}>
       <div ref={contentRef} tabIndex={-1} className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl outline-none max-h-[85vh] overflow-y-auto modal-scrollbar">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -143,7 +144,7 @@ export function BinFormDialog({ bin, warehouses, allBins, defaultWarehouseId, de
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

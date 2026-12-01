@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { useModalDialog } from '@/hooks/useModalDialog'
+import { ModalShell } from '@/components/ui/ModalShell';
 
 interface SubscriptionDialogHeader {
   title: string
@@ -30,12 +31,12 @@ export function SubscriptionDialogShell({
   const titleId = `subscription-dialog-title-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className={cn('w-full rounded-2xl bg-white p-6 shadow-2xl', widthClassName)}>
         <div className="mb-4 flex items-start gap-3">
@@ -54,7 +55,7 @@ export function SubscriptionDialogShell({
         </div>
         {children}
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   )
 }

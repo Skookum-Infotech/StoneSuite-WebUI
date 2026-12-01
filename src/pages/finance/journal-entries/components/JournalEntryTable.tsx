@@ -17,6 +17,8 @@ import type { JournalEntrySearchRequest } from '@/types/journalEntry';
 import { formatDateValue, LIST_DATE_OPTIONS } from '@/lib/dateUtils';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { filteredListViews, type ViewOf } from '@/lib/listViews';
 
 const EXPORT_PAGE_SIZE = 200;
 
@@ -53,6 +55,8 @@ function fmtDate(iso?: string): string {
 function currency(n: number): string {
   return n.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
 }
+
+const SAVED_VIEWS = filteredListViews('journal-entries', SORT_FIELDS, EMPTY_FILTER_STATE);
 
 export function JournalEntryTable() {
   const navigate = useNavigate();
@@ -144,6 +148,15 @@ export function JournalEntryTable() {
     setPrevCursors([]);
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setFilters(view.filters);
+    setCursor('');
+    setPrevCursors([]);
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'desc');
     setCursor('');
@@ -224,6 +237,12 @@ export function JournalEntryTable() {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir, filters }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

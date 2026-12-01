@@ -6,6 +6,7 @@ import { itemReceiptService } from '@/services/itemReceiptService';
 import { apiErrorMessage } from '@/api/tenantClient';
 import type { ItemReceipt } from '@/types/itemReceipt';
 import { DangerZoneAction } from '@/components/tenant/DangerZoneCard';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Voiding reverses a posted receipt's stock/qty_received effects (or just
 // closes out an unposted one) — terminal, and requires a non-empty reason
@@ -64,12 +65,12 @@ export function VoidReceiptDialog({ itemReceiptId, statusCode, onVoided }: {
       />
 
       {open && createPortal(
-        <div
+        <ModalShell
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="void-receipt-dialog-title"
-          onClick={(e) => e.target === e.currentTarget && !voidMutation.isPending && close()}
+          onDismiss={() => !voidMutation.isPending && close()}
         >
           <div ref={panelRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
             <div className="mb-4 flex items-center gap-3">
@@ -129,7 +130,7 @@ export function VoidReceiptDialog({ itemReceiptId, statusCode, onVoided }: {
               </button>
             </div>
           </div>
-        </div>,
+        </ModalShell>,
         document.body,
       )}
     </>

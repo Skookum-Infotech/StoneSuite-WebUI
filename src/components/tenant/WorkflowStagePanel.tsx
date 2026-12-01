@@ -20,23 +20,23 @@ interface WorkflowStagePanelProps {
   stage: WorkflowStageView;
   /** The viewed record's own status; used when the stage is the current page. */
   hereStatusCode: string;
-  /** Pinned open by a click on the stage row. */
-  open: boolean;
 }
 
-/** Click-pinned panel for one workflow stage: the sub-statuses of its record, or
- *  a short list of records when the stage holds several. Stays open while the
- *  cursor moves into it, so its link and "more steps" control are reachable. */
-export function WorkflowStagePanel({ stage, hereStatusCode, open }: WorkflowStagePanelProps) {
+/** Panel for one workflow stage: the sub-statuses of its record (all unreached
+ *  while it has none), or a short list of records when the stage holds several.
+ *  Stays open while the cursor moves into it, so its links and "more steps"
+ *  control are reachable. */
+export function WorkflowStagePanel({ stage, hereStatusCode }: WorkflowStagePanelProps) {
   const single = stage.records.length === 1 ? stage.records[0] : undefined;
-  const statusCode = stage.state === 'here' ? hereStatusCode : single?.statusCode;
+  const statusCode = stage.state === 'here' ? hereStatusCode : (single?.statusCode ?? '');
+  const showSteps = stage.state === 'here' || stage.records.length < 2;
 
   return (
     <div
       role="tooltip"
-      className={cn('absolute right-full top-0 z-30 mr-2 w-52 rounded-xl border border-stone-200 bg-white p-3 shadow-md', !open && 'hidden')}
+      className="absolute right-full top-0 z-30 mr-2 w-52 rounded-xl border border-stone-200 bg-white p-3 shadow-md"
     >
-      {statusCode ? (
+      {showSteps ? (
         <SubStatusList
           stage={stage}
           statusCode={statusCode}

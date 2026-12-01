@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { SlabOptionsTable } from './SlabOptionsTable';
 import { useDrawingEditor } from './DrawingEditorContext';
 import { useOrderSlabs } from './useOrderSlabs';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 export function SlabInventoryDialog({ onClose }: { onClose: () => void }) {
   const contentRef = useModalDialog(onClose);
@@ -23,12 +24,12 @@ export function SlabInventoryDialog({ onClose }: { onClose: () => void }) {
   const item = items.find((i) => i.itemId === chosenItemId) ?? items[0];
 
   return createPortal(
-    <div
+    <ModalShell
       role="dialog"
       aria-modal="true"
       aria-labelledby="slab-inventory-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 flex max-h-[90dvh] w-full max-w-4xl flex-col rounded-xl bg-white shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-stone-200 px-4 py-3">
@@ -95,7 +96,7 @@ export function SlabInventoryDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

@@ -11,6 +11,8 @@ import { exportPagedCsv } from '@/lib/csvExport';
 import type { VendorSearchRequest } from '@/types/vendor';
 import { SortIcon } from '@/components/ui/SortIcon';
 import { useListUrlState } from '@/hooks/useListUrlState';
+import { SavedViewsMenu } from '@/components/tenant/SavedViewsMenu';
+import { listViews, type ViewOf } from '@/lib/listViews';
 
 const EXPORT_PAGE_SIZE = 200;
 
@@ -38,6 +40,8 @@ const SORT_KEY: Record<SortField, string> = {
   updatedAt: 'updated_at',
   vendorNumber: 'record_number',
 };
+
+const SAVED_VIEWS = listViews('vendors', SORT_FIELDS);
 
 export function VendorTable() {
   const navigate = useNavigate();
@@ -111,6 +115,14 @@ export function VendorTable() {
     setPrevCursors([]);
   }
 
+  // A saved view is the same as setting the search, sort and filters by hand.
+  function applyView(view: ViewOf<typeof SAVED_VIEWS>) {
+    setTerm(view.term);
+    setSort(view.sortBy, view.sortDir);
+    setCursor('');
+    setPrevCursors([]);
+  }
+
   function handleSort(field: SortField) {
     setSort(field, sortBy === field ? (sortDir === 'asc' ? 'desc' : 'asc') : 'desc');
     setCursor('');
@@ -175,6 +187,12 @@ export function VendorTable() {
             </button>
           ))}
         </div>
+
+        <SavedViewsMenu
+          config={SAVED_VIEWS}
+          current={{ term, sortBy, sortDir }}
+          onApply={applyView}
+        />
 
         {hasFilters && (
           <button

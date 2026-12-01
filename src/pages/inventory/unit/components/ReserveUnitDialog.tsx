@@ -7,6 +7,7 @@ import { apiErrorMessage } from '@/api/tenantClient';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { CustomerPicker, type CustomerRef } from '@/pages/sales/components/CustomerPicker';
 import type { InventoryUnit } from '@/types/inventory';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Holds one available slab for a customer, picked from a searchable list of the
 // customers who can be used on records. The slab goes to Reserved and nothing
@@ -34,7 +35,7 @@ export function ReserveUnitDialog({ unit, onClose, onReserved }: {
   });
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="reserve-unit-title" onClick={(e) => e.target === e.currentTarget && !isPending && onClose()}>
+    <ModalShell className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="reserve-unit-title" onDismiss={() => !isPending && onClose()}>
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -70,7 +71,7 @@ export function ReserveUnitDialog({ unit, onClose, onReserved }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

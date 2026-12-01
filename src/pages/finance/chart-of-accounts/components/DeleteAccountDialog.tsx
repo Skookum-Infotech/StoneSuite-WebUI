@@ -7,6 +7,7 @@ import { parseCoaError } from '@/lib/coaErrors';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { BlockingSlotsDialog } from './BlockingSlotsDialog';
 import { DangerZoneAction } from '@/components/tenant/DangerZoneCard';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 /** How the trigger renders. 'menu' is the Danger Zone card row in the detail
  *  page; 'icon' is the hover action in a tree row, which sits in a strip of
@@ -92,12 +93,12 @@ function DeleteAccountDialogContent({ label, del, onClose }: {
   const showGenericError = errorInfo && errorInfo.kind !== 'blockingSlots';
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-account-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -139,7 +140,7 @@ function DeleteAccountDialogContent({ label, del, onClose }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

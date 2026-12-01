@@ -10,21 +10,20 @@ import type { Cutout, Piece } from '@/types/drawing';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { CutoutForm } from './CutoutForm';
 import { useCutoutTypes } from './useCutoutTypes';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 export function CutoutDialog({ piece, cutout, onClose }: { piece: Piece; cutout?: Cutout; onClose: () => void }) {
   const contentRef = useModalDialog(onClose);
   const { types, isLoading } = useCutoutTypes();
 
   return createPortal(
-    <div
+    <ModalShell
       role="dialog"
       aria-modal="true"
       aria-labelledby="cutout-dialog-title"
-      // z-50, not the z-[9999] other dialogs use: the type and edge dropdowns open
-      // in a z-50 popover portal, which would sit behind a higher overlay. Both
-      // are on <body>, and the later one (the popover) wins at equal z-index.
+      // z-50, below the z-[9999] other dialogs use; popovers open above either.
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
@@ -48,7 +47,7 @@ export function CutoutDialog({ piece, cutout, onClose }: { piece: Piece; cutout?
           </>
         )}
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }

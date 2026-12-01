@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { fabricationService } from '@/services/fabricationService';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { DangerZoneAction } from '@/components/tenant/DangerZoneCard';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 // Mirrors DeleteSalesOrderDialog's look, plus focus management the sibling
 // dialog is missing (moves focus into the panel on open, restores it to the
@@ -64,12 +65,12 @@ export function DeleteFabricationJobDialog({ jobId, label, onDeleted }: {
       />
 
       {open && createPortal(
-        <div
+        <ModalShell
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-fj-dialog-title"
-          onClick={(e) => e.target === e.currentTarget && !del.isPending && close()}
+          onDismiss={() => !del.isPending && close()}
         >
           <div ref={panelRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
             <div className="mb-4 flex items-center gap-3">
@@ -113,7 +114,7 @@ export function DeleteFabricationJobDialog({ jobId, label, onDeleted }: {
               </button>
             </div>
           </div>
-        </div>,
+        </ModalShell>,
         document.body
       )}
     </>

@@ -8,6 +8,7 @@ import { useModalDialog } from '@/hooks/useModalDialog';
 import { textareaCls } from '@/components/crm/formUtils';
 import { cn } from '@/lib/utils';
 import { LOCK_STATUS_FIELDS, LOCK_TARGET_LABELS, type LockTarget, type Period } from '@/types/accountingPeriod';
+import { ModalShell } from '@/components/ui/ModalShell';
 
 /** Locking G/L is the only one of the four that stops anything today —
  *  journal.CreateEntry reads gl_lock_status at its choke point. A/P and A/R
@@ -91,12 +92,12 @@ export function PeriodStatusDialog({ period, target, onClose }: {
     : null;
 
   return createPortal(
-    <div
+    <ModalShell
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="period-status-dialog-title"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onDismiss={onClose}
     >
       <div ref={contentRef} tabIndex={-1} className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl outline-none">
         <div className="mb-4 flex items-center gap-3">
@@ -150,7 +151,7 @@ export function PeriodStatusDialog({ period, target, onClose }: {
           </button>
         </div>
       </div>
-    </div>,
+    </ModalShell>,
     document.body,
   );
 }
