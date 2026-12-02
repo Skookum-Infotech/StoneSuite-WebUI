@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="HubSpot">
+  <!-- Hand-drawn approximation of the HubSpot sprocket, not HubSpot's own artwork. Replace this
+       file with the official logo icon (same path) from HubSpot's brand assets; no code change needed. -->
+  <g fill="#FF7A59" stroke="#FF7A59">
+    <g fill="none" stroke-width="42">
+      <line x1="367" y1="70" x2="367" y2="180"/>
+      <line x1="70" y1="55" x2="292" y2="232"/>
+      <line x1="196" y1="468" x2="280" y2="384"/>
+    </g>
+    <circle cx="368" cy="300" r="101" fill="none" stroke-width="66"/>
+    <circle cx="367" cy="65" r="47" stroke="none"/>
+    <circle cx="65" cy="52" r="54" stroke="none"/>
+    <circle cx="196" cy="468" r="44" stroke="none"/>
+  </g>
+</svg>
