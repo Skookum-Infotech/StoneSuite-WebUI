@@ -44,6 +44,7 @@ describe('describeSyncResult', () => {
   it.each([
     { name: 'nothing to do', r: base, kind: 'success', text: 'HubSpot is already up to date.' },
     { name: 'created and updated', r: { ...base, created: 2, updated: 1 }, kind: 'success', text: 'HubSpot sync: 2 created, 1 updated.' },
+    { name: 'received', r: { ...base, updated: 1, received: 2 }, kind: 'success', text: 'HubSpot sync: 1 updated, 2 received from HubSpot.' },
     { name: 'failures warn', r: { ...base, updated: 1, failed: 1 }, kind: 'warning', text: 'HubSpot sync: 1 updated, 1 failed.' },
     { name: 'skipped', r: { ...base, skipped: 1 }, kind: 'success', text: 'HubSpot sync: 1 record has no email or name.' },
     {
@@ -63,6 +64,9 @@ describe('describeLogEntry', () => {
   it.each([
     { name: 'sent', e: entry, want: 'Sent to HubSpot' },
     { name: 'error', e: { ...entry, status: 'error' as const }, want: 'Could not send to HubSpot' },
+    { name: 'received', e: { ...entry, direction: 'pull' }, want: 'Received from HubSpot' },
+    { name: 'pull error', e: { ...entry, direction: 'pull', status: 'error' as const }, want: 'Could not receive from HubSpot' },
+    { name: 'pull skipped', e: { ...entry, direction: 'pull', status: 'skipped' as const }, want: 'HubSpot change not applied' },
     { name: 'setup', e: { ...entry, objectType: 'setup', status: 'skipped' as const }, want: 'StoneSuite fields in HubSpot' },
   ])('$name', ({ e, want }) => {
     expect(describeLogEntry(e)).toBe(want);

@@ -20,7 +20,8 @@ interface HubSpotSyncPanelProps {
 }
 
 /**
- * Sends leads, prospects and customers to HubSpot. Each person is one HubSpot contact
+ * Keeps leads, prospects and customers in step with HubSpot: contact edits made there
+ * are received first, then changed records are sent. Each person is one HubSpot contact
  * (plus their company) whose lifecycle stage follows them from Lead to Prospect to
  * Customer. Only records that changed since their last push are sent.
  *
@@ -55,6 +56,11 @@ export function HubSpotSyncPanel({ status, canConfigure }: HubSpotSyncPanelProps
         same contact moves forward to Opportunity and then Customer. HubSpot also gets a StoneSuite group with the
         record&apos;s number, stage and status.
       </p>
+      <p className="mt-2 text-xs text-stone-500">
+        Name, email, phone, company, website and address edited on the HubSpot contact come back to StoneSuite, and the
+        latest edit wins. For customers, the Sync rules on the Integrations page decide whether HubSpot may change them.
+        New HubSpot contacts are not added, and stages only change in StoneSuite.
+      </p>
       {reconnect && (
         <div className="mt-3">
           <ErrorNote role="status">
@@ -70,7 +76,7 @@ export function HubSpotSyncPanel({ status, canConfigure }: HubSpotSyncPanelProps
             type="button"
             onClick={() => sync.mutate()}
             disabled={running}
-            aria-label="Send changed leads, prospects and customers to HubSpot now"
+            aria-label="Sync leads, prospects and customers with HubSpot now"
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-stone-950 hover:bg-brand-dark disabled:opacity-50"
           >
             <RefreshCw className={`size-3.5 ${running ? 'animate-spin' : ''}`} aria-hidden="true" />

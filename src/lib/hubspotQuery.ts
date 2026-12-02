@@ -48,6 +48,7 @@ export function describeSyncResult(r: HubSpotSyncResult): { kind: 'success' | 'w
   const parts: string[] = [];
   if (r.created) parts.push(`${r.created} created`);
   if (r.updated) parts.push(`${r.updated} updated`);
+  if (r.received) parts.push(`${r.received} received from HubSpot`);
   if (r.failed) parts.push(`${r.failed} failed`);
   if (r.skipped) parts.push(`${plural(r.skipped, 'record has', 'records have')} no email or name`);
   let text = parts.length ? `HubSpot sync: ${parts.join(', ')}.` : 'HubSpot is already up to date.';
@@ -59,8 +60,10 @@ export function describeSyncResult(r: HubSpotSyncResult): { kind: 'success' | 'w
 /** The headline of one log row. */
 export function describeLogEntry(e: HubSpotLogEntry): string {
   if (e.objectType === 'setup') return 'StoneSuite fields in HubSpot';
-  if (e.status === 'error') return 'Could not send to HubSpot';
-  return e.status === 'skipped' ? 'Skipped' : 'Sent to HubSpot';
+  const pull = e.direction === 'pull';
+  if (e.status === 'error') return pull ? 'Could not receive from HubSpot' : 'Could not send to HubSpot';
+  if (e.status === 'skipped') return pull ? 'HubSpot change not applied' : 'Skipped';
+  return pull ? 'Received from HubSpot' : 'Sent to HubSpot';
 }
 
 /** React Query mutation key of "Sync now", so its running state outlives the page. */
@@ -77,6 +80,6 @@ export function needsSchemaReconnect(status: HubSpotStatus, log: HubSpotLogEntry
   const since = status.connectedAt ? Date.parse(status.connectedAt) : 0;
   const recent = log.filter((e) => Date.parse(e.createdAt) >= since);
   if (recent.some((e) => e.objectType === 'setup' && e.status === 'skipped')) return true;
-  if (recent.some((e) => e.objectType === 'contact' && e.status === 'ok')) return false;
+  if (recent.some((e) => e.objectType === 'contact' && e.direction === 'push' && e.status === 'ok')) return false;
   return (status.missingScopes ?? []).length > 0;
 }

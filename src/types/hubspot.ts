@@ -13,7 +13,7 @@ export interface HubSpotStatus {
   connectedBy?: string;
   /** Scopes StoneSuite now asks for that this connection lacks; reconnecting grants them. */
   missingScopes?: string[];
-  /** Leads, prospects and customers are pushed a few seconds after they change. */
+  /** Records are pushed a few seconds after they change, and HubSpot contact edits come back. */
   autoSync?: boolean;
 }
 
@@ -28,6 +28,7 @@ export interface HubSpotLogEntry {
   id: number;
   /** 'contact', 'company' or 'setup' (the StoneSuite fields in HubSpot). */
   objectType: string;
+  /** 'push' (StoneSuite to HubSpot) or 'pull' (HubSpot to StoneSuite). */
   direction: string;
   /** The StoneSuite record's id. */
   localId?: string;
@@ -46,6 +47,8 @@ export interface HubSpotSyncResult {
   /** Records with no email or name to make a contact from. */
   skipped: number;
   failed: number;
+  /** Records changed by contact edits made in HubSpot. */
+  received?: number;
   /** Changed records left for the next run (one run is capped). */
   remaining: number;
   /** False when the StoneSuite fields could not be added in HubSpot. */

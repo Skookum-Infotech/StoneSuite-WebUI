@@ -12,7 +12,7 @@ interface HubSpotAutoSyncRowProps {
   canConfigure: boolean;
 }
 
-/** The switch that sends leads, prospects and customers to HubSpot by itself after they change. */
+/** The switch that keeps leads, prospects and customers in step with HubSpot without anyone pressing Sync now. */
 export function HubSpotAutoSyncRow({ status, canConfigure }: HubSpotAutoSyncRowProps) {
   const qc = useQueryClient();
   const labelId = useId();
@@ -35,7 +35,7 @@ export function HubSpotAutoSyncRow({ status, canConfigure }: HubSpotAutoSyncRowP
         </p>
         <p id={descId} className="mt-0.5 text-xs text-stone-500">
           A few seconds after a lead, prospect or customer is created, edited, converted or changes status, it is sent
-          to HubSpot. Sync now catches up anything that was missed.
+          to HubSpot. Contact details edited in HubSpot come back here. Sync now catches up anything that was missed.
         </p>
       </div>
       <Switch
