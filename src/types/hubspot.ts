@@ -13,6 +13,8 @@ export interface HubSpotStatus {
   connectedBy?: string;
   /** Scopes StoneSuite now asks for that this connection lacks; reconnecting grants them. */
   missingScopes?: string[];
+  /** Leads, prospects and customers are pushed a few seconds after they change. */
+  autoSync?: boolean;
 }
 
 /** What HubSpot put on the redirect URL; posted to the backend untouched. */

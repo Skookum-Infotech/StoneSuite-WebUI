@@ -10,6 +10,10 @@ import { groupByCategory, INTEGRATIONS, type IntegrationEntry } from './integrat
 const { getStatus, getHubSpotStatus } = vi.hoisted(() => ({ getStatus: vi.fn(), getHubSpotStatus: vi.fn() }));
 vi.mock('@/services/quickbooksService', () => ({ quickbooksService: { getStatus } }));
 vi.mock('@/services/hubspotService', () => ({ hubspotService: { getStatus: getHubSpotStatus } }));
+vi.mock('@/services/integrationRulesService', () => ({
+  integrationRulesService: { list: vi.fn().mockResolvedValue({ rules: [], connected: [] }), set: vi.fn() },
+}));
+vi.mock('@/hooks/useUserPermissions', () => ({ useUserPermissions: () => ({ hasPermission: () => true }) }));
 
 const base: QuickBooksStatus = { configured: true, environment: 'sandbox', connected: true, autoSync: true };
 const hubspotBase: HubSpotStatus = { configured: true, connected: true };

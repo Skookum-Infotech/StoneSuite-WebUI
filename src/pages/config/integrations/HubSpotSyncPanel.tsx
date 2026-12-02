@@ -12,6 +12,7 @@ import {
 } from '@/lib/hubspotQuery';
 import { hubspotService } from '@/services/hubspotService';
 import type { HubSpotStatus } from '@/types/hubspot';
+import { HubSpotAutoSyncRow } from './HubSpotAutoSyncRow';
 
 interface HubSpotSyncPanelProps {
   status: HubSpotStatus;
@@ -62,6 +63,7 @@ export function HubSpotSyncPanel({ status, canConfigure }: HubSpotSyncPanelProps
           </ErrorNote>
         </div>
       )}
+      <HubSpotAutoSyncRow status={status} canConfigure={canConfigure} />
       {canConfigure && (
         <div className="mt-4">
           <button

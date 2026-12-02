@@ -37,6 +37,11 @@ export const hubspotService = {
     tenantClient
       .post<{ success: boolean; result: HubSpotRecordResult }>(`${BASE}/sync/record`, { id })
       .then((r) => r.data.result),
+  // Turns automatic pushing on or off; answers with the refreshed status.
+  setAutoSync: (enabled: boolean) =>
+    tenantClient
+      .put<{ success: boolean; status: HubSpotStatus }>(`${BASE}/auto-sync`, { enabled })
+      .then((r) => r.data.status),
   syncLog: (limit: number) =>
     tenantClient
       .get<{ success: boolean; entries: HubSpotLogEntry[] }>(`${BASE}/log`, { params: { limit } })
