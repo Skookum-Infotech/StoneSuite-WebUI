@@ -11,10 +11,49 @@ export interface HubSpotStatus {
   scopes?: string[];
   connectedAt?: string;
   connectedBy?: string;
+  /** Scopes StoneSuite now asks for that this connection lacks; reconnecting grants them. */
+  missingScopes?: string[];
 }
 
 /** What HubSpot put on the redirect URL; posted to the backend untouched. */
 export interface HubSpotCallbackParams {
   code: string;
   state: string;
+}
+
+/** One sync attempt, as GET /tenant/integrations/hubspot/log returns it. */
+export interface HubSpotLogEntry {
+  id: number;
+  /** 'contact', 'company' or 'setup' (the StoneSuite fields in HubSpot). */
+  objectType: string;
+  direction: string;
+  /** The StoneSuite record's id. */
+  localId?: string;
+  /** The HubSpot object's id. */
+  hsId?: string;
+  status: 'ok' | 'error' | 'skipped';
+  message?: string;
+  createdAt: string;
+}
+
+/** What one "Sync now" did. */
+export interface HubSpotSyncResult {
+  created: number;
+  updated: number;
+  unchanged: number;
+  /** Records with no email or name to make a contact from. */
+  skipped: number;
+  failed: number;
+  /** Changed records left for the next run (one run is capped). */
+  remaining: number;
+  /** False when the StoneSuite fields could not be added in HubSpot. */
+  customFields: boolean;
+}
+
+/** What sending one record did. */
+export interface HubSpotRecordResult {
+  action: 'created' | 'updated';
+  contactId: string;
+  companyId?: string;
+  stage: string;
 }

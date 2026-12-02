@@ -7,7 +7,9 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { HUBSPOT_STATUS_KEY } from '@/lib/hubspotQuery';
 import { hubspotService } from '@/services/hubspotService';
 import { DisconnectHubSpotDialog } from './DisconnectHubSpotDialog';
+import { HubSpotActivityList } from './HubSpotActivityList';
 import { HubSpotConnectionCard } from './HubSpotConnectionCard';
+import { HubSpotSyncPanel } from './HubSpotSyncPanel';
 import { INTEGRATIONS_PATH } from './integrationsCatalog';
 
 const CARD = 'rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900';
@@ -76,14 +78,18 @@ export default function HubSpotPage() {
           credentials.
         </ErrorNote>
       ) : status?.connected ? (
-        <div className="max-w-3xl">
-          <HubSpotConnectionCard
-            status={status}
-            canConfigure={canConfigure}
-            checking={check.isPending}
-            onCheck={() => check.mutate()}
-            onDisconnect={() => setConfirming(true)}
-          />
+        <div className="grid max-w-5xl gap-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <HubSpotConnectionCard
+              status={status}
+              canConfigure={canConfigure}
+              checking={check.isPending}
+              onCheck={() => check.mutate()}
+              onDisconnect={() => setConfirming(true)}
+            />
+            <HubSpotSyncPanel status={status} canConfigure={canConfigure} />
+          </div>
+          <HubSpotActivityList hubId={status.hubId} />
         </div>
       ) : (
         <section aria-label="Connect HubSpot" className={`${CARD} max-w-3xl`}>

@@ -1,5 +1,11 @@
 import { tenantClient } from '@/api/tenantClient';
-import type { HubSpotCallbackParams, HubSpotStatus } from '@/types/hubspot';
+import type {
+  HubSpotCallbackParams,
+  HubSpotLogEntry,
+  HubSpotRecordResult,
+  HubSpotStatus,
+  HubSpotSyncResult,
+} from '@/types/hubspot';
 
 const BASE = '/tenant/integrations/hubspot';
 
@@ -21,6 +27,20 @@ export const hubspotService = {
       .then((r) => r.data.status),
   // Live read through the stored tokens; proves the connection still works.
   check: () => tenantClient.post<{ success: boolean }>(`${BASE}/check`).then((r) => r.data.success),
+  // Pushes every lead, prospect and customer that changed since its last push.
+  sync: () =>
+    tenantClient
+      .post<{ success: boolean; result: HubSpotSyncResult }>(`${BASE}/sync`)
+      .then((r) => r.data.result),
+  // Pushes one record now; an old lead/prospect sends the record it became.
+  syncRecord: (id: string) =>
+    tenantClient
+      .post<{ success: boolean; result: HubSpotRecordResult }>(`${BASE}/sync/record`, { id })
+      .then((r) => r.data.result),
+  syncLog: (limit: number) =>
+    tenantClient
+      .get<{ success: boolean; entries: HubSpotLogEntry[] }>(`${BASE}/log`, { params: { limit } })
+      .then((r) => r.data.entries),
   // Resolves to whether HubSpot confirmed the revoke; the local disconnect happens either way.
   disconnect: () =>
     tenantClient

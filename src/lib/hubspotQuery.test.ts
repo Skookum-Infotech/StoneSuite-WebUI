@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseHubSpotCallback } from './hubspotQuery';
+import {
+  describeLogEntry,
+  describeSyncResult,
+  hubspotRecordUrl,
+  needsSchemaReconnect,
+  parseHubSpotCallback,
+} from './hubspotQuery';
 
 describe('parseHubSpotCallback', () => {
   const cases: { name: string; search: string; ok: boolean; message?: RegExp }[] = [
@@ -18,5 +24,75 @@ describe('parseHubSpotCallback', () => {
     } else {
       expect(result.message).toMatch(message as RegExp);
     }
+  });
+});
+
+describe('hubspotRecordUrl', () => {
+  it.each([
+    { name: 'contact', hubId: 123, type: 'contact', id: '9', want: 'https://app.hubspot.com/contacts/123/record/0-1/9' },
+    { name: 'company', hubId: 123, type: 'company', id: '9', want: 'https://app.hubspot.com/contacts/123/record/0-2/9' },
+    { name: 'no hub', hubId: undefined, type: 'contact', id: '9', want: undefined },
+    { name: 'no id', hubId: 123, type: 'contact', id: undefined, want: undefined },
+    { name: 'setup row', hubId: 123, type: 'setup', id: '9', want: undefined },
+  ])('$name', ({ hubId, type, id, want }) => {
+    expect(hubspotRecordUrl(hubId, type, id)).toBe(want);
+  });
+});
+
+describe('describeSyncResult', () => {
+  const base = { created: 0, updated: 0, unchanged: 0, skipped: 0, failed: 0, remaining: 0, customFields: true };
+  it.each([
+    { name: 'nothing to do', r: base, kind: 'success', text: 'HubSpot is already up to date.' },
+    { name: 'created and updated', r: { ...base, created: 2, updated: 1 }, kind: 'success', text: 'HubSpot sync: 2 created, 1 updated.' },
+    { name: 'failures warn', r: { ...base, updated: 1, failed: 1 }, kind: 'warning', text: 'HubSpot sync: 1 updated, 1 failed.' },
+    { name: 'skipped', r: { ...base, skipped: 1 }, kind: 'success', text: 'HubSpot sync: 1 record has no email or name.' },
+    {
+      name: 'capped run',
+      r: { ...base, created: 200, remaining: 5 },
+      kind: 'warning',
+      text: 'HubSpot sync: 200 created. 5 more records to send: run Sync now again.',
+    },
+    { name: 'no custom fields warns', r: { ...base, updated: 1, customFields: false }, kind: 'warning', text: 'HubSpot sync: 1 updated.' },
+  ] as const)('$name', ({ r, kind, text }) => {
+    expect(describeSyncResult(r)).toEqual({ kind, text });
+  });
+});
+
+describe('describeLogEntry', () => {
+  const entry = { id: 1, objectType: 'contact', direction: 'push', status: 'ok' as const, createdAt: '2026-12-02T00:00:00Z' };
+  it.each([
+    { name: 'sent', e: entry, want: 'Sent to HubSpot' },
+    { name: 'error', e: { ...entry, status: 'error' as const }, want: 'Could not send to HubSpot' },
+    { name: 'setup', e: { ...entry, objectType: 'setup', status: 'skipped' as const }, want: 'StoneSuite fields in HubSpot' },
+  ])('$name', ({ e, want }) => {
+    expect(describeLogEntry(e)).toBe(want);
+  });
+});
+
+describe('needsSchemaReconnect', () => {
+  const connectedAt = '2026-12-02T10:00:00Z';
+  const missing = { configured: true, connected: true, connectedAt, missingScopes: ['crm.schemas.contacts.write'] };
+  const granted = { configured: true, connected: true, connectedAt };
+  const row = (objectType: string, status: 'ok' | 'skipped', createdAt: string) => ({
+    id: 1, objectType, direction: 'push', status, createdAt,
+  });
+  it.each([
+    { name: 'no sync yet, scope missing', status: missing, log: [], want: true },
+    { name: 'no sync yet, scope granted', status: granted, log: [], want: false },
+    { name: 'pushed fine since reconnect', status: missing, log: [row('contact', 'ok', '2026-12-02T10:05:00Z')], want: false },
+    {
+      name: 'fields skipped since reconnect',
+      status: granted,
+      log: [row('contact', 'ok', '2026-12-02T10:05:01Z'), row('setup', 'skipped', '2026-12-02T10:05:00Z')],
+      want: true,
+    },
+    {
+      name: 'old skip from before reconnect is ignored',
+      status: granted,
+      log: [row('setup', 'skipped', '2026-12-01T09:00:00Z')],
+      want: false,
+    },
+  ])('$name', ({ status, log, want }) => {
+    expect(needsSchemaReconnect(status, log)).toBe(want);
   });
 });
