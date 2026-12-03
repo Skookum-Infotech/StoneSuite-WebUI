@@ -4,6 +4,7 @@ import { Check, Copy, Loader2, RotateCcw } from 'lucide-react';
 import { AssistantMarkdown } from './AssistantMarkdown';
 import { citationRoute, referencedMarkerNumbers } from './assistantText';
 import { CitationChips, type CitationChipsHandle, type NumberedCitation } from './CitationChips';
+import { SuggestedActions } from './SuggestedActions';
 import type { ChatTurn } from './useAssistantConversation';
 import type { Citation } from '@/types/ai';
 
@@ -181,6 +182,7 @@ export const AssistantTurn = memo(function AssistantTurn({
           {!turn.streaming && (
             <span className="sr-only" role="status" aria-live="polite">New answer: {turn.answer}</span>
           )}
+          {turn.proposalIds && turn.proposalIds.length > 0 && <SuggestedActions ids={turn.proposalIds} />}
           {numberedCitations.length > 0 && <CitationChips ref={chipsRef} items={numberedCitations} />}
           {turn.truncated && <p className={noteClass}>This answer was cut short — ask a narrower question for the rest.</p>}
           {!turn.streaming && !turn.stopped && turn.saved === false && (

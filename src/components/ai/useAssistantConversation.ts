@@ -27,6 +27,9 @@ export interface ChatTurn {
   /** The raw retrieved set from "sources", in [n] order (marker n is
    *  sources[n-1]). Absent for turns reloaded from history. */
   sources?: Citation[];
+  /** Proposed actions to confirm or cancel under the answer. Not part of the
+   *  saved history, so absent on reloaded turns. */
+  proposalIds?: string[];
   streaming?: boolean;
   /** Waiting on a busy model slot, or a starting_up retry, before retrying. */
   waiting?: boolean;
@@ -297,12 +300,13 @@ export function useAssistantConversation() {
     const handlers: AskStreamHandlers = {
       onSources: (sources) => patchTurn(turnId, { sources, waiting: false }),
       onToken: (token) => patchTurn(turnId, (t) => ({ answer: (t.answer ?? '') + token, streaming: true, waiting: false })),
-      onDone: ({ result, conversationId: returnedId, persisted }) => {
+      onDone: ({ result, conversationId: returnedId, persisted, proposalIds }) => {
         if (returnedId) setConversationId(returnedId);
         patchTurn(turnId, {
           answer: result.answer,
           citations: result.citations,
           truncated: result.truncated,
+          proposalIds,
           streaming: false,
           waiting: false,
           countdownKind: undefined,

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import type { WorkflowStageView } from '@/lib/workflowStages';
 import { STAGE_ICONS } from '@/components/tenant/workflowStageIcons';
@@ -41,8 +42,8 @@ function withStatusColour(stage: WorkflowStageView, number: string | undefined, 
 }
 
 /** One row of the progress card: icon marker, stage name, linked record + status.
- *  Pointing at (or clicking) it shows its sub-status panel at once, replacing any
- *  other; Enter or Space toggles it from the keyboard. A click never navigates.
+ *  Pointing at it shows its sub-status panel at once, replacing any other.
+ *  Clicking a stage with one linked record opens that record.
  *  The marker is a 20px grid cell with a centred icon.
  *  The colours come from a per-stage palette (data), so they are set inline like
  *  the shared Badge does. */
@@ -100,23 +101,35 @@ export function WorkflowStageRow({ stage, isLast, hereStatusCode, lineColor, ope
     </>
   );
 
+  /** The linked record's page. The record on screen, and a stage with no record
+   *  or several, has none: its row only shows the panel. */
+  const to = single && stage.state !== 'here' ? `${stage.route}/${single.id}` : undefined;
+  const rowProps = {
+    onMouseEnter: () => onOpenChange(true),
+    className: cn(
+      'relative flex min-h-9 w-full gap-2.5 rounded-lg px-1.5 py-1 -mx-1.5 text-left outline-none hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-brand-dark',
+      open && 'bg-stone-50',
+    ),
+    'aria-expanded': open,
+  };
+
   return (
     <li aria-current={stage.state === 'here' ? 'step' : undefined} className="relative">
-      <button
-        type="button"
-        onMouseEnter={() => onOpenChange(true)}
-        className={cn(
-          'relative flex min-h-9 w-full gap-2.5 rounded-lg px-1.5 py-1 -mx-1.5 text-left outline-none hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-brand-dark',
-          open && 'bg-stone-50',
-        )}
-        aria-expanded={open}
-        // A keyboard activation reports no click count. Only it may close the panel:
-        // a pointer click always follows the hover that just opened it.
-        onClick={(e) => onOpenChange(e.detail === 0 ? !open : true)}
-      >
-        {body}
-      </button>
-      {open && <WorkflowStagePanel stage={stage} hereStatusCode={hereStatusCode} />}
+      {to ? (
+        // Enter follows the link, so focus is what shows the panel to keyboard users.
+        <Link {...rowProps} to={to} onFocus={() => onOpenChange(true)}>{body}</Link>
+      ) : (
+        <button
+          {...rowProps}
+          type="button"
+          // A keyboard activation reports no click count. Only it may close the panel:
+          // a pointer click always follows the hover that just opened it.
+          onClick={(e) => onOpenChange(e.detail === 0 ? !open : true)}
+        >
+          {body}
+        </button>
+      )}
+      {open &&<WorkflowStagePanel stage={stage} hereStatusCode={hereStatusCode} />}
     </li>
   );
 }

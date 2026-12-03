@@ -41,7 +41,7 @@ describe('WorkflowCard', () => {
     renderCard(workflow);
     expect(screen.getByRole('list', { name: 'Progress Bar' })).toBeInTheDocument();
     expect(screen.getByText('Stage 2 of 5')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Requisition/ })).toHaveTextContent('REQ-0014 · Approved');
+    expect(screen.getByRole('link', { name: /^Requisition/ })).toHaveTextContent('REQ-0014 · Approved');
     expect(screen.getByText('Sent to Vendor').closest('li')).toHaveAttribute('aria-current', 'step');
     expect(screen.getAllByText('Not started')).toHaveLength(3);
   });
@@ -57,7 +57,7 @@ describe('WorkflowCard', () => {
   it('shows a stage panel on hover and swaps it as soon as the next stage is hovered', async () => {
     const user = userEvent.setup();
     renderCard(workflow);
-    const req = screen.getByRole('button', { name: /Requisition/ });
+    const req = screen.getByRole('link', { name: /^Requisition/ });
     const po = screen.getByRole('button', { name: /Purchase order/ });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     await user.hover(req);
@@ -108,16 +108,38 @@ describe('WorkflowCard', () => {
     expect(po).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('toggles a panel from the keyboard', async () => {
+  it("links the panel heading to another stage's record, but not to the record on screen", async () => {
     const user = userEvent.setup();
     renderCard(workflow);
-    const req = screen.getByRole('button', { name: /Requisition/ });
+    await user.hover(screen.getByRole('link', { name: /^Requisition/ }));
+    expect(screen.getByRole('link', { name: 'Open Requisition REQ-0014' })).toHaveAttribute('href', '/purchases/requisition/r1');
+    await user.hover(screen.getByRole('button', { name: /Purchase order/ }));
+    expect(within(screen.getByRole('tooltip')).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('opens the linked record when its stage row is clicked', () => {
+    renderCard(workflow);
+    expect(screen.getByRole('link', { name: /^Requisition/ })).toHaveAttribute('href', '/purchases/requisition/r1');
+    expect(screen.queryByRole('link', { name: /^Purchase order/ })).not.toBeInTheDocument();
+  });
+
+  it('shows a linked stage panel when its row takes keyboard focus', async () => {
+    const user = userEvent.setup();
+    renderCard(workflow);
     await user.tab();
-    expect(req).toHaveFocus();
+    expect(screen.getByRole('link', { name: /^Requisition/ })).toHaveFocus();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Requisition REQ-0014');
+  });
+
+  it('toggles the panel of a stage without a link from the keyboard', async () => {
+    const user = userEvent.setup();
+    renderCard(workflow);
+    const bill = screen.getByRole('button', { name: /Vendor bill/ });
+    bill.focus();
     await user.keyboard('{Enter}');
-    expect(req).toHaveAttribute('aria-expanded', 'true');
+    expect(bill).toHaveAttribute('aria-expanded', 'true');
     await user.keyboard('{Enter}');
-    expect(req).toHaveAttribute('aria-expanded', 'false');
+    expect(bill).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('expands the hidden steps in place instead of navigating', async () => {
@@ -150,7 +172,7 @@ describe('WorkflowCard', () => {
       { id: 'so-1', salesOrderNumber: 'SO-0042', statusCode: 'APPV', status: 'Approved' } as SalesOrder,
     );
     render(withClient(<WorkflowCard module="invoice" statusCode="SENT" statusLabel="Sent" links={{ salesOrderId: 'so-1' }} />));
-    const link = await screen.findByRole('button', { name: /Sales order/ });
+    const link = await screen.findByRole('link', { name: /^Sales order/ });
     await waitFor(() => expect(link).toHaveTextContent('SO-0042'));
   });
 
@@ -162,7 +184,7 @@ describe('WorkflowCard', () => {
       { id: 'ir-1', itemReceiptNumber: 'IRCT-000034', statusCode: 'PART', status: 'Partial' } as ItemReceipt,
     ]);
     render(withClient(<WorkflowCard module="itemReceipt" statusCode="PART" statusLabel="Partial" links={{ purchaseOrderId: 'po-1' }} />));
-    const link = await screen.findByRole('button', { name: /Purchase order/ });
+    const link = await screen.findByRole('link', { name: /^Purchase order/ });
     await waitFor(() => expect(link).toHaveTextContent('PORD-000020'));
   });
 
@@ -171,7 +193,7 @@ describe('WorkflowCard', () => {
       { id: 'ir-1', itemReceiptNumber: 'IRCT-000034', statusCode: 'PART', status: 'Partial' } as ItemReceipt,
     ]);
     render(withClient(<WorkflowCard module="purchaseOrder" statusCode="PART" statusLabel="Partially Received" links={{ purchaseOrderId: 'po-1' }} />));
-    const link = await screen.findByRole('button', { name: /Receiving/ });
+    const link = await screen.findByRole('link', { name: /^Receiving/ });
     await waitFor(() => expect(link).toHaveTextContent('IRCT-000034'));
   });
 
