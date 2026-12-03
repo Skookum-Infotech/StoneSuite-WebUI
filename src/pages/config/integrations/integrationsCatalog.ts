@@ -29,9 +29,17 @@ export const INTEGRATIONS: IntegrationEntry[] = [
     id: 'quickbooks',
     name: 'QuickBooks Online',
     description: 'Keep customers, items, invoices, payments, credit memos and refunds in step with your books.',
-    category: 'Accounting',
+    category: 'Business apps',
     to: `${INTEGRATIONS_PATH}/quickbooks`,
     logo: '/integrations/quickbooks.svg',
+  },
+  {
+    id: 'hubspot',
+    name: 'HubSpot',
+    description: 'Keep leads, prospects and customers in step with your HubSpot CRM.',
+    category: 'Business apps',
+    to: `${INTEGRATIONS_PATH}/hubspot`,
+    logo: '/integrations/hubspot.svg',
   },
 ];
 
