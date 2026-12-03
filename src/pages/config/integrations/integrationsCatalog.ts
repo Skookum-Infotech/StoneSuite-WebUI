@@ -41,6 +41,14 @@ export const INTEGRATIONS: IntegrationEntry[] = [
     to: `${INTEGRATIONS_PATH}/hubspot`,
     logo: '/integrations/hubspot.svg',
   },
+  {
+    id: 'salesforce',
+    name: 'Salesforce',
+    description: 'Keep leads, prospects and customers in step with your Salesforce org.',
+    category: 'Business apps',
+    to: `${INTEGRATIONS_PATH}/salesforce`,
+    logo: '/integrations/salesforce.svg',
+  },
 ];
 
 /** The entries grouped by category, in first-seen order. */

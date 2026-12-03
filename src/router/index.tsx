@@ -82,6 +82,8 @@ const IntegrationsPage = lazyWithRetry(() => import("@/pages/config/integrations
 const QuickBooksPage = lazyWithRetry(() => import("@/pages/config/integrations/QuickBooksPage"));
 const HubSpotPage = lazyWithRetry(() => import("@/pages/config/integrations/HubSpotPage"));
 const HubSpotCallbackPage = lazyWithRetry(() => import("@/pages/config/integrations/HubSpotCallbackPage"));
+const SalesforcePage = lazyWithRetry(() => import("@/pages/config/integrations/SalesforcePage"));
+const SalesforceCallbackPage = lazyWithRetry(() => import("@/pages/config/integrations/SalesforceCallbackPage"));
 const QuickBooksCallbackPage = lazyWithRetry(
   () => import("@/pages/config/integrations/QuickBooksCallbackPage"),
 );
@@ -1863,6 +1865,22 @@ export const router = createBrowserRouter([
         element: lazy_(
           <PermissionGuard resource="integration" action="configure">
             <HubSpotCallbackPage />
+          </PermissionGuard>,
+        ),
+      },
+      {
+        path: "config/integrations/salesforce",
+        element: lazy_(
+          <PermissionGuard resource="integration" action="read">
+            <SalesforcePage />
+          </PermissionGuard>,
+        ),
+      },
+      {
+        path: "config/integrations/salesforce/callback",
+        element: lazy_(
+          <PermissionGuard resource="integration" action="configure">
+            <SalesforceCallbackPage />
           </PermissionGuard>,
         ),
       },

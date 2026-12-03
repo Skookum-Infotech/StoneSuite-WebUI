@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Salesforce">
+  <!-- Hand-drawn approximation of the Salesforce cloud, not Salesforce's own artwork. Replace this
+       file with the official logo icon (same path) from Salesforce's brand assets; no code change needed. -->
+  <g fill="#00A1E0">
+    <circle cx="200" cy="230" r="95"/>
+    <circle cx="300" cy="200" r="70"/>
+    <circle cx="340" cy="280" r="80"/>
+    <circle cx="230" cy="310" r="75"/>
+    <circle cx="150" cy="300" r="55"/>
+    <rect x="120" y="260" width="300" height="90" rx="45"/>
+  </g>
+</svg>
