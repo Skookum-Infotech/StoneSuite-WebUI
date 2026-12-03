@@ -25,6 +25,7 @@ import {
 import { ActivityLogPanel } from "@/components/crm/ActivityLogPanel";
 import { useBreadcrumbStore } from "@/store/useBreadcrumbStore";
 import { CrmPageHeader } from "@/pages/crm/components/CrmPageHeader";
+import { HubSpotSyncBadge } from "@/components/tenant/HubSpotSyncBadge";
 import { readonlyCls, fieldLabelCls, resolveStatusColor } from "@/components/crm/formUtils";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { canConvertCrmRecord } from "@/lib/crmStatusFlow";
@@ -190,7 +191,12 @@ export default function LeadDetailPage() {
         title={company}
         subtitle="Lead"
         recordNumber={record.recordNumber}
-        statusBadge={statusInfo && <Badge color={resolveStatusColor(statusInfo.stateKey, statusInfo.color)}>{statusInfo.statusLabel}</Badge>}
+        statusBadge={(
+          <>
+            {statusInfo && <Badge color={resolveStatusColor(statusInfo.stateKey, statusInfo.color)}>{statusInfo.statusLabel}</Badge>}
+            <HubSpotSyncBadge entityType="lead" recordId={id} />
+          </>
+        )}
         actions={(
           <>
             <LeadStatusActions

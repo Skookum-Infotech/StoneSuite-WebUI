@@ -1,15 +1,20 @@
 import { PageHeader } from '@/components/tenant/ui';
 import { useIntegrationStatuses } from '@/hooks/useIntegrationStatuses';
+import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { IntegrationTile } from './IntegrationTile';
-import { groupByCategory, INTEGRATIONS } from './integrationsCatalog';
+import { groupByCategory, INTEGRATIONS, INTEGRATION_RESOURCE } from './integrationsCatalog';
+import { SyncRulesCard } from './SyncRulesCard';
 
 /**
  * Integrations hub — one tile per connected-app integration. Each tile opens that
  * integration's own page, so the sidebar carries a single "Integrations" link no
- * matter how many integrations are added.
+ * matter how many integrations are added. Below the tiles, once something is
+ * connected, the sync rules that span integrations.
  */
 export default function IntegrationsPage() {
   const statuses = useIntegrationStatuses();
+  const { hasPermission } = useUserPermissions();
+  const canConfigure = hasPermission(INTEGRATION_RESOURCE, 'configure');
   return (
     <div className="p-6 3xl:p-10 4xl:p-14">
       <PageHeader
@@ -27,6 +32,7 @@ export default function IntegrationsPage() {
             </div>
           </section>
         ))}
+        <SyncRulesCard canConfigure={canConfigure} />
       </div>
     </div>
   );

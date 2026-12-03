@@ -1,22 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
+import { HUBSPOT_STATUS_KEY } from '@/lib/hubspotQuery';
 import { QUICKBOOKS_STATUS_KEY } from '@/lib/quickbooksQuery';
+import { hubspotService } from '@/services/hubspotService';
 import { quickbooksService } from '@/services/quickbooksService';
 
 /** What a tile on the Integrations hub says about its integration. */
 export type IntegrationState = 'loading' | 'connected' | 'not-connected' | 'not-set-up' | 'error';
 
+/** The tile state for one integration's status query. */
+function stateOf(q: { error: unknown; data?: { configured: boolean; connected: boolean } }): IntegrationState {
+  if (q.error) return 'error';
+  if (!q.data) return 'loading';
+  if (!q.data.configured) return 'not-set-up';
+  return q.data.connected ? 'connected' : 'not-connected';
+}
+
 /**
- * The connection state of every integration, keyed by catalog id. QuickBooks shares
- * its React Query key with its own page, so opening the tile reuses the same data.
+ * The connection state of every integration, keyed by catalog id. Each shares its
+ * React Query key with its own page, so opening the tile reuses the same data.
  */
 export function useIntegrationStatuses(): Record<string, IntegrationState> {
   const quickbooks = useQuery({ queryKey: QUICKBOOKS_STATUS_KEY, queryFn: quickbooksService.getStatus });
-
-  let qb: IntegrationState = 'loading';
-  if (quickbooks.error) qb = 'error';
-  else if (quickbooks.data) {
-    if (!quickbooks.data.configured) qb = 'not-set-up';
-    else qb = quickbooks.data.connected ? 'connected' : 'not-connected';
-  }
-  return { quickbooks: qb };
+  const hubspot = useQuery({ queryKey: HUBSPOT_STATUS_KEY, queryFn: hubspotService.getStatus });
+  return { quickbooks: stateOf(quickbooks), hubspot: stateOf(hubspot) };
 }
