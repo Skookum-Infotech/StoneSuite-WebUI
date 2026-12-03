@@ -1,7 +1,16 @@
-import type { SalesforceCallbackParams } from '@/types/salesforce';
+import type { SalesforceCallbackParams, SalesforceLogEntry, SalesforceSyncResult } from '@/types/salesforce';
 
 /** React Query key for the tenant's Salesforce connection status. */
 export const SALESFORCE_STATUS_KEY = ['salesforce-status'] as const;
+
+/** React Query key for the Salesforce sync log. */
+export const SALESFORCE_LOG_KEY = ['salesforce-log'] as const;
+
+/** How many log rows the activity list fetches. */
+export const SALESFORCE_LOG_LIMIT = 50;
+
+/** React Query mutation key of "Sync now", so its running state outlives the page. */
+export const SALESFORCE_SYNC_KEY = ['salesforce-sync'] as const;
 
 /**
  * Reads Salesforce's redirect back to the app: the code and state to hand to
@@ -21,4 +30,46 @@ export function parseSalesforceCallback(
     return { ok: false, message: 'This page is only reached from Salesforce. Start the connection again.' };
   }
   return { ok: true, params: { code, state } };
+}
+
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** One line saying what a "Sync now" did, and whether it needs attention. */
+export function describeSalesforceSyncResult(r: SalesforceSyncResult): { kind: 'success' | 'warning'; text: string } {
+  const parts: string[] = [];
+  if (r.created) parts.push(`${r.created} created`);
+  if (r.updated) parts.push(`${r.updated} updated`);
+  if (r.received) parts.push(`${r.received} received from Salesforce`);
+  if (r.imported) parts.push(`${plural(r.imported, 'new lead', 'new leads')} imported`);
+  if (r.failed) parts.push(`${r.failed} failed`);
+  if (r.skipped) parts.push(`${plural(r.skipped, 'record has', 'records have')} no email or name`);
+  let text = parts.length ? `Salesforce sync: ${parts.join(', ')}.` : 'StoneSuite and Salesforce are already in step.';
+  if (r.remaining) text += ` ${plural(r.remaining, 'more record', 'more records')} to send: run Sync now again.`;
+  const kind = r.failed || r.remaining ? 'warning' : 'success';
+  return { kind, text };
+}
+
+/** Salesforce's object-type ids, used in Lightning record URLs. */
+const OBJECT_API_NAMES: Record<string, string> = { lead: 'Lead', account: 'Account', contact: 'Contact' };
+
+/** The Salesforce Lightning page of one Lead, Account or Contact, or undefined
+ * when it cannot be built. */
+export function salesforceRecordUrl(
+  instanceUrl: string | undefined,
+  objectType: string,
+  sfId: string | undefined,
+): string | undefined {
+  const apiName = OBJECT_API_NAMES[objectType];
+  if (!instanceUrl || !apiName || !sfId) return undefined;
+  return `${instanceUrl}/lightning/r/${apiName}/${encodeURIComponent(sfId)}/view`;
+}
+
+/** The headline of one log row. */
+export function describeSalesforceLogEntry(e: SalesforceLogEntry): string {
+  const pull = e.direction === 'pull';
+  if (e.status === 'error') return pull ? 'Could not receive from Salesforce' : 'Could not send to Salesforce';
+  if (e.status === 'skipped') return pull ? 'Salesforce change not applied' : 'Skipped';
+  return pull ? 'Received from Salesforce' : 'Sent to Salesforce';
 }

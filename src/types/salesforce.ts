@@ -20,3 +20,47 @@ export interface SalesforceCallbackParams {
   code: string;
   state: string;
 }
+
+/** One sync attempt, as GET /tenant/integrations/salesforce/log returns it. */
+export interface SalesforceLogEntry {
+  id: number;
+  /** 'lead', 'account' or 'contact'. */
+  objectType: string;
+  /** 'push' (StoneSuite to Salesforce) or 'pull' (Salesforce to StoneSuite). */
+  direction: string;
+  /** The StoneSuite record's id. */
+  localId?: string;
+  /** The Salesforce object's id. */
+  sfId?: string;
+  status: 'ok' | 'error' | 'skipped';
+  message?: string;
+  createdAt: string;
+}
+
+/** What one "Sync now" did. */
+export interface SalesforceSyncResult {
+  created: number;
+  updated: number;
+  unchanged: number;
+  /** Records with no email or name to sync. */
+  skipped: number;
+  failed: number;
+  /** Changed records left for the next run (one run is capped). */
+  remaining: number;
+  /** StoneSuite records changed by edits made in Salesforce. */
+  received: number;
+  /** Leads created here from new Salesforce Leads. */
+  imported: number;
+}
+
+/** What sending one record did. */
+export interface SalesforceRecordResult {
+  /** 'unchanged': Salesforce already held everything. */
+  action: 'created' | 'updated' | 'unchanged';
+  /** The Lead id (lead stage) or Contact id (prospect/customer). */
+  sfId: string;
+  accountId?: string;
+  stage: string;
+  /** A Salesforce edit was brought in before sending. */
+  received: boolean;
+}

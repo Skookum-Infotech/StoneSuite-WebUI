@@ -8,7 +8,9 @@ import { SALESFORCE_STATUS_KEY } from '@/lib/salesforceQuery';
 import { salesforceService } from '@/services/salesforceService';
 import { DisconnectSalesforceDialog } from './DisconnectSalesforceDialog';
 import { INTEGRATIONS_PATH } from './integrationsCatalog';
+import { SalesforceActivityList } from './SalesforceActivityList';
 import { SalesforceConnectionCard } from './SalesforceConnectionCard';
+import { SalesforceSyncPanel } from './SalesforceSyncPanel';
 
 const CARD = 'rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900';
 const SALESFORCE_LOGO = '/integrations/salesforce.svg';
@@ -85,7 +87,9 @@ export default function SalesforcePage() {
               onCheck={() => check.mutate()}
               onDisconnect={() => setConfirming(true)}
             />
+            <SalesforceSyncPanel canConfigure={canConfigure} />
           </div>
+          <SalesforceActivityList instanceUrl={status.instanceUrl} />
         </div>
       ) : (
         <section aria-label="Connect Salesforce" className={`${CARD} max-w-3xl`}>
