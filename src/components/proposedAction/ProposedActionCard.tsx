@@ -1,51 +1,22 @@
 import { useState } from 'react';
-import { AxiosError } from 'axios';
 import { Link } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { apiErrorMessage } from '@/api/tenantClient';
-import { useCancelProposedAction, useConfirmProposedAction } from '@/hooks/useProposedActions';
-import type { ProposedAction, ProposedActionConfirmResult } from '@/types/proposedAction';
+import { useProposedActionDecision, type ProposedActionDecisionCallbacks } from '@/hooks/useProposedActionDecision';
+import type { ProposedAction } from '@/types/proposedAction';
 import { PROPOSED_ACTION_STRINGS as S } from './proposedActionStrings';
 
-const HTTP_FORBIDDEN = 403;
-const HTTP_NOT_FOUND = 404;
-const HTTP_CONFLICT = 409;
-const HTTP_GONE = 410;
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 
-interface ProposedActionCardProps {
+interface ProposedActionCardProps extends ProposedActionDecisionCallbacks {
   action: ProposedAction;
-  onConfirmed?: (action: ProposedAction) => void;
-  /** Called with the full confirm result (action incl. resultRef, and `replayed`). */
-  onConfirmResult?: (result: ProposedActionConfirmResult) => void;
-  onCancelled?: (action: ProposedAction) => void;
-  /** Called with the raw failure of a confirm/cancel call (any status). */
-  onError?: (err: unknown) => void;
   /** When set, Confirm is disabled and this text is exposed as its description. */
   disabledReason?: string;
   /** When set, the created record's label renders as a link to this route. */
   resultHref?: string;
-}
-
-function errorStatus(err: unknown): number | undefined {
-  return err instanceof AxiosError ? err.response?.status : undefined;
-}
-
-// 422 carries a server message worth showing verbatim; others get fixed copy.
-// 404 never reaches here: it is handled as the non-actionable "unavailable" state.
-function errorText(err: unknown): string {
-  switch (errorStatus(err)) {
-    case HTTP_FORBIDDEN:
-      return S.noPermission;
-    case HTTP_CONFLICT:
-      return S.conflict;
-    default:
-      return apiErrorMessage(err, S.genericError);
-  }
 }
 
 function formatExpiry(expiresAt: string, now: number): { relative: string; absolute: string } {
@@ -70,76 +41,18 @@ const STATUS_LABEL = {
 
 /** Preview of a proposed change with Confirm/Cancel; drives its own mutations. */
 export function ProposedActionCard({
-  action, onConfirmed, onConfirmResult, onCancelled, onError, disabledReason, resultHref,
+  action, disabledReason, resultHref, ...callbacks
 }: ProposedActionCardProps) {
-  const confirmM = useConfirmProposedAction();
-  const cancelM = useCancelProposedAction();
-  // Latest server-returned copy (or locally-detected expiry) wins over the prop
-  // until the parent refetches with the same id.
-  const [override, setOverride] = useState<ProposedAction | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // Id of an action the server answered 404 for (unknown, someone else's, or the
-  // target record is out of the caller's scope: indistinguishable by design).
-  const [unavailableId, setUnavailableId] = useState<string | null>(null);
-  const [replayed, setReplayed] = useState(false);
+  const {
+    current, confirm, cancel, confirming, cancelling, busy, pending, unavailable, replayed, error,
+  } = useProposedActionDecision(action, callbacks);
   const [now] = useState(() => Date.now());
-
-  const current = override && override.id === action.id ? override : action;
-  const unavailable = unavailableId === current.id;
-  const busy = confirmM.isPending || cancelM.isPending;
   const titleId = `proposed-action-${current.id}-title`;
   const reasonId = `proposed-action-${current.id}-reason`;
   const { relative, absolute } = formatExpiry(current.expiresAt, now);
 
-  const handleConfirm = () => {
-    setError(null);
-    confirmM.mutate(current.id, {
-      onSuccess: (res) => {
-        setOverride(res.action);
-        setReplayed(res.replayed);
-        onConfirmed?.(res.action);
-        onConfirmResult?.(res);
-      },
-      onError: (err) => {
-        onError?.(err);
-        if (errorStatus(err) === HTTP_GONE) {
-          setOverride({ ...current, status: 'expired' });
-          return;
-        }
-        if (errorStatus(err) === HTTP_NOT_FOUND) {
-          setUnavailableId(current.id);
-          return;
-        }
-        setError(errorText(err));
-      },
-    });
-  };
-
-  const handleCancel = () => {
-    setError(null);
-    cancelM.mutate(current.id, {
-      onSuccess: (a) => {
-        setOverride(a);
-        onCancelled?.(a);
-      },
-      onError: (err) => {
-        onError?.(err);
-        if (errorStatus(err) === HTTP_GONE) {
-          setOverride({ ...current, status: 'expired' });
-          return;
-        }
-        if (errorStatus(err) === HTTP_NOT_FOUND) {
-          setUnavailableId(current.id);
-          return;
-        }
-        setError(errorText(err));
-      },
-    });
-  };
-
   const sourceLabel = current.source === 'agent' ? S.sourceAgent : S.sourceDocextract;
   const kindLabel = current.kind === 'create' ? S.kindCreate : S.kindUpdate;
-  const pending = current.status === 'pending' && !unavailable;
 
   return (
     <Card role="article" aria-labelledby={titleId} data-status={current.status}>
@@ -205,25 +118,25 @@ export function ProposedActionCard({
         <CardFooter className="gap-2">
           <Button
             type="button"
-            onClick={handleConfirm}
+            onClick={confirm}
             disabled={busy || Boolean(disabledReason)}
             aria-describedby={disabledReason ? reasonId : undefined}
-            aria-busy={confirmM.isPending}
+            aria-busy={confirming}
             aria-label={`${S.confirm}: ${current.preview.title}`}
           >
-            {confirmM.isPending && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-            {confirmM.isPending ? S.working : S.confirm}
+            {confirming && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+            {confirming ? S.working : S.confirm}
           </Button>
           <Button
             type="button"
             variant="outline"
-            onClick={handleCancel}
+            onClick={cancel}
             disabled={busy}
-            aria-busy={cancelM.isPending}
+            aria-busy={cancelling}
             aria-label={`${S.cancel}: ${current.preview.title}`}
           >
-            {cancelM.isPending && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-            {cancelM.isPending ? S.working : S.cancel}
+            {cancelling && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+            {cancelling ? S.working : S.cancel}
           </Button>
           {disabledReason && (
             <p id={reasonId} className="text-label text-muted-foreground">{disabledReason}</p>

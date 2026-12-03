@@ -34,6 +34,8 @@ export interface AskResponse {
   /** How the answer was produced ("rag"|"count_direct"|"count_routed"|
    *  "lookup"|"help_cache") — informational, not yet surfaced in the UI. */
   route?: string;
+  /** Proposed actions this answer created, for the user to confirm or cancel. */
+  proposalIds?: string[];
 }
 
 export interface AiConversation {
