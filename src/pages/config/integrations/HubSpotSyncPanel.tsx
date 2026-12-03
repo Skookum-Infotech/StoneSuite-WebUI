@@ -7,6 +7,7 @@ import {
   describeSyncResult,
   HUBSPOT_LOG_KEY,
   HUBSPOT_LOG_LIMIT,
+  HUBSPOT_RECORD_STATUS_KEY,
   HUBSPOT_SYNC_KEY,
   needsSchemaReconnect,
 } from '@/lib/hubspotQuery';
@@ -38,7 +39,11 @@ export function HubSpotSyncPanel({ status, canConfigure }: HubSpotSyncPanelProps
       toast[kind](text);
     },
     onError: (error) => toast.error(apiErrorMessage(error, 'Could not sync with HubSpot.')),
-    onSettled: () => void qc.invalidateQueries({ queryKey: HUBSPOT_LOG_KEY }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: HUBSPOT_LOG_KEY });
+      // Every record's badge may have moved.
+      void qc.invalidateQueries({ queryKey: HUBSPOT_RECORD_STATUS_KEY });
+    },
   });
   const running = useIsMutating({ mutationKey: HUBSPOT_SYNC_KEY }) > 0;
   // Same key and fetch as the activity list, so this reuses its data.

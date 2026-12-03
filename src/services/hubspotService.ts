@@ -2,7 +2,9 @@ import { tenantClient } from '@/api/tenantClient';
 import type {
   HubSpotCallbackParams,
   HubSpotLogEntry,
+  HubSpotRecordEntity,
   HubSpotRecordResult,
+  HubSpotRecordStatusResult,
   HubSpotStatus,
   HubSpotSyncResult,
 } from '@/types/hubspot';
@@ -37,6 +39,17 @@ export const hubspotService = {
     tenantClient
       .post<{ success: boolean; result: HubSpotRecordResult }>(`${BASE}/sync/record`, { id })
       .then((r) => r.data.result),
+  // Where each record stands with HubSpot, for the badge on its page. The server caps it at 100 ids.
+  recordStatus: (entityType: HubSpotRecordEntity, ids: string[]) =>
+    tenantClient
+      .get<{ success: boolean } & HubSpotRecordStatusResult>(`${BASE}/record-status`, {
+        params: { entityType, ids: ids.join(',') },
+      })
+      .then((r): HubSpotRecordStatusResult => ({
+        connected: r.data.connected,
+        hubId: r.data.hubId,
+        records: r.data.records,
+      })),
   // Turns automatic pushing on or off; answers with the refreshed status.
   setAutoSync: (enabled: boolean) =>
     tenantClient

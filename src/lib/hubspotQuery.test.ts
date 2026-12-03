@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeHubSpotRecord,
   describeLogEntry,
   describeSyncResult,
   hubspotRecordUrl,
@@ -98,5 +99,17 @@ describe('needsSchemaReconnect', () => {
     },
   ])('$name', ({ status, log, want }) => {
     expect(needsSchemaReconnect(status, log)).toBe(want);
+  });
+});
+
+describe('describeHubSpotRecord', () => {
+  const now = new Date('2026-12-03T10:00:00Z');
+  it.each([
+    [{ state: 'synced' as const, lastSyncedAt: '2026-12-03T09:55:00Z' }, 'HubSpot: synced 5m ago', 'ok'],
+    [{ state: 'synced' as const }, 'HubSpot: synced', 'ok'],
+    [{ state: 'failed' as const, lastSyncedAt: '2026-12-03T09:55:00Z' }, 'HubSpot: sync failed', 'bad'],
+    [{ state: 'not_synced' as const }, 'Not in HubSpot', 'idle'],
+  ])('%o', (record, label, tone) => {
+    expect(describeHubSpotRecord(record, now)).toEqual({ label, tone });
   });
 });

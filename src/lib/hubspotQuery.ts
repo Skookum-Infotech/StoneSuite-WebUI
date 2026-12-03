@@ -1,4 +1,11 @@
-import type { HubSpotCallbackParams, HubSpotLogEntry, HubSpotStatus, HubSpotSyncResult } from '@/types/hubspot';
+import { relativeTime } from '@/lib/recentRecordRoute';
+import type {
+  HubSpotCallbackParams,
+  HubSpotLogEntry,
+  HubSpotRecordStatus,
+  HubSpotStatus,
+  HubSpotSyncResult,
+} from '@/types/hubspot';
 
 /** React Query key for the tenant's HubSpot connection status. */
 export const HUBSPOT_STATUS_KEY = ['hubspot-status'] as const;
@@ -21,6 +28,30 @@ export function parseHubSpotCallback(
     return { ok: false, message: 'This page is only reached from HubSpot. Start the connection again.' };
   }
   return { ok: true, params: { code, state } };
+}
+
+/** React Query key root for the per-record sync badge; a sync invalidates the whole root. */
+export const HUBSPOT_RECORD_STATUS_KEY = ['hubspot-record-status'] as const;
+
+/** How the sync badge looks: in step, a problem, or nothing yet. */
+export type HubSpotRecordTone = 'ok' | 'bad' | 'idle';
+
+/** The badge's one-line label and tone for a record. `now` is injectable for tests. */
+export function describeHubSpotRecord(
+  record: Pick<HubSpotRecordStatus, 'state' | 'lastSyncedAt'>,
+  now: Date = new Date(),
+): { label: string; tone: HubSpotRecordTone } {
+  switch (record.state) {
+    case 'synced':
+      return {
+        label: record.lastSyncedAt ? `HubSpot: synced ${relativeTime(record.lastSyncedAt, now)}` : 'HubSpot: synced',
+        tone: 'ok',
+      };
+    case 'failed':
+      return { label: 'HubSpot: sync failed', tone: 'bad' };
+    default:
+      return { label: 'Not in HubSpot', tone: 'idle' };
+  }
 }
 
 /** React Query key for the HubSpot sync log. */

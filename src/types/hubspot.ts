@@ -61,4 +61,28 @@ export interface HubSpotRecordResult {
   contactId: string;
   companyId?: string;
   stage: string;
+  /** Records changed by newer HubSpot edits, which are read before sending. */
+  received?: number;
+}
+
+/** The record types HubSpot syncs. */
+export type HubSpotRecordEntity = 'lead' | 'prospect' | 'customer';
+
+/** Where one record stands with HubSpot, for the badge on its page. */
+export interface HubSpotRecordStatus {
+  id: string;
+  /** `not_synced`: no HubSpot contact yet, and nothing has failed. */
+  state: 'synced' | 'failed' | 'not_synced';
+  contactId?: string;
+  /** When the record was last sent to or received from HubSpot. */
+  lastSyncedAt?: string;
+  /** Why it failed; only on `failed`. */
+  message?: string;
+}
+
+/** GET .../record-status. `connected` is false while HubSpot is not connected, with no records. */
+export interface HubSpotRecordStatusResult {
+  connected: boolean;
+  hubId?: number;
+  records: HubSpotRecordStatus[];
 }
