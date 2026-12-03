@@ -1,6 +1,7 @@
 import axios, { type AxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/store/useAuthStore';
 import { attemptRefresh } from './client';
+import { applyTimeout } from './timeouts';
 
 // stonesuite-notify is a separate service (its own origin, its own deploy),
 // not proxied through the main backend — so it needs its own axios instance
@@ -22,6 +23,7 @@ export const notifyClient = axios.create({
 });
 
 notifyClient.interceptors.request.use((config) => {
+  applyTimeout(config);
   const token = useAuthStore.getState().token;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
