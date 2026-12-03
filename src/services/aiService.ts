@@ -240,12 +240,13 @@ export async function askAssistantStream(
           case 'done': {
             settled = true;
             try {
-              const parsed = JSON.parse(frame.data) as AskResult & { conversation_id?: string; persisted?: boolean; route?: string };
+              const parsed = JSON.parse(frame.data) as AskResult & { conversation_id?: string; persisted?: boolean; route?: string; proposalIds?: string[] };
               handlers.onDone({
                 result: { answer: parsed.answer, citations: parsed.citations ?? [], truncated: parsed.truncated === true },
                 conversationId: parsed.conversation_id,
                 persisted: parsed.persisted,
                 route: parsed.route,
+                proposalIds: parsed.proposalIds,
               });
             } catch {
               handlers.onError('The assistant sent an invalid response.');
