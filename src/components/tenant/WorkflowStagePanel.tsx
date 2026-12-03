@@ -41,6 +41,8 @@ export function WorkflowStagePanel({ stage, hereStatusCode }: WorkflowStagePanel
           stage={stage}
           statusCode={statusCode}
           title={single ? `${stage.label} ${single.number}` : stage.label}
+          // The record on screen needs no link to itself.
+          to={single && stage.state !== 'here' ? `${stage.route}/${single.id}` : undefined}
         />
       ) : (
         <>
@@ -64,6 +66,8 @@ interface SubStatusListProps {
   stage: WorkflowStageView;
   statusCode: string;
   title: string;
+  /** The record's detail page; the heading is plain text without it. */
+  to?: string;
 }
 
 /** Sub-statuses as a dot list. Every marker is a 16px circle with its dot
@@ -72,7 +76,7 @@ interface SubStatusListProps {
  *  not reached yet an empty grey ring. The connector runs only in the gap between
  *  two circles (8px, touching both), so it never draws inside one. The header
  *  keeps the stage's palette. */
-function SubStatusList({ stage, statusCode, title }: SubStatusListProps) {
+function SubStatusList({ stage, statusCode, title, to }: SubStatusListProps) {
   const [expanded, setExpanded] = useState(false);
   const { steps, hiddenCount } = buildPanelSteps(stage.module, statusCode, stage.window, expanded);
   const pal = stagePalette(stage);
@@ -83,7 +87,9 @@ function SubStatusList({ stage, statusCode, title }: SubStatusListProps) {
         <span className="grid size-[18px] place-items-center rounded-[5px]" style={{ backgroundColor: pal.tint }}>
           <Icon className="size-3" style={{ color: pal.ink }} aria-hidden="true" />
         </span>
-        <p className={cn(PANEL_TEXT, 'font-semibold')} style={{ color: pal.ink }}>{title}</p>
+        <p className={cn(PANEL_TEXT, 'font-semibold')} style={{ color: pal.ink }}>
+          {to ? <Link to={to} aria-label={`Open ${title}`} className="underline underline-offset-2">{title}</Link> : title}
+        </p>
       </div>
       <ul>
         {steps.map((s, i) => {
