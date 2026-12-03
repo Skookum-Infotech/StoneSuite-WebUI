@@ -103,6 +103,15 @@ describe('askAssistantStream', () => {
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer jwt-123');
   });
 
+  it('passes the proposed action ids of a done event through', async () => {
+    vi.mocked(global.fetch).mockResolvedValue(
+      sseResponse('event: done\ndata: {"answer":"hi","citations":[],"route":"router_proposed","proposalIds":["pa-1","pa-2"]}\n\n'),
+    );
+    const onDone = vi.fn();
+    await askAssistantStream('q', undefined, { onToken: vi.fn(), onError: vi.fn(), onDone }, new AbortController().signal);
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ proposalIds: ['pa-1', 'pa-2'] }));
+  });
+
   it('delivers sources, tokens, and done to the handlers in order', async () => {
     vi.mocked(global.fetch).mockResolvedValue(
       sseResponse(

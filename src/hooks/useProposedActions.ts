@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { REORDER_QUERY_KEY } from '@/lib/replenishment';
 import { proposedActionService } from '@/services/proposedActionService';
 import type { ProposedAction, ProposedActionConfirmResult } from '@/types/proposedAction';
 
@@ -18,13 +19,15 @@ export const proposedActionKeys = {
  * pages use ['crm-records', <workflowKey>], documents use their own roots), so
  * only the actions keys are invalidated by default. Register a resource here
  * (resource name -> key prefixes) to refresh its lists on confirm. The three
- * resources document extraction can create are registered: the record lists and
- * the pickers a review form searches.
+ * resources document extraction can create are registered (the record lists and
+ * the pickers a review form searches), plus the two the assistant can.
  */
 export const RESOURCE_QUERY_KEYS: Record<string, ReadonlyArray<readonly unknown[]>> = {
   customer: [['crm-records', 'customer'], ['customer-picker']],
   vendor: [['vendors'], ['vendor-picker']],
   inventory_item: [['inventory-items'], ['inventory-item-picker']],
+  purchase_order: [['purchase-orders'], [REORDER_QUERY_KEY]],
+  crm_activity: [['crm-activities']],
 };
 
 /** The caller's own proposed actions (server-scoped to the current user). */
