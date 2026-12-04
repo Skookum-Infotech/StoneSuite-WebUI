@@ -77,7 +77,7 @@ export interface CreateVendorBillPayload {
 /** Update mirrors create minus the vendor and purchase order (a vendor bill's
  *  vendor is fixed after creation — AD-2 — and so is its PO link). Rejected by
  *  the server with a 400 once the bill has left DRFT — recall to draft to edit. */
-export type UpdateVendorBillPayload = Omit<CreateVendorBillPayload, 'vendorUuid' | 'purchaseOrderUuid' | 'expenseUuid'>;
+export type UpdateVendorBillPayload = Omit<CreateVendorBillPayload, 'vendorUuid' | 'purchaseOrderUuid' | 'expenseUuid'> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 

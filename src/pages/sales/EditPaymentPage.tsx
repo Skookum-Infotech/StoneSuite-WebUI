@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { paymentService } from '@/services/paymentService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar, ModernSection } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -67,6 +69,10 @@ export default function EditPaymentPage() {
   const approvalStatus = payment?.approvalStatus ?? 'none';
   const gated = payment?.gated ?? false;
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? {};
+  const editVersion = useEditVersion({
+    version: payment?.recordVersion,
+    isEditing: [localData, localCustomFields].some((value) => value !== null),
+  });
 
   const set = useCallback(
     (key: string, value: unknown) => setLocalData((prev) => ({ ...(prev ?? mapped?.data ?? {}), [key]: value })),
@@ -86,6 +92,7 @@ export default function EditPaymentPage() {
     mutationFn: (toStatusCode: string) => paymentService.transition(id, toStatusCode),
     onSuccess: (updated) => {
       setLocalStatusCode(updated.statusCode);
+      editVersion.advance(updated.recordVersion);
       queryClient.invalidateQueries({ queryKey: ['payment', id] });
       queryClient.invalidateQueries({ queryKey: ['payments'] });
       toast.success(`Moved to ${statusToastLabel(PAYMENT_STATUS_CODES, updated.statusCode)}.`);
@@ -105,7 +112,7 @@ export default function EditPaymentPage() {
   );
 
   const save = useMutation({
-    mutationFn: () => paymentService.updatePayment(id, toUpdatePayload(data, customFieldValues)),
+    mutationFn: () => paymentService.updatePayment(id, { ...toUpdatePayload(data, customFieldValues), expectedVersion: editVersion.expectedVersion }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payment', id] });
       queryClient.invalidateQueries({ queryKey: ['payments'] });
@@ -156,7 +163,7 @@ export default function EditPaymentPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(saveError, 'Failed to save payment.')}
+              {saveErrorMessage(saveError, 'Failed to save payment.')}
             </p>
           </div>
         )}

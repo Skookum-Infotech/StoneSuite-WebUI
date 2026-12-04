@@ -52,7 +52,7 @@ export interface CreditMemoCreatePayload {
 }
 
 /** Update mirrors create minus the customer/invoice/salesOrder lineage (all
- *  three are immutable after creation), plus `recordVersion` for optimistic
+ *  three are immutable after creation), plus `expectedVersion` for optimistic
  *  locking — every PATCH must carry the version it read. */
 export type CreditMemoUpdatePayload = Omit<
   CreditMemoCreatePayload,
@@ -61,7 +61,7 @@ export type CreditMemoUpdatePayload = Omit<
   /** Only sent when the user changed it — the backend replaces any legacy line
    *  items with this single amount. */
   amount?: number;
-  recordVersion: number;
+  expectedVersion?: number;
 };
 
 // ── Apply / unapply ───────────────────────────────────────────────────────────

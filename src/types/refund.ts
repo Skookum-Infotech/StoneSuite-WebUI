@@ -53,7 +53,7 @@ export interface RefundCreatePayload {
 export type RefundUpdatePayload = Omit<
   RefundCreatePayload,
   'customerUuid' | 'amount' | 'paymentUuid' | 'creditMemoUuid' | 'invoiceUuid'
->;
+> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 

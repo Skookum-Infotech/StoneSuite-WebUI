@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { estimateService } from '@/services/estimateService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -32,6 +34,7 @@ const EMPTY_ITEMS: EstimateLineItem[] = [];
 /** Unsaved edits carried across an "Add to Inventory" round trip. Status is
  *  excluded — a transition is saved the moment it's picked. */
 interface EstimateEditDraft {
+  editVersion?: number;
   activeTab: PageTab;
   localData: Record<string, unknown> | null;
   localLineItems: EstimateLineItem[] | null;
@@ -88,6 +91,11 @@ export default function EditEstimatePage() {
   const nextStatusCodes = statusCode === estimate?.statusCode ? estimate?.nextStatusCodes : undefined;
   const isTerminal = ESTIMATE_TERMINAL_STATUSES.has(statusCode);
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? {};
+  const editVersion = useEditVersion({
+    version: estimate?.recordVersion,
+    isEditing: [localData, localLineItems, localCustomer, localCustomFields].some((value) => value !== null),
+    restoredVersion: restored?.editVersion,
+  });
 
   const set = useCallback(
     (key: string, value: unknown) => setLocalData((prev) => {
@@ -129,6 +137,7 @@ export default function EditEstimatePage() {
     mutationFn: (toStatusCode: string) => estimateService.transition(id, toStatusCode),
     onSuccess: (updated) => {
       setLocalStatusCode(updated.statusCode);
+      editVersion.advance(updated.recordVersion);
       queryClient.invalidateQueries({ queryKey: ['estimate', id] });
       queryClient.invalidateQueries({ queryKey: ['estimates'] });
       toast.success(`Moved to ${statusToastLabel(ESTIMATE_STATUS_CODES, updated.statusCode)}.`);
@@ -151,7 +160,7 @@ export default function EditEstimatePage() {
     mutationFn: () => {
       const badPhone = firstInvalidPhoneLabel([...BILL_TO_FIELDS, ...SHIP_TO_FIELDS], data);
       if (badPhone) throw new Error(`Enter a valid phone number for ${badPhone}.`);
-      return estimateService.updateEstimate(id, toCreatePayload(data, lineItems, customFieldValues));
+      return estimateService.updateEstimate(id, { ...toCreatePayload(data, lineItems, customFieldValues), expectedVersion: editVersion.expectedVersion });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['estimate', id] });
@@ -230,13 +239,13 @@ export default function EditEstimatePage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(saveError, 'Failed to save estimate.')}
+              {saveErrorMessage(saveError, 'Failed to save estimate.')}
             </p>
           </div>
         )}
 
         <InventoryItemReturnContext.Provider
-          value={inventoryReturn.provide({ activeTab, localData, localLineItems, localCustomer, localCustomFields }, guard.markClean)}
+          value={inventoryReturn.provide({ editVersion: editVersion.editingVersion, activeTab, localData, localLineItems, localCustomer, localCustomFields }, guard.markClean)}
         >
           <EstimateFormBody
             activeTab={activeTab}

@@ -88,7 +88,7 @@ export interface PurchaseOrderCreatePayload {
 /** Update mirrors create minus the vendor (a purchase order's vendor is fixed
  *  after creation — AD-2). Rejected by the server with a 400 once the order
  *  has left DRFT — recall to draft to edit. */
-export type PurchaseOrderUpdatePayload = Omit<PurchaseOrderCreatePayload, 'vendorUuid'>;
+export type PurchaseOrderUpdatePayload = Omit<PurchaseOrderCreatePayload, 'vendorUuid'> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 
@@ -200,6 +200,8 @@ export interface PurchaseOrder {
    *  (see lib/receivingProgress.ts). Filled on list/search rows only — the
    *  detail response carries the lines, which are the source of truth. */
   receivedPercent?: number;
+  /** Optimistic-concurrency version; send back as `expectedVersion`. */
+  recordVersion?: number;
 }
 
 /** List/search rows are full `PurchaseOrder` records server-side with `items`

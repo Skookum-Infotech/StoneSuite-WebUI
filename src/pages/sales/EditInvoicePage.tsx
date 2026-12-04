@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { invoiceService } from '@/services/invoiceService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -32,6 +34,7 @@ const EMPTY_ITEMS: InvoiceLineItem[] = [];
 /** Unsaved edits carried across an "Add to Inventory" round trip. Status is
  *  excluded — a transition is saved the moment it's picked. */
 interface InvoiceEditDraft {
+  editVersion?: number;
   activeTab: PageTab;
   localData: Record<string, unknown> | null;
   localLineItems: InvoiceLineItem[] | null;
@@ -88,6 +91,11 @@ export default function EditInvoicePage() {
   const nextStatusCodes = statusCode === invoice?.statusCode ? invoice?.nextStatusCodes : undefined;
   const isTerminal = INVOICE_TERMINAL_STATUSES.has(statusCode);
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? {};
+  const editVersion = useEditVersion({
+    version: invoice?.recordVersion,
+    isEditing: [localData, localLineItems, localCustomer, localCustomFields].some((value) => value !== null),
+    restoredVersion: restored?.editVersion,
+  });
 
   const set = useCallback(
     (key: string, value: unknown) => setLocalData((prev) => {
@@ -129,6 +137,7 @@ export default function EditInvoicePage() {
     mutationFn: (toStatusCode: string) => invoiceService.transition(id, toStatusCode),
     onSuccess: (updated) => {
       setLocalStatusCode(updated.statusCode);
+      editVersion.advance(updated.recordVersion);
       queryClient.invalidateQueries({ queryKey: ['invoice', id] });
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
       toast.success(`Moved to ${statusToastLabel(INVOICE_STATUS_CODES, updated.statusCode)}.`);
@@ -151,7 +160,7 @@ export default function EditInvoicePage() {
     mutationFn: () => {
       const badPhone = firstInvalidPhoneLabel([...BILL_TO_FIELDS, ...SHIP_TO_FIELDS], data);
       if (badPhone) throw new Error(`Enter a valid phone number for ${badPhone}.`);
-      return invoiceService.updateInvoice(id, toCreatePayload(data, lineItems, customFieldValues));
+      return invoiceService.updateInvoice(id, { ...toCreatePayload(data, lineItems, customFieldValues), expectedVersion: editVersion.expectedVersion });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invoice', id] });
@@ -230,13 +239,13 @@ export default function EditInvoicePage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(saveError, 'Failed to save invoice.')}
+              {saveErrorMessage(saveError, 'Failed to save invoice.')}
             </p>
           </div>
         )}
 
         <InventoryItemReturnContext.Provider
-          value={inventoryReturn.provide({ activeTab, localData, localLineItems, localCustomer, localCustomFields }, guard.markClean)}
+          value={inventoryReturn.provide({ editVersion: editVersion.editingVersion, activeTab, localData, localLineItems, localCustomer, localCustomFields }, guard.markClean)}
         >
           <InvoiceFormBody
             activeTab={activeTab}
