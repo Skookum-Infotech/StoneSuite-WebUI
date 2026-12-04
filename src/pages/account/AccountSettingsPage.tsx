@@ -33,6 +33,7 @@ import type { Grant } from '@/types/tenant'
 import { ProfileNameForm } from './components/ProfileNameForm'
 import { TwoStepVerificationCard } from './components/TwoStepVerificationCard'
 import { DailyDigestCard } from './components/DailyDigestCard'
+import { EmailNotificationsCard } from './components/EmailNotificationsCard'
 
 // ── Password schema ──────────────────────────────────────────────────────────
 
@@ -487,7 +488,12 @@ export default function AccountSettingsPage() {
             {activeTab === 'security' && !isCustomer && <TwoStepVerificationCard />}
 
             {/* ── Notifications tab ── */}
-            {activeTab === 'notifications' && !isCustomer && <DailyDigestCard />}
+            {activeTab === 'notifications' && !isCustomer && (
+              <div className="space-y-4 sm:space-y-5">
+                <EmailNotificationsCard />
+                <DailyDigestCard />
+              </div>
+            )}
 
             {/* ── Roles tab ── */}
             {activeTab === 'roles' && (
