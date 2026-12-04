@@ -49,6 +49,14 @@ export const INTEGRATIONS: IntegrationEntry[] = [
     to: `${INTEGRATIONS_PATH}/salesforce`,
     logo: '/integrations/salesforce.svg',
   },
+  {
+    id: 'ramp',
+    name: 'Ramp',
+    description: 'Keep vendors, vendor bills and their payments in step with Ramp Accounts Payable.',
+    category: 'Business apps',
+    to: `${INTEGRATIONS_PATH}/ramp`,
+    logo: '/integrations/ramp.svg',
+  },
 ];
 
 /** The entries grouped by category, in first-seen order. */

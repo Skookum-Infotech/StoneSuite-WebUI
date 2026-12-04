@@ -19,6 +19,7 @@ import { VendorTransactionsTab } from './components/transactions/VendorTransacti
 import { VENDOR_TABS, useVendorTab } from './components/vendorTabs';
 import { DeleteVendorDialog } from './components/DeleteVendorDialog';
 import { DangerZoneCard } from '@/components/tenant/DangerZoneCard';
+import { RampSyncBadge } from '@/components/tenant/RampSyncBadge';
 import { formatDateValue } from '@/lib/dateUtils';
 
 function fmtDate(iso?: string): string {
@@ -159,7 +160,12 @@ export default function VendorDetailPage() {
         title={vendor.displayName || 'Vendor'}
         subtitle={vendor.vendorType}
         recordNumber={vendor.vendorNumber}
-        statusBadge={<Badge color={color}>{vendor.status}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={color}>{vendor.status}</Badge>
+            <RampSyncBadge entityType="vendor" recordId={id} />
+          </>
+        )}
       />
 
       {/* Tab bar */}
