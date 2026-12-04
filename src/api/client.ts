@@ -4,6 +4,7 @@ import { setAuthNotice, workspaceUnavailableMessage } from '@/lib/authNotice';
 import { isSessionReplacedBody, isSessionReplacedError, sessionEndedNotice } from '@/lib/singleSession';
 import { IDLE_LOGOUT_MS, IDLE_SIGNOUT_NOTICE, getLastActivity, idleFor } from '@/lib/userActivity';
 import type { ReplacedSessionInfo } from '@/types/auth';
+import { applyTimeout } from './timeouts';
 
 /** Base URL every API call goes to — shared by apiClient and by `fetch`-based
  *  callers that can't go through axios (aiService's streaming ask). */
@@ -43,6 +44,7 @@ export function authHeaders(): Record<string, string> {
 }
 
 apiClient.interceptors.request.use((config) => {
+  applyTimeout(config);
   for (const [name, value] of Object.entries(authHeaders())) {
     config.headers[name] = value;
   }
