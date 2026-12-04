@@ -29,6 +29,7 @@ import { CrmPageHeader } from "@/pages/crm/components/CrmPageHeader";
 import { HubSpotSyncBadge } from "@/components/tenant/HubSpotSyncBadge";
 import { SalesforceSyncBadge } from "@/components/tenant/SalesforceSyncBadge";
 import { readonlyCls, fieldLabelCls, resolveStatusColor } from "@/components/crm/formUtils";
+import { useSalesforceOpenSync } from "@/hooks/useSalesforceOpenSync";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import {
   CRM_PENDING_CONVERSION_STATUS,
@@ -47,6 +48,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 export default function ProspectViewPage() {
+  useSalesforceOpenSync("prospect");
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

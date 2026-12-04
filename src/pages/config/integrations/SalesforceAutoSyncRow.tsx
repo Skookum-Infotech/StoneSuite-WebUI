@@ -34,8 +34,8 @@ export function SalesforceAutoSyncRow({ status, canConfigure }: SalesforceAutoSy
           Sync automatically
         </p>
         <p id={descId} className="mt-0.5 text-xs text-stone-500">
-          A few seconds after a lead, prospect or customer changes here, it is sent to Salesforce, and edits made there
-          come in. The two are also synced once a day. When this is off, nothing moves until someone presses Sync now
+          A few seconds after a lead, prospect or customer changes here, it is sent to Salesforce. Edits made there come
+          in then, and when someone opens leads, prospects or customers here (at most every 2 minutes). When this is off, nothing moves until someone presses Sync now
           or sends a record from its page.
         </p>
       </div>

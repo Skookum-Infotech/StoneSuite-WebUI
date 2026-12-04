@@ -88,7 +88,14 @@ describe('describeSalesforceRecordResult', () => {
     ['created', false, 'Added to Salesforce as a lead.'],
     ['updated', true, 'Updated in Salesforce. Newer details from Salesforce were added here first.'],
     ['unchanged', false, 'Salesforce already has the latest details.'],
+    ['unchanged', true, 'Newer details from Salesforce were added here. There was nothing to send back.'],
   ] as const)('%s, received %s', (action, received, want) => {
     expect(describeSalesforceRecordResult({ action, received, sfId: '1', stage: 'Lead' })).toBe(want);
+  });
+
+  it('says what the org would not take', () => {
+    expect(
+      describeSalesforceRecordResult({ action: 'updated', received: false, sfId: '1', stage: 'Lead', leftOut: ['State'] }),
+    ).toBe('Updated in Salesforce. Its state was left out: this Salesforce org does not list it.');
   });
 });

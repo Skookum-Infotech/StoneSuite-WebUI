@@ -1,9 +1,11 @@
 import { Sparkles, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { LeadTable } from "./components/LeadTable";
+import { useSalesforceOpenSync } from "@/hooks/useSalesforceOpenSync";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 
 export default function LeadPage() {
+  useSalesforceOpenSync("lead");
   const navigate = useNavigate();
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canCreate = permissionsLoading || hasPermission("lead", "create");

@@ -63,6 +63,8 @@ export interface SalesforceRecordResult {
   stage: string;
   /** A Salesforce edit was brought in before sending. */
   received: boolean;
+  /** Address parts this Salesforce org does not list, so they were not sent: "Country", "State". */
+  leftOut?: string[];
 }
 
 /** The record types Salesforce syncs. */

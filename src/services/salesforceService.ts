@@ -34,6 +34,12 @@ export const salesforceService = {
     tenantClient
       .post<{ success: boolean; result: SalesforceSyncResult }>(`${BASE}/sync`)
       .then((r) => r.data.result),
+  // Brings in what changed in Salesforce; the server does it at most once every couple of
+  // minutes. Resolves to whether any record here changed.
+  pull: (entityType: SalesforceRecordEntity) =>
+    tenantClient
+      .post<{ success: boolean; changed: boolean }>(`${BASE}/pull`, undefined, { params: { entityType } })
+      .then((r) => r.data.changed),
   // Pushes one record now; an old lead/prospect sends the record it became.
   syncRecord: (id: string) =>
     tenantClient

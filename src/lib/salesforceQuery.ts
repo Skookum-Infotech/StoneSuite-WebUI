@@ -16,6 +16,12 @@ export const SALESFORCE_LOG_KEY = ['salesforce-log'] as const;
 /** React Query key root for the per-record sync badge; a sync invalidates the whole root. */
 export const SALESFORCE_RECORD_STATUS_KEY = ['salesforce-record-status'] as const;
 
+/** React Query key root for the look at Salesforce made when a CRM page opens. */
+export const SALESFORCE_PULL_KEY = ['salesforce-pull'] as const;
+
+/** Query key roots of a CRM record's page and the lists it is in (see the CRM pages). */
+export const CRM_RECORD_KEYS = [['crm-record'], ['crm-records']] as const;
+
 /** How many log rows the activity list fetches. */
 export const SALESFORCE_LOG_LIMIT = 50;
 
@@ -111,12 +117,17 @@ export function describeSalesforceRecord(
 
 /** One line saying what sending one record did. */
 export function describeSalesforceRecordResult(r: SalesforceRecordResult): string {
+  if (r.received && r.action === 'unchanged') return 'Newer details from Salesforce were added here. There was nothing to send back.';
   const sent = {
     created: `Added to Salesforce as a ${r.stage.toLowerCase()}.`,
     updated: 'Updated in Salesforce.',
     unchanged: 'Salesforce already has the latest details.',
   }[r.action];
-  return r.received ? `${sent} Newer details from Salesforce were added here first.` : sent;
+  const received = r.received ? ' Newer details from Salesforce were added here first.' : '';
+  const leftOut = r.leftOut?.length
+    ? ` Its ${r.leftOut.join(' and ').toLowerCase()} was left out: this Salesforce org does not list it.`
+    : '';
+  return sent + received + leftOut;
 }
 
 /** The headline of one log row. */
