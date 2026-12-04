@@ -41,7 +41,7 @@ export interface CreateVendorPaymentPayload {
 export type UpdateVendorPaymentPayload = Omit<
   CreateVendorPaymentPayload,
   'vendorUuid' | 'amount' | 'applications'
->;
+> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 

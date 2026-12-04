@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Wallet, AlertCircle, Loader2, Save, Lock } from 'lucide-react';
 import { expenseService } from '@/services/expenseService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -57,6 +59,10 @@ export default function EditExpensePage() {
   const data = localData ?? mapped?.data ?? {};
   const lineItems = localLineItems ?? mapped?.lineItems ?? EMPTY_ITEMS;
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? EMPTY_CUSTOM;
+  const editVersion = useEditVersion({
+    version: exp?.recordVersion,
+    isEditing: [localData, localLineItems, localCustomFields].some((value) => value !== null),
+  });
   const isLocked = exp ? EXPENSE_NON_DRAFT_LOCKED(exp.statusCode) : false;
 
   // Baseline against the loaded record, not the empty defaults, so simply
@@ -84,7 +90,7 @@ export default function EditExpensePage() {
       if (bad.length > 0) {
         throw new Error(`Every line needs a category, a date, and an amount — check line ${bad.join(', ')}.`);
       }
-      return expenseService.updateExpense(id, toCreatePayload(data, lineItems, customFieldValues));
+      return expenseService.updateExpense(id, { ...toCreatePayload(data, lineItems, customFieldValues), expectedVersion: editVersion.expectedVersion });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expense', id] });
@@ -163,7 +169,7 @@ export default function EditExpensePage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(save.error, 'Failed to save expense claim.')}
+              {saveErrorMessage(save.error, 'Failed to save expense claim.')}
             </p>
           </div>
         )}

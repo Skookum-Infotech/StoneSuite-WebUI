@@ -5,6 +5,8 @@ import { FileCheck, AlertCircle, Loader2, Save, Lock } from 'lucide-react';
 import { vendorBillService } from '@/services/vendorBillService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -31,6 +33,7 @@ const EMPTY_CUSTOM: Record<string, unknown> = {};
 
 /** Unsaved edits carried across an "Add to Inventory" round trip. */
 interface VendorBillEditDraft {
+  editVersion?: number;
   activeTab: PageTab;
   localData: Record<string, unknown> | null;
   localLineItems: VendorBillLineItem[] | null;
@@ -81,6 +84,11 @@ export default function EditVendorBillPage() {
   const lineItems = localLineItems ?? mapped?.lineItems ?? EMPTY_ITEMS;
   const vendor = localVendor ?? mapped?.vendor ?? null;
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? EMPTY_CUSTOM;
+  const editVersion = useEditVersion({
+    version: bill?.recordVersion,
+    isEditing: [localData, localLineItems, localVendor, localCustomFields].some((value) => value !== null),
+    restoredVersion: restored?.editVersion,
+  });
   const isLocked = bill ? VB_NON_DRAFT_LOCKED(bill.statusCode) : false;
 
   // Baseline against the loaded record, not the empty defaults, so simply opening
@@ -114,6 +122,7 @@ export default function EditVendorBillPage() {
   const save = useMutation({
     mutationFn: (opts?: { allowDuplicate?: boolean }) => vendorBillService.updateVendorBill(id, {
       ...toCreatePayload(data, lineItems, customFieldValues),
+      expectedVersion: editVersion.expectedVersion,
       ...(opts?.allowDuplicate ? { allowDuplicate: true } : {}),
     }),
     onError: (err) => { setDuplicate(duplicateFrom(err, DUPLICATE_MESSAGE)); },
@@ -192,13 +201,13 @@ export default function EditVendorBillPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(save.error, 'Failed to save vendor bill.')}
+              {saveErrorMessage(save.error, 'Failed to save vendor bill.')}
             </p>
           </div>
         )}
 
         <InventoryItemReturnContext.Provider
-          value={inventoryReturn.provide({ activeTab, localData, localLineItems, localVendor, localCustomFields }, guard.markClean)}
+          value={inventoryReturn.provide({ editVersion: editVersion.editingVersion, activeTab, localData, localLineItems, localVendor, localCustomFields }, guard.markClean)}
         >
           <VendorBillFormBody
             activeTab={activeTab}

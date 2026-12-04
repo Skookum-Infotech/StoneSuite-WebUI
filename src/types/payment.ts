@@ -37,7 +37,7 @@ export interface PaymentCreatePayload {
 export type PaymentUpdatePayload = Omit<
   PaymentCreatePayload,
   'customerUuid' | 'amount' | 'applications'
->;
+> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 

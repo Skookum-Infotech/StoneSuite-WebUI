@@ -5,6 +5,8 @@ import { ClipboardList, AlertCircle, Loader2, Save, Lock } from 'lucide-react';
 import { requisitionService } from '@/services/requisitionService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -28,6 +30,7 @@ const EMPTY_CUSTOM: Record<string, unknown> = {};
 
 /** Unsaved edits carried across an "Add to Inventory" round trip. */
 interface RequisitionEditDraft {
+  editVersion?: number;
   activeTab: PageTab;
   localData: Record<string, unknown> | null;
   localLineItems: RequisitionLineItem[] | null;
@@ -89,6 +92,11 @@ export default function EditRequisitionPage() {
   // `localVendor ?? mapped.vendor` cannot express.
   const vendor = vendorTouched ? localVendor : (mapped?.vendor ?? null);
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? EMPTY_CUSTOM;
+  const editVersion = useEditVersion({
+    version: reqn?.recordVersion,
+    isEditing: [localData, localLineItems, localVendor, localCustomFields].some((value) => value !== null),
+    restoredVersion: restored?.editVersion,
+  });
   const isLocked = reqn ? REQN_NON_DRAFT_LOCKED(reqn.statusCode) : false;
 
   const setVendor = useCallback((v: VendorRef | null) => {
@@ -133,7 +141,7 @@ export default function EditRequisitionPage() {
   );
 
   // Shared by both return-trip hooks — either one may stash and restore it.
-  const draft: RequisitionEditDraft = { activeTab, localData, localLineItems, localVendor, vendorTouched, localCustomFields };
+  const draft: RequisitionEditDraft = { editVersion: editVersion.editingVersion, activeTab, localData, localLineItems, localVendor, vendorTouched, localCustomFields };
   const { startCreate: startCreateVendor } = vendorReturn.provide(draft, guard.markClean);
 
   const save = useMutation({
@@ -144,7 +152,10 @@ export default function EditRequisitionPage() {
       }
       return requisitionService.updateRequisition(
         id,
-        toCreatePayload({ ...data, vendor_uuid: vendor?.id ?? '' }, lineItems, customFieldValues),
+        {
+          ...toCreatePayload({ ...data, vendor_uuid: vendor?.id ?? '' }, lineItems, customFieldValues),
+          expectedVersion: editVersion.expectedVersion,
+        },
       );
     },
     onSuccess: () => {
@@ -224,7 +235,7 @@ export default function EditRequisitionPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(save.error, 'Failed to save requisition.')}
+              {saveErrorMessage(save.error, 'Failed to save requisition.')}
             </p>
           </div>
         )}

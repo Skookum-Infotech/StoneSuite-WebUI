@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { quoteService } from '@/services/quoteService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -32,6 +34,7 @@ const EMPTY_ITEMS: QuoteLineItem[] = [];
 /** Unsaved edits carried across an "Add to Inventory" round trip. Status is
  *  excluded — a transition is saved the moment it's picked. */
 interface QuoteEditDraft {
+  editVersion?: number;
   activeTab: PageTab;
   localData: Record<string, unknown> | null;
   localLineItems: QuoteLineItem[] | null;
@@ -88,6 +91,11 @@ export default function EditQuotePage() {
   const nextStatusCodes = statusCode === quote?.statusCode ? quote?.nextStatusCodes : undefined;
   const isTerminal = QUOTE_TERMINAL_STATUSES.has(statusCode);
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? {};
+  const editVersion = useEditVersion({
+    version: quote?.recordVersion,
+    isEditing: [localData, localLineItems, localCustomer, localCustomFields].some((value) => value !== null),
+    restoredVersion: restored?.editVersion,
+  });
 
   const set = useCallback(
     (key: string, value: unknown) => setLocalData((prev) => {
@@ -129,6 +137,7 @@ export default function EditQuotePage() {
     mutationFn: (toStatusCode: string) => quoteService.transition(id, toStatusCode),
     onSuccess: (updated) => {
       setLocalStatusCode(updated.statusCode);
+      editVersion.advance(updated.recordVersion);
       queryClient.invalidateQueries({ queryKey: ['quote', id] });
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       toast.success(`Moved to ${statusToastLabel(QUOTE_STATUS_CODES, updated.statusCode)}.`);
@@ -151,7 +160,7 @@ export default function EditQuotePage() {
     mutationFn: () => {
       const badPhone = firstInvalidPhoneLabel([...BILL_TO_FIELDS, ...SHIP_TO_FIELDS], data);
       if (badPhone) throw new Error(`Enter a valid phone number for ${badPhone}.`);
-      return quoteService.updateQuote(id, toCreatePayload(data, lineItems, undefined, customFieldValues));
+      return quoteService.updateQuote(id, { ...toCreatePayload(data, lineItems, undefined, customFieldValues), expectedVersion: editVersion.expectedVersion });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quote', id] });
@@ -230,13 +239,13 @@ export default function EditQuotePage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(saveError, 'Failed to save quote.')}
+              {saveErrorMessage(saveError, 'Failed to save quote.')}
             </p>
           </div>
         )}
 
         <InventoryItemReturnContext.Provider
-          value={inventoryReturn.provide({ activeTab, localData, localLineItems, localCustomer, localCustomFields }, guard.markClean)}
+          value={inventoryReturn.provide({ editVersion: editVersion.editingVersion, activeTab, localData, localLineItems, localCustomer, localCustomFields }, guard.markClean)}
         >
           <QuoteFormBody
             activeTab={activeTab}

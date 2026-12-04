@@ -63,7 +63,7 @@ export interface RequisitionCreatePayload {
  *  vendor is fixed at creation — a requisition's suggested vendor may be
  *  changed freely while it is still in DRFT. Rejected by the server once the
  *  requisition has left DRFT; recall to draft to edit. */
-export type RequisitionUpdatePayload = RequisitionCreatePayload;
+export type RequisitionUpdatePayload = RequisitionCreatePayload & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 
@@ -152,6 +152,8 @@ export interface Requisition {
   createdAt?: string;
   updatedAt?: string;
   items: RequisitionLine[];
+  /** Optimistic-concurrency version; send back as `expectedVersion`. */
+  recordVersion?: number;
 }
 
 /** List/search rows are full `Requisition` records server-side with `items`

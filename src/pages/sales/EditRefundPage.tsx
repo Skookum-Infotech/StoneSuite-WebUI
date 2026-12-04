@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { refundService } from '@/services/refundService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar, ModernSection } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -67,6 +69,10 @@ export default function EditRefundPage() {
   const approvalStatus = refund?.approvalStatus ?? 'none';
   const gated = refund?.gated ?? false;
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? {};
+  const editVersion = useEditVersion({
+    version: refund?.recordVersion,
+    isEditing: [localData, localCustomFields].some((value) => value !== null),
+  });
 
   const set = useCallback(
     (key: string, value: unknown) => setLocalData((prev) => ({ ...(prev ?? mapped?.data ?? {}), [key]: value })),
@@ -86,6 +92,7 @@ export default function EditRefundPage() {
     mutationFn: (toStatusCode: string) => refundService.transition(id, toStatusCode),
     onSuccess: (updated) => {
       setLocalStatusCode(updated.statusCode);
+      editVersion.advance(updated.recordVersion);
       queryClient.invalidateQueries({ queryKey: ['refund', id] });
       queryClient.invalidateQueries({ queryKey: ['refunds'] });
       toast.success(`Moved to ${statusToastLabel(REFUND_STATUS_CODES, updated.statusCode)}.`);
@@ -109,7 +116,7 @@ export default function EditRefundPage() {
   );
 
   const save = useMutation({
-    mutationFn: () => refundService.updateRefund(id, toUpdatePayload(data, customFieldValues)),
+    mutationFn: () => refundService.updateRefund(id, { ...toUpdatePayload(data, customFieldValues), expectedVersion: editVersion.expectedVersion }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['refund', id] });
       queryClient.invalidateQueries({ queryKey: ['refunds'] });
@@ -160,7 +167,7 @@ export default function EditRefundPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(saveError, 'Failed to save refund.')}
+              {saveErrorMessage(saveError, 'Failed to save refund.')}
             </p>
           </div>
         )}

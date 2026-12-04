@@ -95,7 +95,7 @@ describe('EditCreditMemoPage', () => {
     await waitFor(() => expect(creditMemoService.updateCreditMemo).toHaveBeenCalled());
     const [id, payload] = vi.mocked(creditMemoService.updateCreditMemo).mock.calls[0];
     expect(id).toBe('cm-1');
-    expect(payload).toMatchObject({ reason: 'Damaged in transit', recordVersion: 3 });
+    expect(payload).toMatchObject({ reason: 'Damaged in transit', expectedVersion: 3 });
     expect(payload).not.toHaveProperty('amount');
     expect(payload).not.toHaveProperty('lines');
   });
@@ -110,7 +110,7 @@ describe('EditCreditMemoPage', () => {
 
     await waitFor(() => expect(creditMemoService.updateCreditMemo).toHaveBeenCalledWith(
       'cm-1',
-      expect.objectContaining({ amount: 20, recordVersion: 3 }),
+      expect.objectContaining({ amount: 20, expectedVersion: 3 }),
     ));
   });
 

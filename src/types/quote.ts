@@ -93,7 +93,7 @@ export interface QuoteCreatePayload {
 /** Update mirrors create minus the customer and estimate lineage (both fixed
  *  after creation). Rejected by the server with a 400 once the quote has
  *  reached a terminal status (RJCT/EXPR/CANC). */
-export type QuoteUpdatePayload = Omit<QuoteCreatePayload, 'customerUuid' | 'estimateUuid'>;
+export type QuoteUpdatePayload = Omit<QuoteCreatePayload, 'customerUuid' | 'estimateUuid'> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 
@@ -191,6 +191,8 @@ export interface Quote {
   createdAt?: string;
   updatedAt?: string;
   items: QuoteLine[];
+  /** Optimistic-concurrency version; send back as `expectedVersion`. */
+  recordVersion?: number;
 }
 
 /** List/search rows are full `Quote` records server-side (items omitted) —

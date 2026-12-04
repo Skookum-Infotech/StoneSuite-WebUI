@@ -100,7 +100,7 @@ export interface SalesOrderCreatePayload {
 }
 
 /** Update mirrors create minus the customer (an order's customer is fixed). */
-export type SalesOrderUpdatePayload = Omit<SalesOrderCreatePayload, 'customerUuid'>;
+export type SalesOrderUpdatePayload = Omit<SalesOrderCreatePayload, 'customerUuid'> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 
@@ -201,6 +201,8 @@ export interface SalesOrder {
   createdAt?: string;
   updatedAt?: string;
   items: SalesOrderLine[];
+  /** Optimistic-concurrency version; send back as `expectedVersion`. */
+  recordVersion?: number;
 }
 
 /** List-row projection (design §11 returns "order summaries"; exact server

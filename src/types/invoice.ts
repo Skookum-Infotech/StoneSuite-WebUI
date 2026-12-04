@@ -91,7 +91,7 @@ export interface InvoiceCreatePayload {
  *  after creation — UpdateInvoiceInput has no customerUuid). Rejected by the
  *  server with a 400 ("Cannot edit a PAID/VOID invoice") once the invoice has
  *  reached a terminal status. */
-export type InvoiceUpdatePayload = Omit<InvoiceCreatePayload, 'customerUuid'>;
+export type InvoiceUpdatePayload = Omit<InvoiceCreatePayload, 'customerUuid'> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 

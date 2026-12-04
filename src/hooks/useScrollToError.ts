@@ -7,6 +7,7 @@ import { useReducedMotion } from './useReducedMotion';
  * long form goes unnoticed when the user is scrolled down near the Save
  * button. Attach the returned ref to the banner's outer element and give
  * that element `tabIndex={-1}` so it can receive the programmatic focus.
+ * Centred, not top-aligned: the app header covers the top of the page.
  */
 export function useScrollToError<T extends HTMLElement = HTMLDivElement>(error: unknown): RefObject<T | null> {
   const ref = useRef<T>(null);
@@ -14,8 +15,8 @@ export function useScrollToError<T extends HTMLElement = HTMLDivElement>(error: 
 
   useEffect(() => {
     if (!error) return;
-    ref.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-    ref.current?.focus();
+    ref.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+    ref.current?.focus({ preventScroll: true });
   }, [error, reducedMotion]);
 
   return ref;
