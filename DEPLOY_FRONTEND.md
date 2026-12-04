@@ -424,21 +424,10 @@ onward fail loudly instead of shipping this silently.
 
 ### Error Reporting
 
-For production errors, enable **Sentry** or **Datadog** in the frontend:
-```bash
-npm install @sentry/react --save
-```
-
-Then configure in `frontend/src/main.tsx`:
-```typescript
-import * as Sentry from "@sentry/react";
-
-Sentry.init({
-  dsn: import.meta.env.VITE_SENTRY_DSN,
-  environment: "production",
-  tracesSampleRate: 0.1,
-});
-```
+Crashed pages are reported to Sentry (`src/lib/crashReporting.ts`) when the build has
+`VITE_SENTRY_DSN`. Like `VITE_NOTIFY_BASE_URL`, it is read at build time, so set it in the
+environment of every `npm run build` step that ships a site. To find a user's crash, search
+Sentry for `reference:"<the reference they sent>"`.
 
 ---
 
