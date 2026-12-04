@@ -1,9 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { Building2, Plus } from 'lucide-react';
 import { CustomerTable } from './components/CustomerTable';
+import { useSalesforceOpenSync } from '@/hooks/useSalesforceOpenSync';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 
 export default function CustomerListPage() {
+  useSalesforceOpenSync('customer');
   const navigate = useNavigate();
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canCreate = permissionsLoading || hasPermission('customer', 'create');

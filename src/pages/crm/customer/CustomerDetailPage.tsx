@@ -32,11 +32,14 @@ import { useBreadcrumbStore } from "@/store/useBreadcrumbStore";
 import { CrmPageHeader } from "@/pages/crm/components/CrmPageHeader";
 import { QuickBooksSyncBadge } from "@/components/tenant/QuickBooksSyncBadge";
 import { HubSpotSyncBadge } from "@/components/tenant/HubSpotSyncBadge";
+import { SalesforceSyncBadge } from "@/components/tenant/SalesforceSyncBadge";
 import { readonlyCls, fieldLabelCls, resolveStatusColor } from "@/components/crm/formUtils";
+import { useSalesforceOpenSync } from "@/hooks/useSalesforceOpenSync";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { recordApprovalState, type StatusInfo } from "@/types/tenant";
 
 export default function CustomerDetailPage() {
+  useSalesforceOpenSync("customer");
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -196,6 +199,7 @@ export default function CustomerDetailPage() {
             {statusInfo && <Badge color={resolveStatusColor(statusInfo.stateKey, statusInfo.color)}>{statusInfo.statusLabel}</Badge>}
             <QuickBooksSyncBadge entityType="customer" recordId={id} />
             <HubSpotSyncBadge entityType="customer" recordId={id} />
+            <SalesforceSyncBadge entityType="customer" recordId={id} />
           </>
         )}
         actions={canChangeStatus && (

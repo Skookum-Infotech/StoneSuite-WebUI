@@ -1,9 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { Users, Plus } from 'lucide-react';
 import { ProspectTable } from './components/ProspectTable';
+import { useSalesforceOpenSync } from '@/hooks/useSalesforceOpenSync';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 
 export default function ProspectListPage() {
+  useSalesforceOpenSync('prospect');
   const navigate = useNavigate();
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canCreate = permissionsLoading || hasPermission('prospect', 'create');

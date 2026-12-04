@@ -14,8 +14,8 @@ interface SyncRulesCardProps {
 /**
  * Sync rules on the Integrations hub: which connected integration may change
  * StoneSuite customers. Every integration still receives customers; only the
- * chosen one's edits come back. Leads and prospects live only in HubSpot, so
- * they need no rule.
+ * chosen one's edits come back. Leads and prospects live only in the CRMs (HubSpot
+ * and Salesforce), where the latest edit wins, so they need no rule.
  */
 export function SyncRulesCard({ canConfigure }: SyncRulesCardProps) {
   const qc = useQueryClient();
@@ -49,13 +49,13 @@ export function SyncRulesCard({ canConfigure }: SyncRulesCardProps) {
       </h2>
       <p className="mt-1 text-xs text-stone-500">
         Customers are sent to every connected integration. Choose which one may also change them in StoneSuite, so two
-        systems never overwrite each other. Leads and prospects only exist in HubSpot, so HubSpot always handles them.
+        systems never overwrite each other. Leads and prospects can always be changed from HubSpot and Salesforce.
       </p>
       <fieldset className="mt-4" disabled={!canConfigure || save.isPending}>
         <legend className="text-xs font-semibold uppercase tracking-wide text-stone-500">
           Customers can be changed from
         </legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
           {customerRuleOptions(data.connected, rule.choice).map((o) => (
             <label
               key={o.value}
