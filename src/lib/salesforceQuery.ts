@@ -1,10 +1,20 @@
-import type { SalesforceCallbackParams, SalesforceLogEntry, SalesforceSyncResult } from '@/types/salesforce';
+import { relativeTime } from '@/lib/recentRecordRoute';
+import type {
+  SalesforceCallbackParams,
+  SalesforceLogEntry,
+  SalesforceRecordResult,
+  SalesforceRecordStatus,
+  SalesforceSyncResult,
+} from '@/types/salesforce';
 
 /** React Query key for the tenant's Salesforce connection status. */
 export const SALESFORCE_STATUS_KEY = ['salesforce-status'] as const;
 
 /** React Query key for the Salesforce sync log. */
 export const SALESFORCE_LOG_KEY = ['salesforce-log'] as const;
+
+/** React Query key root for the per-record sync badge; a sync invalidates the whole root. */
+export const SALESFORCE_RECORD_STATUS_KEY = ['salesforce-record-status'] as const;
 
 /** How many log rows the activity list fetches. */
 export const SALESFORCE_LOG_LIMIT = 50;
@@ -64,6 +74,49 @@ export function salesforceRecordUrl(
   const apiName = OBJECT_API_NAMES[objectType];
   if (!instanceUrl || !apiName || !sfId) return undefined;
   return `${instanceUrl}/lightning/r/${apiName}/${encodeURIComponent(sfId)}/view`;
+}
+
+/** The Salesforce pages of one record: its Lead or, once converted, its Account and Contact. */
+export function salesforceRecordLinks(
+  instanceUrl: string | undefined,
+  record: Pick<SalesforceRecordStatus, 'leadId' | 'accountId' | 'contactId'>,
+): { objectType: string; url: string }[] {
+  const ids = { lead: record.leadId, account: record.accountId, contact: record.contactId };
+  return Object.entries(ids).flatMap(([objectType, id]) => {
+    const url = salesforceRecordUrl(instanceUrl, objectType, id);
+    return url ? [{ objectType, url }] : [];
+  });
+}
+
+/** How the sync badge looks: in step, a problem, or nothing yet. */
+export type SalesforceRecordTone = 'ok' | 'bad' | 'idle';
+
+/** The badge's one-line label and tone for a record. `now` is injectable for tests. */
+export function describeSalesforceRecord(
+  record: Pick<SalesforceRecordStatus, 'state' | 'lastSyncedAt'>,
+  now: Date = new Date(),
+): { label: string; tone: SalesforceRecordTone } {
+  switch (record.state) {
+    case 'synced':
+      return {
+        label: record.lastSyncedAt ? `Salesforce: synced ${relativeTime(record.lastSyncedAt, now)}` : 'Salesforce: synced',
+        tone: 'ok',
+      };
+    case 'failed':
+      return { label: 'Salesforce: sync failed', tone: 'bad' };
+    default:
+      return { label: 'Not in Salesforce', tone: 'idle' };
+  }
+}
+
+/** One line saying what sending one record did. */
+export function describeSalesforceRecordResult(r: SalesforceRecordResult): string {
+  const sent = {
+    created: `Added to Salesforce as a ${r.stage.toLowerCase()}.`,
+    updated: 'Updated in Salesforce.',
+    unchanged: 'Salesforce already has the latest details.',
+  }[r.action];
+  return r.received ? `${sent} Newer details from Salesforce were added here first.` : sent;
 }
 
 /** The headline of one log row. */

@@ -27,6 +27,7 @@ import { ActivityLogPanel } from "@/components/crm/ActivityLogPanel";
 import { useBreadcrumbStore } from "@/store/useBreadcrumbStore";
 import { CrmPageHeader } from "@/pages/crm/components/CrmPageHeader";
 import { HubSpotSyncBadge } from "@/components/tenant/HubSpotSyncBadge";
+import { SalesforceSyncBadge } from "@/components/tenant/SalesforceSyncBadge";
 import { readonlyCls, fieldLabelCls, resolveStatusColor } from "@/components/crm/formUtils";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import {
@@ -229,6 +230,7 @@ export default function ProspectViewPage() {
           <>
             {statusInfo && <Badge color={resolveStatusColor(statusInfo.stateKey, statusInfo.color)}>{statusInfo.statusLabel}</Badge>}
             <HubSpotSyncBadge entityType="prospect" recordId={id} />
+            <SalesforceSyncBadge entityType="prospect" recordId={id} />
           </>
         )}
         actions={(

@@ -43,9 +43,6 @@ export function SalesforceConnectionCard({
           {status.scopes?.length ? `${status.scopes.length} granted` : '—'}
         </dd>
       </dl>
-      <p className="mt-4 text-xs text-stone-500">
-        The connection is ready. Syncing leads, prospects and customers with Salesforce is not switched on yet.
-      </p>
       {canConfigure && (
         <div className="mt-auto flex flex-wrap gap-2 pt-5">
           <button

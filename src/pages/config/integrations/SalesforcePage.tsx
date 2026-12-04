@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { BackLink, ErrorNote, PageHeader, Spinner } from '@/components/tenant/ui';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
-import { SALESFORCE_STATUS_KEY } from '@/lib/salesforceQuery';
+import { SALESFORCE_RECORD_STATUS_KEY, SALESFORCE_STATUS_KEY } from '@/lib/salesforceQuery';
 import { salesforceService } from '@/services/salesforceService';
 import { DisconnectSalesforceDialog } from './DisconnectSalesforceDialog';
 import { INTEGRATIONS_PATH } from './integrationsCatalog';
@@ -16,8 +16,8 @@ const CARD = 'rounded-[10px] border border-stone-200 bg-white p-5 dark:border-st
 const SALESFORCE_LOGO = '/integrations/salesforce.svg';
 
 /**
- * Salesforce, opened from the Integrations hub. Connected: the connection card;
- * otherwise one card to connect. The route stays /config/integrations/salesforce —
+ * Salesforce, opened from the Integrations hub. Connected: the connection,
+ * sync and activity cards; otherwise one card to connect. The route stays /config/integrations/salesforce —
  * the Callback URL registered on the External Client App points at its /callback child.
  */
 export default function SalesforcePage() {
@@ -39,6 +39,7 @@ export default function SalesforcePage() {
     onSuccess: (revoked) => {
       setConfirming(false);
       void qc.invalidateQueries({ queryKey: SALESFORCE_STATUS_KEY });
+      void qc.invalidateQueries({ queryKey: SALESFORCE_RECORD_STATUS_KEY });
       toast.success(
         revoked
           ? 'Salesforce disconnected.'
@@ -87,7 +88,7 @@ export default function SalesforcePage() {
               onCheck={() => check.mutate()}
               onDisconnect={() => setConfirming(true)}
             />
-            <SalesforceSyncPanel canConfigure={canConfigure} />
+            <SalesforceSyncPanel status={status} canConfigure={canConfigure} />
           </div>
           <SalesforceActivityList instanceUrl={status.instanceUrl} />
         </div>

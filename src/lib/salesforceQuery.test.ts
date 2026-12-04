@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   describeSalesforceLogEntry,
+  describeSalesforceRecord,
+  describeSalesforceRecordResult,
   describeSalesforceSyncResult,
   parseSalesforceCallback,
+  salesforceRecordLinks,
   salesforceRecordUrl,
 } from './salesforceQuery';
 
@@ -55,5 +58,37 @@ describe('describeSalesforceLogEntry', () => {
   ] as const)('%s %s', (direction, status, want) => {
     const entry = { id: 1, objectType: 'lead', direction, status, createdAt: '2026-12-03T00:00:00Z' };
     expect(describeSalesforceLogEntry(entry)).toBe(want);
+  });
+});
+
+describe('describeSalesforceRecord', () => {
+  const now = new Date('2026-12-03T10:05:00Z');
+  it.each([
+    [{ state: 'synced', lastSyncedAt: '2026-12-03T10:00:00Z' }, 'Salesforce: synced 5m ago', 'ok'],
+    [{ state: 'synced' }, 'Salesforce: synced', 'ok'],
+    [{ state: 'failed' }, 'Salesforce: sync failed', 'bad'],
+    [{ state: 'not_synced' }, 'Not in Salesforce', 'idle'],
+  ] as const)('%j', (record, label, tone) => {
+    expect(describeSalesforceRecord(record, now)).toEqual({ label, tone });
+  });
+});
+
+describe('salesforceRecordLinks', () => {
+  it.each([
+    [{ leadId: '00Q1' }, ['lead']],
+    [{ accountId: '0011', contactId: '0031' }, ['account', 'contact']],
+    [{}, []],
+  ])('%j', (record, types) => {
+    expect(salesforceRecordLinks('https://x.my.salesforce.com', record).map((l) => l.objectType)).toEqual(types);
+  });
+});
+
+describe('describeSalesforceRecordResult', () => {
+  it.each([
+    ['created', false, 'Added to Salesforce as a lead.'],
+    ['updated', true, 'Updated in Salesforce. Newer details from Salesforce were added here first.'],
+    ['unchanged', false, 'Salesforce already has the latest details.'],
+  ] as const)('%s, received %s', (action, received, want) => {
+    expect(describeSalesforceRecordResult({ action, received, sfId: '1', stage: 'Lead' })).toBe(want);
   });
 });

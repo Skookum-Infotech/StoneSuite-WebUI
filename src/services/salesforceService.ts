@@ -2,7 +2,9 @@ import { tenantClient } from '@/api/tenantClient';
 import type {
   SalesforceCallbackParams,
   SalesforceLogEntry,
+  SalesforceRecordEntity,
   SalesforceRecordResult,
+  SalesforceRecordStatusResult,
   SalesforceStatus,
   SalesforceSyncResult,
 } from '@/types/salesforce';
@@ -37,6 +39,22 @@ export const salesforceService = {
     tenantClient
       .post<{ success: boolean; result: SalesforceRecordResult }>(`${BASE}/sync/record`, { id })
       .then((r) => r.data.result),
+  // Where each record stands with Salesforce, for the badge on its page. The server caps it at 100 ids.
+  recordStatus: (entityType: SalesforceRecordEntity, ids: string[]) =>
+    tenantClient
+      .get<{ success: boolean } & SalesforceRecordStatusResult>(`${BASE}/record-status`, {
+        params: { entityType, ids: ids.join(',') },
+      })
+      .then((r): SalesforceRecordStatusResult => ({
+        connected: r.data.connected,
+        instanceUrl: r.data.instanceUrl,
+        records: r.data.records,
+      })),
+  // Turns automatic syncing on or off; answers with the refreshed status.
+  setAutoSync: (enabled: boolean) =>
+    tenantClient
+      .put<{ success: boolean; status: SalesforceStatus }>(`${BASE}/auto-sync`, { enabled })
+      .then((r) => r.data.status),
   syncLog: (limit: number) =>
     tenantClient
       .get<{ success: boolean; entries: SalesforceLogEntry[] }>(`${BASE}/log`, { params: { limit } })

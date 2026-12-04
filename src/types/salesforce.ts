@@ -64,3 +64,28 @@ export interface SalesforceRecordResult {
   /** A Salesforce edit was brought in before sending. */
   received: boolean;
 }
+
+/** The record types Salesforce syncs. */
+export type SalesforceRecordEntity = 'lead' | 'prospect' | 'customer';
+
+/** Where one record stands with Salesforce, for the badge on its page. */
+export interface SalesforceRecordStatus {
+  id: string;
+  /** `not_synced`: not in Salesforce yet, and nothing has failed. */
+  state: 'synced' | 'failed' | 'not_synced';
+  /** Only while the record is still an unconverted Salesforce Lead. */
+  leadId?: string;
+  accountId?: string;
+  contactId?: string;
+  /** When the record was last sent to or received from Salesforce. */
+  lastSyncedAt?: string;
+  /** Why it failed; only on `failed`. */
+  message?: string;
+}
+
+/** GET .../record-status. `connected` is false while Salesforce is not connected, with no records. */
+export interface SalesforceRecordStatusResult {
+  connected: boolean;
+  instanceUrl?: string;
+  records: SalesforceRecordStatus[];
+}
