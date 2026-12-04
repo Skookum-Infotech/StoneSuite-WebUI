@@ -26,7 +26,9 @@ import { ActivityLogPanel } from "@/components/crm/ActivityLogPanel";
 import { useBreadcrumbStore } from "@/store/useBreadcrumbStore";
 import { CrmPageHeader } from "@/pages/crm/components/CrmPageHeader";
 import { HubSpotSyncBadge } from "@/components/tenant/HubSpotSyncBadge";
+import { SalesforceSyncBadge } from "@/components/tenant/SalesforceSyncBadge";
 import { readonlyCls, fieldLabelCls, resolveStatusColor } from "@/components/crm/formUtils";
+import { useSalesforceOpenSync } from "@/hooks/useSalesforceOpenSync";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { canConvertCrmRecord } from "@/lib/crmStatusFlow";
 import { recordApprovalState, type StatusInfo, type WorkflowRecord } from "@/types/tenant";
@@ -41,6 +43,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 export default function LeadDetailPage() {
+  useSalesforceOpenSync("lead");
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -195,6 +198,7 @@ export default function LeadDetailPage() {
           <>
             {statusInfo && <Badge color={resolveStatusColor(statusInfo.stateKey, statusInfo.color)}>{statusInfo.statusLabel}</Badge>}
             <HubSpotSyncBadge entityType="lead" recordId={id} />
+            <SalesforceSyncBadge entityType="lead" recordId={id} />
           </>
         )}
         actions={(

@@ -2,12 +2,13 @@ import type { SyncRule, SyncRuleChoice, SyncRuleSource } from '@/types/integrati
 
 export const SYNC_RULES_KEY = ['integration-sync-rules'] as const;
 
-/** The only shared record today: QuickBooks and HubSpot both have customers. */
+/** The only shared record today: QuickBooks, HubSpot and Salesforce all have customers. */
 export const CUSTOMER_ENTITY = 'customer';
 
 const SOURCE_NAMES: Record<SyncRuleSource, string> = {
   quickbooks: 'QuickBooks',
   hubspot: 'HubSpot',
+  salesforce: 'Salesforce',
   none: 'Only StoneSuite',
 };
 
@@ -27,7 +28,7 @@ export function customerRuleOptions(connected: string[], choice: SyncRuleChoice)
     {
       value: 'auto',
       label: 'Automatic',
-      hint: 'QuickBooks when it is connected, otherwise HubSpot.',
+      hint: 'QuickBooks when it is connected, otherwise HubSpot, then Salesforce.',
       enabled: true,
     },
     {
@@ -41,6 +42,12 @@ export function customerRuleOptions(connected: string[], choice: SyncRuleChoice)
       label: 'HubSpot',
       hint: connected.includes('hubspot') ? 'Contact edits in HubSpot come into StoneSuite.' : 'Not connected.',
       enabled: usable('hubspot'),
+    },
+    {
+      value: 'salesforce',
+      label: 'Salesforce',
+      hint: connected.includes('salesforce') ? 'Account and contact edits in Salesforce come into StoneSuite.' : 'Not connected.',
+      enabled: usable('salesforce'),
     },
     {
       value: 'none',
