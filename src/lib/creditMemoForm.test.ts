@@ -64,10 +64,11 @@ describe('toCreatePayload', () => {
 })
 
 describe('toUpdatePayload', () => {
-  it('carries currency and the given recordVersion for optimistic locking', () => {
+  it('carries currency and the given expectedVersion for optimistic locking', () => {
     const payload = toUpdatePayload({ credit_memo_date: '2026-01-01', currency_id: '2' }, 7)
     expect(payload.currencyId).toBe(2)
-    expect(payload.recordVersion).toBe(7)
+    expect(payload.expectedVersion).toBe(7)
+    expect(payload).not.toHaveProperty('recordVersion')
   })
 
   it('omits customer/invoice/salesOrder/sourcePayment (immutable post-creation)', () => {

@@ -6,6 +6,8 @@ import { itemReceiptService } from '@/services/itemReceiptService';
 import { purchaseOrderService } from '@/services/purchaseOrderService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -89,6 +91,10 @@ export default function EditItemReceiptPage() {
   const data = localData ?? baseData;
   const lines = localLines ?? mergedLines;
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? EMPTY_CUSTOM;
+  const editVersion = useEditVersion({
+    version: ir?.recordVersion,
+    isEditing: [localData, localLines, localCustomFields].some((value) => value !== null),
+  });
   const isLocked = ir ? !IR_EDITABLE_STATUSES.has(ir.statusCode) : false;
 
   const set = useCallback(
@@ -114,10 +120,13 @@ export default function EditItemReceiptPage() {
   const save = useMutation({
     mutationFn: () => {
       if (validationErrors.length > 0) throw new Error(validationErrors[0]);
-      return itemReceiptService.updateItemReceipt(id, toUpdatePayload(
-        data, lines, customFieldValues,
-        toNumericWarehouseId(warehouses ?? [], String(data.warehouse_id)),
-      ));
+      return itemReceiptService.updateItemReceipt(id, {
+        ...toUpdatePayload(
+          data, lines, customFieldValues,
+          toNumericWarehouseId(warehouses ?? [], String(data.warehouse_id)),
+        ),
+        expectedVersion: editVersion.expectedVersion,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['item-receipt', id] });
@@ -202,7 +211,7 @@ export default function EditItemReceiptPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(save.error, 'Failed to save item receipt.')}
+              {saveErrorMessage(save.error, 'Failed to save item receipt.')}
             </p>
           </div>
         )}

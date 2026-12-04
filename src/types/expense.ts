@@ -40,7 +40,7 @@ export interface ExpenseCreatePayload {
 
 /** Update takes the same shape as create. Allowed only while DRFT
  *  (expense/store_update.go) — recall to draft to revise once submitted. */
-export type ExpenseUpdatePayload = ExpenseCreatePayload;
+export type ExpenseUpdatePayload = ExpenseCreatePayload & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 
@@ -123,6 +123,8 @@ export interface Expense {
   createdAt?: string;
   updatedAt?: string;
   items: ExpenseLine[];
+  /** Optimistic-concurrency version; send back as `expectedVersion`. */
+  recordVersion?: number;
 }
 
 /** List/search rows are full `Expense` records server-side with `items`

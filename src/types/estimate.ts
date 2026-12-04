@@ -87,7 +87,7 @@ export interface EstimateCreatePayload {
 /** Update mirrors create minus the customer (an estimate's customer is fixed
  *  after creation). Rejected by the server with a 400 once the estimate has
  *  reached a terminal status (RJCT/EXPR/CANC). */
-export type EstimateUpdatePayload = Omit<EstimateCreatePayload, 'customerUuid'>;
+export type EstimateUpdatePayload = Omit<EstimateCreatePayload, 'customerUuid'> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 
@@ -175,6 +175,8 @@ export interface Estimate {
   createdAt?: string;
   updatedAt?: string;
   items: EstimateLine[];
+  /** Optimistic-concurrency version; send back as `expectedVersion`. */
+  recordVersion?: number;
 }
 
 /** List/search rows are full `Estimate` records server-side (Search returns

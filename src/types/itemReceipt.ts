@@ -105,7 +105,7 @@ export interface ItemReceiptCreatePayload extends ItemReceiptFields {
 /** Update mirrors create minus the purchase order (a receipt's source order
  *  is fixed after creation). Rejected by the server once posted — void and
  *  reissue instead. */
-export type ItemReceiptUpdatePayload = ItemReceiptFields;
+export type ItemReceiptUpdatePayload = ItemReceiptFields & { expectedVersion?: number };
 
 /** POST /post payload. `overReceiptReason` is required when posting exceeds
  *  the tolerance and the caller holds the item_receipt:approve override. */
@@ -213,6 +213,8 @@ export interface ItemReceipt {
   createdAt: string;
   updatedAt: string;
   items?: ItemReceiptLine[];
+  /** Optimistic-concurrency version; send back as `expectedVersion`. */
+  recordVersion?: number;
 }
 
 /** Search request = the shared `query.Request` plus the optional global

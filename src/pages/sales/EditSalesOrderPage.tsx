@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { salesOrderService } from '@/services/salesOrderService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -36,6 +38,7 @@ const EMPTY_CUSTOM: Record<string, unknown> = {};
 /** Unsaved edits carried across an "Add to Inventory" round trip. Status is
  *  excluded — a transition is saved the moment it's picked. */
 interface SalesOrderEditDraft {
+  editVersion?: number;
   activeTab: PageTab;
   drawings: SODrawing[];
   localData: Record<string, unknown> | null;
@@ -93,6 +96,11 @@ export default function EditSalesOrderPage() {
   // static map for the new status rather than offer stale options.
   const nextStatusCodes = statusCode === order?.statusCode ? order?.nextStatusCodes : undefined;
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? EMPTY_CUSTOM;
+  const editVersion = useEditVersion({
+    version: order?.recordVersion,
+    isEditing: [localData, localLineItems, localCustomer, localCustomFields].some((value) => value !== null),
+    restoredVersion: restored?.editVersion,
+  });
 
   const set = useCallback(
     (key: string, value: unknown) => setLocalData((prev) => {
@@ -132,6 +140,7 @@ export default function EditSalesOrderPage() {
     mutationFn: (toStatusCode: string) => salesOrderService.transition(id, toStatusCode),
     onSuccess: (updated) => {
       setLocalStatusCode(updated.statusCode);
+      editVersion.advance(updated.recordVersion);
       queryClient.invalidateQueries({ queryKey: ['sales-order', id] });
       queryClient.invalidateQueries({ queryKey: ['sales-orders'] });
       toast.success(`Moved to ${statusToastLabel(SO_STATUS_CODES, updated.statusCode)}.`);
@@ -157,7 +166,7 @@ export default function EditSalesOrderPage() {
       // The date already saved on the order stays valid untouched, even once past.
       const badInstallDate = installDateError(data.scheduled_install_date, order?.scheduledInstallDate);
       if (badInstallDate) throw new Error(badInstallDate);
-      return salesOrderService.updateOrder(id, toCreatePayload(data, lineItems, customFieldValues));
+      return salesOrderService.updateOrder(id, { ...toCreatePayload(data, lineItems, customFieldValues), expectedVersion: editVersion.expectedVersion });
     },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['sales-order', id] });
@@ -218,14 +227,14 @@ export default function EditSalesOrderPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(saveError, 'Failed to save sales order.')}
+              {saveErrorMessage(saveError, 'Failed to save sales order.')}
             </p>
           </div>
         )}
 
         <InventoryItemReturnContext.Provider
           value={inventoryReturn.provide(
-            { activeTab, drawings, localData, localLineItems, localCustomer, localCustomFields },
+            { editVersion: editVersion.editingVersion, activeTab, drawings, localData, localLineItems, localCustomer, localCustomFields },
             guard.markClean,
           )}
         >

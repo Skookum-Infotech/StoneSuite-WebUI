@@ -30,7 +30,7 @@ export interface CreateVendorCreditPayload {
  *  (backend AD-12). Unlike Vendor Payment, `amount` IS editable here (accepted
  *  only while the credit is Draft — backend §8 — a 400 elsewhere surfaces as a
  *  normal save error). */
-export type UpdateVendorCreditPayload = Omit<CreateVendorCreditPayload, 'vendorUuid'>;
+export type UpdateVendorCreditPayload = Omit<CreateVendorCreditPayload, 'vendorUuid'> & { expectedVersion?: number };
 
 // ── Responses (server → client) ──────────────────────────────────────────────
 

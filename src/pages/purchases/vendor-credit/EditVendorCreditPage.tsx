@@ -5,6 +5,8 @@ import { FilePlus, AlertCircle, Loader2, Save } from 'lucide-react';
 import { vendorCreditService } from '@/services/vendorCreditService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -55,6 +57,10 @@ export default function EditVendorCreditPage() {
   const mapped = useMemo(() => (credit ? fromVendorCredit(credit) : null), [credit]);
   const data = localData ?? mapped?.data ?? {};
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? EMPTY_CUSTOM;
+  const editVersion = useEditVersion({
+    version: credit?.recordVersion,
+    isEditing: [localData, localCustomFields].some((value) => value !== null),
+  });
   const isLocked = credit ? !VC_EDITABLE_STATUSES.has(credit.statusCode) : false;
 
   // Baseline against the loaded record, not the empty defaults, so simply
@@ -76,7 +82,7 @@ export default function EditVendorCreditPage() {
   );
 
   const save = useMutation({
-    mutationFn: () => vendorCreditService.updateVendorCredit(id, toUpdatePayload(data, customFieldValues)),
+    mutationFn: () => vendorCreditService.updateVendorCredit(id, { ...toUpdatePayload(data, customFieldValues), expectedVersion: editVersion.expectedVersion }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['vendor-credit', id], updated);
       queryClient.invalidateQueries({ queryKey: ['vendor-credits'] });
@@ -134,7 +140,7 @@ export default function EditVendorCreditPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(save.error, 'Failed to save vendor credit.')}
+              {saveErrorMessage(save.error, 'Failed to save vendor credit.')}
             </p>
           </div>
         )}
