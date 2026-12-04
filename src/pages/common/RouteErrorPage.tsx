@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router-dom';
+import { reportCrash } from '@/lib/crashReporting';
 import { cn } from '@/lib/utils';
 
 const NOT_FOUND_STATUS = 404;
@@ -18,8 +20,13 @@ export default function RouteErrorPage({
 }) {
   const error = useRouteError();
   const isNotFound = notFound || (isRouteErrorResponse(error) && error.status === NOT_FOUND_STATUS);
-  // Support can match this against server/browser logs; shown only for crashes.
-  const reference = `${new Date().toISOString()} ${window.location.pathname}`;
+  // Support can find the crash in Sentry by this; shown only for crashes. Made
+  // once, so a re-render can't show a different one from the one reported.
+  const [reference] = useState(() => `${new Date().toISOString()} ${window.location.pathname}`);
+
+  useEffect(() => {
+    if (!isNotFound) reportCrash(error, reference);
+  }, [error, isNotFound, reference]);
 
   return (
     <div
