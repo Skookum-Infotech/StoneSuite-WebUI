@@ -191,11 +191,18 @@ export interface InventoryItemSearchRequest {
   search?: string;
 }
 
+export type InventoryItemHistoryAction = 'create' | 'update' | 'delete' | 'activate' | 'deactivate';
+
+/** One recorded change to an item (Go `ItemHistoryEntry`). `field` is empty on
+ *  create and delete; the values arrive as strings. */
 export interface InventoryItemHistoryEntry {
-  action: string;
+  action: InventoryItemHistoryAction;
+  field: string;
+  oldValue: string;
+  newValue: string;
   at: string;
   byName: string;
-  details?: Record<string, unknown>;
+  byId?: number;
 }
 
 // ── Stock (on hand) ──────────────────────────────────────────────────────────

@@ -49,8 +49,8 @@ export const inventoryService = {
 
   getHistory: (uuid: string): Promise<InventoryItemHistoryEntry[]> =>
     tenantClient
-      .get<{ success: boolean; history: InventoryItemHistoryEntry[] }>(`${BASE}/${uuid}/history`)
-      .then((r) => r.data.history ?? []),
+      .get<{ success: boolean; records: InventoryItemHistoryEntry[] }>(`${BASE}/${uuid}/history`)
+      .then((r) => r.data.records ?? []),
 
   // ── Kits ───────────────────────────────────────────────────────────────────
   // Rows carry `itemCount`; only `getKit` carries `members` (the full item
