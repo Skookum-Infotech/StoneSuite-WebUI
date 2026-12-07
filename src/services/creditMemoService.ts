@@ -9,7 +9,6 @@ import type {
   CreditMemoSearchRequest,
   CreditMemoPage,
 } from '@/types/creditMemo';
-import { idempotencyConfig } from '@/api/idempotency';
 
 // Credit Memo API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/credit-memos*` (NOT the generic `/api/tenant/crm/*` JSONB

@@ -11,7 +11,6 @@ import type {
   PaymentSearchRequest,
   PaymentPage,
 } from '@/types/payment';
-import { idempotencyConfig } from '@/api/idempotency';
 
 // Payment API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/payments*` (NOT the generic `/api/tenant/crm/*` JSONB
