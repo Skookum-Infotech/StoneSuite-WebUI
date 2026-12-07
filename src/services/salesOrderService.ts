@@ -20,6 +20,7 @@ import type {
   ScheduleFeedQuery,
 } from '@/types/salesOrder';
 import type { Invoice } from '@/types/invoice';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Sales Order API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/sales-orders*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -99,9 +100,9 @@ export const salesOrderService = {
       });
   },
 
-  createOrder: (payload: SalesOrderCreatePayload): Promise<SalesOrder> =>
+  createOrder: (payload: SalesOrderCreatePayload, idempotencyKey?: string): Promise<SalesOrder> =>
     tenantClient
-      .post<{ success: boolean; salesOrder: SalesOrder; stockShortages?: StockShortage[] | null }>(BASE, payload)
+      .post<{ success: boolean; salesOrder: SalesOrder; stockShortages?: StockShortage[] | null }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => ({ ...r.data.salesOrder, stockShortages: r.data.stockShortages ?? [] })),
 
   updateOrder: (uuid: string, payload: SalesOrderUpdatePayload): Promise<SalesOrder> =>

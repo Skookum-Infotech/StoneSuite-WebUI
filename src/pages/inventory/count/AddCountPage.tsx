@@ -17,6 +17,7 @@ import { useScrollToError } from '@/hooks/useScrollToError';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { UnsavedChangesPrompt } from '@/components/UnsavedChangesPrompt';
 import { inventoryBinService } from '@/services/inventoryBinService';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 export default function AddCountPage() {
   const navigate = useNavigate();
@@ -44,13 +45,20 @@ export default function AddCountPage() {
     setBinId('');
   }
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
-    mutationFn: () => inventoryCountService.create({
-      warehouseId: toNumericWarehouseId(lookups?.warehouses ?? [], warehouseId),
-      binId: binId || undefined,
-      date, notes,
-    }),
+    mutationFn: () => {
+      const payload = {
+        warehouseId: toNumericWarehouseId(lookups?.warehouses ?? [], warehouseId),
+        binId: binId || undefined,
+        date, notes,
+      };
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return inventoryCountService.create(payload, createKey.keyFor(JSON.stringify(payload)));
+    },
     onSuccess: (count) => {
+      createKey.reset();
       toast.success('Count created.');
       queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
       guard.markClean();

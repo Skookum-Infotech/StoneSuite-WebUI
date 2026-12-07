@@ -21,6 +21,7 @@ import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { UnsavedChangesPrompt } from '@/components/UnsavedChangesPrompt';
 import { TransferLinesEditor } from './components/TransferLinesEditor';
 import { emptyTransferLine, type TransferDraftLine } from '@/lib/inventoryTransferLines';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 function toLineInput(line: TransferDraftLine): TransferLineInput | null {
   if (!line.item) return null;
@@ -68,19 +69,24 @@ export default function AddTransferPage() {
     Boolean(lookups),
   );
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       const lineInputs = lines.map(toLineInput).filter((l): l is TransferLineInput => l !== null);
-      return inventoryTransferService.create({
+      const payload = {
         fromWarehouseId: toNumericWarehouseId(lookups?.warehouses ?? [], fromWarehouseId),
         toWarehouseId: toNumericWarehouseId(lookups?.warehouses ?? [], toWarehouseId),
         toBinId: toBinId || undefined,
         date, expectedDate: expectedDate || undefined,
         carrier, trackingNumber, notes,
         lines: lineInputs,
-      });
+      };
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return inventoryTransferService.create(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: () => {
+      createKey.reset();
       toast.success('Transfer saved.');
       queryClient.invalidateQueries({ queryKey: ['inventory-transfers'] });
       guard.markClean();

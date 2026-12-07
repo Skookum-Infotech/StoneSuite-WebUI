@@ -8,6 +8,7 @@ import type {
   CreditMemoSearchRequest,
   CreditMemoPage,
 } from '@/types/creditMemo';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Credit Memo API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/credit-memos*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -74,9 +75,9 @@ export const creditMemoService = {
       .post<{ success: boolean; creditMemo: CreditMemo }>(`${BASE}/${uuid}/reject`, { reason })
       .then((r) => r.data.creditMemo),
 
-  createCreditMemo: (payload: CreditMemoCreatePayload): Promise<CreditMemo> =>
+  createCreditMemo: (payload: CreditMemoCreatePayload, idempotencyKey?: string): Promise<CreditMemo> =>
     tenantClient
-      .post<{ success: boolean; creditMemo: CreditMemo }>(BASE, payload)
+      .post<{ success: boolean; creditMemo: CreditMemo }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.creditMemo),
 
   updateCreditMemo: (uuid: string, payload: CreditMemoUpdatePayload): Promise<CreditMemo> =>

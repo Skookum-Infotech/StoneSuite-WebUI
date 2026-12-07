@@ -8,6 +8,7 @@ import type {
   VendorCreditSearchRequest,
   VendorCreditPage,
 } from '@/types/vendorCredit';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Vendor Credit API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/vendor-credits*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -56,9 +57,9 @@ export const vendorCreditService = {
         };
       }),
 
-  createVendorCredit: (payload: CreateVendorCreditPayload): Promise<VendorCredit> =>
+  createVendorCredit: (payload: CreateVendorCreditPayload, idempotencyKey?: string): Promise<VendorCredit> =>
     tenantClient
-      .post<{ success: boolean; vendorCredit: VendorCredit }>(BASE, payload)
+      .post<{ success: boolean; vendorCredit: VendorCredit }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.vendorCredit),
 
   // DRFT-only server-side (backend §8, stricter than Vendor Payment's DRFT/PAPV

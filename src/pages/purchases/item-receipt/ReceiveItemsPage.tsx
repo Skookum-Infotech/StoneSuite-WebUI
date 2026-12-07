@@ -25,6 +25,7 @@ import {
   itemReceiptDefaults, toCreatePayload, validateReceiptLines, validateReceiptLineErrors, validateReceiptHeader,
   mergeReceiptLines, isPurchaseOrderReceivable, PAGE_TABS, type PageTab, type ItemReceiptDraftLine,
 } from '@/lib/itemReceiptForm';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 // Saving a new receipt posts it: the backend creates and posts in one
 // transaction, so there is no Pending receipt to come back to and post later.
@@ -96,6 +97,7 @@ export default function ReceiveItemsPage() {
     Boolean(po) && !onOrderLoading && Boolean(inventoryLookups),
   );
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: (overReceiptReason?: string) => {
       if (validationErrors.length > 0) throw new Error(validationErrors[0]);
@@ -103,10 +105,13 @@ export default function ReceiveItemsPage() {
         post: true, overReceiptReason,
         warehouseId: toNumericWarehouseId(warehouses ?? [], String(receiptData.warehouse_id)),
       });
-      return itemReceiptService.createItemReceipt(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return itemReceiptService.createItemReceipt(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onError: (err) => setOverReceipt(overReceiptDetails(err)),
     onSuccess: async (ir) => {
+      createKey.reset();
       setOverReceipt(null);
       queryClient.invalidateQueries({ queryKey: ['item-receipts'] });
       queryClient.invalidateQueries({ queryKey: ['purchase-order-receipts', purchaseOrderId] });

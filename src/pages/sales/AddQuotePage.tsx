@@ -29,6 +29,7 @@ import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { fromQuoteForCopy } from '@/lib/quoteCopy';
 import { copySubtitle } from '@/lib/recordCopy';
 import type { Quote } from '@/types/quote';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** Unsaved form state carried across an "Add to Inventory" round trip. */
 interface QuoteDraft {
@@ -164,15 +165,19 @@ function AddQuoteForm({ source }: { source?: Quote }) {
     return { subtotal, discountAmt, taxTotal, total: subtotal - discountAmt + taxTotal };
   }, [lineItems, headerTaxPercent]);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       if (!customer) throw new Error('A billing customer is required.');
       const badPhone = firstInvalidPhoneLabel([...BILL_TO_FIELDS, ...SHIP_TO_FIELDS], data);
       if (badPhone) throw new Error(`Enter a valid phone number for ${badPhone}.`);
       const payload = toCreatePayload({ ...data, customer_uuid: customer.id }, lineItems, sourceEstimate?.id, customFieldValues);
-      return quoteService.createQuote(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return quoteService.createQuote(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (quote) => {
+      createKey.reset();
       toast.success('Quote created.');
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       if (panelRef.current?.hasStagedFiles()) {

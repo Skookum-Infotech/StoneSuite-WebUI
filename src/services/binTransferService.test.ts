@@ -69,7 +69,7 @@ describe('binTransferService', () => {
 
     const bt = await binTransferService.create(input);
 
-    expect(tenantClient.post).toHaveBeenCalledWith(BASE, input);
+    expect(tenantClient.post).toHaveBeenCalledWith(BASE, input, undefined);
     expect(bt).toEqual({ id: 'bt-9' });
   });
 
