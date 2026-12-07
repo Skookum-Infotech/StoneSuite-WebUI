@@ -186,7 +186,10 @@ beforeEach(() => {
   vi.spyOn(paymentService, 'getPayment').mockResolvedValue(payment);
   vi.spyOn(vendorPaymentService, 'searchVendorPayments').mockResolvedValue({
     records: unappliedPayments,
-  } as Awaited<ReturnType<typeof vendorPaymentService.searchVendorPayments>>);
+    nextCursor: '',
+    hasMore: false,
+    scope: 'all',
+  });
 });
 
 describe.each(CASES)('applying a $name', (c) => {
