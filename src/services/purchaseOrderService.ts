@@ -1,5 +1,6 @@
 import type { WorkflowBlock } from '@/types/workflow';
 import { tenantClient } from '@/api/tenantClient';
+import { idempotencyConfig } from '@/api/idempotency';
 import type { ApprovalRejection } from '@/types/tenant';
 import type { AuditEntry } from '@/services/crmService';
 import type { DocumentSendResult } from '@/services/documentService';
@@ -97,9 +98,10 @@ export const purchaseOrderService = {
   // Emails the order to its vendor again without changing its status. Only an
   // order the vendor already holds (Sent, Partially Received, Received) may be
   // resent -- anything earlier is refused with 409. RBAC: purchase_order:transition.
-  resendToVendor: (uuid: string): Promise<DocumentSendResult> =>
+  // A repeat with the same idempotencyKey does not email the vendor again.
+  resendToVendor: (uuid: string, idempotencyKey: string): Promise<DocumentSendResult> =>
     tenantClient
-      .post<{ success: boolean } & DocumentSendResult>(`${BASE}/${uuid}/resend`, {})
+      .post<{ success: boolean } & DocumentSendResult>(`${BASE}/${uuid}/resend`, {}, idempotencyConfig(idempotencyKey))
       .then((r) => ({
         sendId: r.data.sendId,
         sentTo: r.data.sentTo,

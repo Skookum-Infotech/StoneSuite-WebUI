@@ -1,4 +1,5 @@
 import { tenantClient } from '@/api/tenantClient';
+import { idempotencyConfig } from '@/api/idempotency';
 import type { EmailStatusFields } from '@/types/emailStatus';
 
 export interface DocumentSendPayload {
@@ -41,11 +42,14 @@ export interface DocumentSendRecord extends EmailStatusFields {
 export const documentService = {
   // Renders the record to PDF and emails it — defaults `to` to the record's
   // billing email server-side if omitted. RBAC: <type>:update.
-  sendToCustomer: (recordId: string, payload: DocumentSendPayload = {}): Promise<DocumentSendResult> =>
+  // A repeat with the same idempotencyKey does not email an already sent
+  // document again.
+  sendToCustomer: (recordId: string, idempotencyKey: string, payload: DocumentSendPayload = {}): Promise<DocumentSendResult> =>
     tenantClient
       .post<{ success: boolean } & DocumentSendResult>(
         `/tenant/records/${recordId}/document/send`,
         payload,
+        idempotencyConfig(idempotencyKey),
       )
       .then((r) => ({
         sendId: r.data.sendId,

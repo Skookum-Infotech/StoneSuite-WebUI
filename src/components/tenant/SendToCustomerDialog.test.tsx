@@ -178,6 +178,56 @@ describe('SendToCustomerDialog — refreshes the email history', () => {
   });
 });
 
+// The backend drops a repeat that carries a key it has already sent under, so
+// which key each attempt carries decides whether a second email goes out.
+describe('SendToCustomerDialog — idempotency key', () => {
+  const sent = { sendId: 's1', sentTo: ['buyer@acme.com'], emailSent: true };
+  const keys = () => vi.mocked(documentService.sendToCustomer).mock.calls.map(([, key]) => key);
+
+  it('reuses the key when retrying after a failed request', async () => {
+    vi.mocked(documentService.sendToCustomer)
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockResolvedValueOnce(sent);
+    const { onSent } = renderDialog();
+
+    await userEvent.click(confirm());
+    await screen.findByText('Network Error');
+    await userEvent.click(confirm());
+
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(keys()[0]).toBeTruthy();
+    expect(keys()[1]).toBe(keys()[0]);
+  });
+
+  it('reuses the key when retrying an email that was not confirmed as delivered', async () => {
+    vi.mocked(documentService.sendToCustomer)
+      .mockResolvedValueOnce({ ...sent, emailSent: false, emailError: EMAIL_ERROR })
+      .mockResolvedValueOnce(sent);
+    const { onSent } = renderDialog();
+
+    await userEvent.click(confirm());
+    await screen.findByRole('alert');
+    await userEvent.click(confirm());
+
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(keys()[1]).toBe(keys()[0]);
+  });
+
+  it('uses a new key the next time the dialog is opened, so an edited document is sent', async () => {
+    vi.mocked(documentService.sendToCustomer).mockResolvedValue(sent);
+    const { rerenderOpen, onSent } = renderDialog();
+    await userEvent.click(confirm());
+    await waitFor(() => expect(onSent).toHaveBeenCalledOnce());
+
+    rerenderOpen(false);
+    rerenderOpen(true);
+    await userEvent.click(confirm());
+
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(2));
+    expect(keys()[1]).not.toBe(keys()[0]);
+  });
+});
+
 // A document that already went out once (a purchase order resent to its vendor)
 // is sent again through its own endpoint, and the copy must say "again".
 describe('SendToCustomerDialog — resend mode', () => {
@@ -217,7 +267,7 @@ describe('SendToCustomerDialog — resend mode', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirm resend to vendor' }));
 
     await waitFor(() => expect(onSent).toHaveBeenCalledWith(result));
-    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledExactlyOnceWith(expect.any(String));
     expect(documentService.sendToCustomer).not.toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(toast.success).toHaveBeenCalledWith('Resent to vendor@acme.com.');
