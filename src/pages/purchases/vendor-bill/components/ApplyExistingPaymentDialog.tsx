@@ -1,11 +1,12 @@
 import { Select } from '@/components/ui/select';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Wallet } from 'lucide-react';
 import { Spinner } from '@/components/tenant/ui';
 import { vendorPaymentService } from '@/services/vendorPaymentService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useApplyMutation } from '@/hooks/useApplyMutation';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { fieldCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { formatMoney } from '@/lib/formatMoney';
@@ -46,14 +47,8 @@ export function ApplyExistingPaymentDialog({ vendorBillId, vendor, balanceDue, c
     },
   });
 
-  const selected = payments.find((p) => p.id === paymentId);
-  const cap = selected ? Math.min(selected.unappliedAmount, balanceDue) : balanceDue;
-  const parsed = parseFloat(amount);
-  const overCap = Number.isFinite(parsed) && parsed > cap;
-  const valid = Boolean(selected) && Number.isFinite(parsed) && parsed > 0 && !overCap;
-
-  const apply = useMutation({
-    mutationFn: () => vendorPaymentService.apply(paymentId, vendorBillId, parsed),
+  const apply = useApplyMutation({
+    send: (r, key) => vendorPaymentService.apply(r.sourceId, r.targetId, r.amount, key),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['vendor-bill-payments', vendorBillId] });
       void queryClient.invalidateQueries({ queryKey: ['vendor-bill', vendorBillId] });
@@ -61,7 +56,18 @@ export function ApplyExistingPaymentDialog({ vendorBillId, vendor, balanceDue, c
       void queryClient.invalidateQueries({ queryKey: ['vendor-payments'] });
       onClose();
     },
+    refresh: [['vendor-bill-payments', vendorBillId], ['vendor-bill', vendorBillId], ['vendor-bills'], ['vendor-payment']],
+    // Refetching now would drop a used-up payment from the open picker.
+    markStale: [['vendor-payments']],
   });
+
+  const selected = payments.find((p) => p.id === paymentId);
+  const cap = selected ? Math.min(selected.unappliedAmount, balanceDue) : balanceDue;
+  const parsed = parseFloat(amount);
+  const overCap = Number.isFinite(parsed) && parsed > cap;
+  const valid = Boolean(selected) && Number.isFinite(parsed) && parsed > 0 && !overCap;
+  const request = { sourceId: paymentId, targetId: vendorBillId, amount: parsed };
+  const retrying = apply.isRetry(request);
 
   function choose(id: string) {
     setPaymentId(id);
@@ -125,7 +131,7 @@ export function ApplyExistingPaymentDialog({ vendorBillId, vendor, balanceDue, c
                 placeholder="0.00"
                 className={`${fieldCls} mt-1.5`}
               />
-              {overCap && (
+              {overCap && !retrying && (
                 <p role="alert" className="mt-1 text-2xs text-destructive">
                   Amount exceeds the available {currency(cap)}.
                 </p>
@@ -151,8 +157,8 @@ export function ApplyExistingPaymentDialog({ vendorBillId, vendor, balanceDue, c
           </button>
           <button
             type="button"
-            onClick={() => apply.mutate()}
-            disabled={apply.isPending || !valid}
+            onClick={() => apply.mutate(request)}
+            disabled={apply.isPending || !(valid || retrying)}
             className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-900 hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all"
           >
             {apply.isPending ? 'Applying…' : 'Apply'}
