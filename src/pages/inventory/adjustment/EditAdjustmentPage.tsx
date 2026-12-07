@@ -127,6 +127,8 @@ export default function EditAdjustmentPage() {
       return inventoryAdjustmentService.update(id, {
         warehouseId: toNumericWarehouseId(lookups?.warehouses ?? [], warehouseId) || data!.adjustment.warehouseId,
         date, reasonId: reasonId ? Number(reasonId) : undefined, notes, lines: lineInputs,
+        // Not on this form, but the PATCH replaces the whole header.
+        internalNotes: data?.adjustment.internalNotes, ownerId: data?.adjustment.ownerId,
       });
     },
     onSuccess: () => {

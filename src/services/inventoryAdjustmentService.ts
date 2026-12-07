@@ -65,10 +65,9 @@ export const inventoryAdjustmentService = {
       .then((r) => normalize(r.data.adjustment)),
 
   // Editable while DRFT; a status-locked edit surfaces the server's message.
-  update: (uuid: string, payload: AdjustmentInput): Promise<Adjustment> =>
-    tenantClient
-      .patch<{ success: boolean; adjustment: AdjustmentWire }>(`${BASE}/${uuid}`, payload)
-      .then((r) => normalize(r.data.adjustment)),
+  // The reply is a message only, not the document — refetch to read it back.
+  update: (uuid: string, payload: AdjustmentInput): Promise<void> =>
+    tenantClient.patch(`${BASE}/${uuid}`, payload).then(() => undefined),
 
   remove: (uuid: string): Promise<void> =>
     tenantClient.delete(`${BASE}/${uuid}`).then(() => undefined),
