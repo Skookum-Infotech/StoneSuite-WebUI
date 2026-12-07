@@ -71,10 +71,10 @@ export const inventoryTransferService = {
       .post<{ success: boolean; transfer: TransferWire }>(BASE, payload)
       .then((r) => normalize(r.data.transfer)),
 
-  update: (uuid: string, payload: TransferInput): Promise<Transfer> =>
-    tenantClient
-      .patch<{ success: boolean; transfer: TransferWire }>(`${BASE}/${uuid}`, payload)
-      .then((r) => normalize(r.data.transfer)),
+  // Editable while DRFT; a status-locked edit surfaces the server's message.
+  // The reply is a message only, not the document — refetch to read it back.
+  update: (uuid: string, payload: TransferInput): Promise<void> =>
+    tenantClient.patch(`${BASE}/${uuid}`, payload).then(() => undefined),
 
   // A shipped transfer cannot be deleted — the server's message says to
   // receive it and transfer back; show it verbatim rather than paraphrasing.

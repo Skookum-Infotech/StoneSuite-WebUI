@@ -193,9 +193,14 @@ export interface InventoryItemSearchRequest {
 
 export interface InventoryItemHistoryEntry {
   action: string;
+  /** Changed property, e.g. `unitPrice`; empty for create and delete. */
+  field: string;
+  oldValue: string;
+  newValue: string;
+  /** `YYYY-MM-DDTHH:mm:ss`, no zone. */
   at: string;
   byName: string;
-  details?: Record<string, unknown>;
+  byId?: number;
 }
 
 // ── Stock (on hand) ──────────────────────────────────────────────────────────

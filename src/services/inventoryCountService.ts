@@ -65,10 +65,10 @@ export const inventoryCountService = {
       .post<{ success: boolean; count: CountWire }>(BASE, payload)
       .then((r) => normalize(r.data.count)),
 
-  update: (uuid: string, payload: CountInput): Promise<Count> =>
-    tenantClient
-      .patch<{ success: boolean; count: CountWire }>(`${BASE}/${uuid}`, payload)
-      .then((r) => normalize(r.data.count)),
+  // Editable while DRFT; a status-locked edit surfaces the server's message.
+  // The reply is a message only, not the document — refetch to read it back.
+  update: (uuid: string, payload: CountInput): Promise<void> =>
+    tenantClient.patch(`${BASE}/${uuid}`, payload).then(() => undefined),
 
   remove: (uuid: string): Promise<void> =>
     tenantClient.delete(`${BASE}/${uuid}`).then(() => undefined),

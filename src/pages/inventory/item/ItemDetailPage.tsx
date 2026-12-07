@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Package, Pencil, FileDown, Loader2, History as HistoryIcon } from 'lucide-react';
+import { Package, Pencil, FileDown, Loader2 } from 'lucide-react';
 import { CopyQuickAction } from '@/components/tenant/CopyQuickAction';
 import { inventoryService } from '@/services/inventoryService';
 import { lookupService } from '@/services/lookupService';
@@ -21,6 +21,7 @@ import { TRACKING_SERIALIZED } from '@/types/inventory';
 import { DIMENSION_UNIT_LABELS, itemDimensionUnit } from '@/lib/lineDimensions';
 import { sizeText, thicknessUnitOf } from '@/lib/inventoryItemForm';
 import { DeleteItemDialog } from './components/DeleteItemDialog';
+import { ItemHistoryTab } from './components/ItemHistoryTab';
 import { DangerZoneCard } from '@/components/tenant/DangerZoneCard';
 
 const TABS = [
@@ -63,12 +64,6 @@ export default function ItemDetailPage() {
     queryKey: ['crm-lookups'],
     queryFn: lookupService.getCrmLookups,
     staleTime: 10 * 60 * 1000,
-  });
-
-  const { data: history = [] } = useQuery({
-    queryKey: ['inventory-item-history', id],
-    queryFn: () => inventoryService.getHistory(id),
-    enabled: Boolean(id) && activeTab === 'history',
   });
 
   const setLabel = useBreadcrumbStore((s) => s.setLabel);
@@ -207,25 +202,7 @@ export default function ItemDetailPage() {
             </>
           )}
 
-          {activeTab === 'history' && (
-            <div className="rounded-xl border border-stone-200 bg-white p-4">
-              {history.length === 0 ? (
-                <p className="py-8 text-center text-sm text-stone-500">No history recorded yet.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {history.map((h, i) => (
-                    <li key={i} className="flex items-start gap-3 border-b border-stone-100 pb-3 last:border-0 last:pb-0">
-                      <HistoryIcon className="mt-0.5 size-3.5 shrink-0 text-stone-400" aria-hidden="true" />
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-stone-800">{h.action}</p>
-                        <p className="text-2xs text-stone-500">{fmtDateTime(h.at)} · {h.byName}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+          {activeTab === 'history' && <ItemHistoryTab itemId={id} />}
 
           <div className="h-6" />
         </div>
