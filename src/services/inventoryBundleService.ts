@@ -24,8 +24,9 @@ export const inventoryBundleService = {
   createBundle: (payload: BundleInput): Promise<Bundle> =>
     tenantClient.post<{ success: boolean; bundle: Bundle }>(BASE, payload).then((r) => r.data.bundle),
 
-  updateBundle: (uuid: string, payload: BundleInput): Promise<Bundle> =>
-    tenantClient.patch<{ success: boolean; bundle: Bundle }>(`${BASE}/${uuid}`, payload).then((r) => r.data.bundle),
+  // Responds with a message only — refetch the bundle to see the result.
+  updateBundle: (uuid: string, payload: BundleInput): Promise<void> =>
+    tenantClient.patch(`${BASE}/${uuid}`, payload).then(() => undefined),
 
   deleteBundle: (uuid: string): Promise<void> =>
     tenantClient.delete(`${BASE}/${uuid}`).then(() => undefined),
