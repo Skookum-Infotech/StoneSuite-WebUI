@@ -22,7 +22,7 @@ interface SendToCustomerDialogProps {
   recipientKind?: 'customer' | 'vendor';
   /** Replaces the request made on confirm. Defaults to the generic record-keyed
    *  send; a purchase order resends through its own endpoint. */
-  send?: () => Promise<DocumentSendResult>;
+  send?: (idempotencyKey: string) => Promise<DocumentSendResult>;
   /** The document already went out once: the copy says "again" and the success
    *  toast says "Resent". */
   resend?: boolean;
@@ -61,17 +61,24 @@ export function SendToCustomerDialog({
   // Set when the request succeeded but the email did not go out (see
   // DocumentSendResult.emailSent), which is not an HTTP error.
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
+  // One key per opening of the dialog. Every attempt made from it carries the
+  // same key, so a retry after a dropped connection can't email the document
+  // twice; the next opening gets a new one, so an edited document still goes out.
+  const [sendKey, setSendKey] = useState(() => crypto.randomUUID());
   // A failure from an earlier attempt must not greet the next opening of the
   // dialog: reset it when `open` flips on (state adjusted during render, the
   // React-recommended way to reset state on a prop change — not an effect).
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setDeliveryError(null);
+    if (open) {
+      setDeliveryError(null);
+      setSendKey(crypto.randomUUID());
+    }
   }
   const queryClient = useQueryClient();
   const send = useMutation({
-    mutationFn: () => (sendRequest ? sendRequest() : documentService.sendToCustomer(recordId)),
+    mutationFn: () => (sendRequest ? sendRequest(sendKey) : documentService.sendToCustomer(recordId, sendKey)),
     onMutate: () => setDeliveryError(null),
     onSuccess: (result) => {
       // The send is recorded whether or not the email went, so the email

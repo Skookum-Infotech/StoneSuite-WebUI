@@ -469,7 +469,7 @@ describe('PurchaseOrderDetailPage — Resend email', () => {
 
     await user.click(screen.getByRole('button', { name: 'Confirm resend to vendor' }));
 
-    await waitFor(() => expect(purchaseOrderService.resendToVendor).toHaveBeenCalledWith('po-1'));
+    await waitFor(() => expect(purchaseOrderService.resendToVendor).toHaveBeenCalledWith('po-1', expect.any(String)));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Resent to vendor@nero.example.'));
     // The status is untouched by a resend.
     expect(purchaseOrderService.transition).not.toHaveBeenCalled();
