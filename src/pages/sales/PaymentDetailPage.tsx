@@ -17,6 +17,7 @@ import { RecordApprovalBanner } from '@/components/tenant/RecordApprovalBanner';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useWorkflows } from '@/hooks/useWorkflows';
+import { useApplyMutation } from '@/hooks/useApplyMutation';
 import { cn } from '@/lib/utils';
 import { TAB_LIST_CLASS, tabClass } from '@/components/ui/tabStyles';
 import {
@@ -522,9 +523,10 @@ function ApplyDialog({ paymentId, customer, unappliedAmount, excludeIds, onClose
   const [invoice, setInvoice] = useState<InvoiceRef | null>(null);
   const [amount, setAmount] = useState('');
 
-  const apply = useMutation({
-    mutationFn: () => paymentService.apply(paymentId, invoice!.id, parseFloat(amount)),
+  const apply = useApplyMutation({
+    send: (r, key) => paymentService.apply(r.sourceId, r.targetId, r.amount, key),
     onSuccess: onApplied,
+    refresh: [['payment', paymentId], ['payments'], ['invoice'], ['invoices'], ['invoice-picker']],
   });
 
   const parsedAmount = parseFloat(amount);
@@ -593,7 +595,7 @@ function ApplyDialog({ paymentId, customer, unappliedAmount, excludeIds, onClose
           </button>
           <button
             type="button"
-            onClick={() => apply.mutate()}
+            onClick={() => apply.mutate({ sourceId: paymentId, targetId: invoice!.id, amount: parsedAmount })}
             disabled={apply.isPending || !invoice || !validAmount}
             className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-900 hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all"
           >

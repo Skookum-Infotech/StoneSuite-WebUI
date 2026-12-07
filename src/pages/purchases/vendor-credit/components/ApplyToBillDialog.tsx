@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { FilePlus } from 'lucide-react';
 import { vendorCreditService } from '@/services/vendorCreditService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useApplyMutation } from '@/hooks/useApplyMutation';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { fieldCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { VendorBillPicker, type VendorBillRef } from '@/pages/purchases/vendor-payment/components/VendorBillPicker';
@@ -36,15 +37,21 @@ export function ApplyToBillDialog({ credit, onClose, onApplied }: {
   const currency = (n: number) => formatMoney(n, currencyCode);
   const [amount, setAmount] = useState('');
 
-  const apply = useMutation({
-    mutationFn: () => vendorCreditService.apply(credit.id, bill!.id, parseFloat(amount)),
+  const apply = useApplyMutation({
+    send: (r, key) => vendorCreditService.apply(r.sourceId, r.targetId, r.amount, key),
     onSuccess: onApplied,
+    refresh: [
+      ['vendor-credit', credit.id], ['vendor-credits'],
+      ['vendor-bill'], ['vendor-bills'], ['vendor-bill-payments'], ['vendor-bill-picker'],
+    ],
   });
 
   const parsedAmount = parseFloat(amount);
   const cap = bill ? Math.min(credit.unappliedAmount, bill.balanceDue) : credit.unappliedAmount;
   const overCap = Number.isFinite(parsedAmount) && parsedAmount > cap;
   const validAmount = Number.isFinite(parsedAmount) && parsedAmount > 0 && !overCap;
+  const request = bill ? { sourceId: credit.id, targetId: bill.id, amount: parsedAmount } : null;
+  const retrying = request !== null && apply.isRetry(request);
 
   return createPortal(
     <ModalShell
@@ -100,7 +107,7 @@ export function ApplyToBillDialog({ credit, onClose, onApplied }: {
                 At most {currency(cap)} — the smaller of this credit's unapplied balance and the bill's balance due.
               </p>
             )}
-            {overCap && (
+            {overCap && !retrying && (
               <p role="alert" className="mt-1 text-2xs text-destructive">
                 Amount exceeds the available balance of {currency(cap)}.
               </p>
@@ -125,8 +132,8 @@ export function ApplyToBillDialog({ credit, onClose, onApplied }: {
           </button>
           <button
             type="button"
-            onClick={() => apply.mutate()}
-            disabled={apply.isPending || !bill || !validAmount}
+            onClick={() => apply.mutate(request!)}
+            disabled={apply.isPending || !bill || !(validAmount || retrying)}
             className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-900 hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all"
           >
             {apply.isPending ? 'Applying…' : 'Apply'}
