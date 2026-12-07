@@ -9,6 +9,7 @@ import type {
   EmployeeSearchRequest,
   EmployeeUpdatePayload,
 } from '@/types/employee';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Employee API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/employees*`. Every call carries the tenant Bearer JWT via
@@ -58,9 +59,9 @@ export const employeeService = {
         };
       }),
 
-  createEmployee: (payload: EmployeeCreatePayload): Promise<Employee> =>
+  createEmployee: (payload: EmployeeCreatePayload, idempotencyKey?: string): Promise<Employee> =>
     tenantClient
-      .post<{ success: boolean; employee: Employee }>(BASE, payload)
+      .post<{ success: boolean; employee: Employee }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.employee),
 
   updateEmployee: (uuid: string, payload: EmployeeUpdatePayload): Promise<Employee> =>

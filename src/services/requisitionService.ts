@@ -11,6 +11,7 @@ import type {
   RequisitionPage,
   RequisitionConvertResult,
 } from '@/types/requisition';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Requisition API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/requisitions*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -60,9 +61,9 @@ export const requisitionService = {
         };
       }),
 
-  createRequisition: (payload: RequisitionCreatePayload): Promise<Requisition> =>
+  createRequisition: (payload: RequisitionCreatePayload, idempotencyKey?: string): Promise<Requisition> =>
     tenantClient
-      .post<{ success: boolean; requisition: Requisition }>(BASE, payload)
+      .post<{ success: boolean; requisition: Requisition }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.requisition),
 
   // DRFT-only server-side — a 400 elsewhere surfaces as a normal save error.

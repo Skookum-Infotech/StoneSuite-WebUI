@@ -23,6 +23,7 @@ import {
   PRIMARY_INFO_FIELDS, vendorPaymentDefaults, toCreatePayload, fromSourceBill, PAGE_TABS, type PageTab,
 } from '@/lib/vendorPaymentForm';
 import type { VendorPaymentApplicationInput } from '@/types/vendorPayment';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 function currency(n: number): string {
   return n.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
@@ -156,13 +157,17 @@ export default function AddVendorPaymentPage() {
     });
   }
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       if (!vendor) throw new Error('A vendor is required.');
       const payload = { ...toCreatePayload(formData, vendor.id, customFieldValues), applications };
-      return vendorPaymentService.createVendorPayment(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return vendorPaymentService.createVendorPayment(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (payment) => {
+      createKey.reset();
       toast.success('Vendor payment created.');
       queryClient.invalidateQueries({ queryKey: ['vendor-payments'] });
       if (panelRef.current?.hasStagedFiles()) {

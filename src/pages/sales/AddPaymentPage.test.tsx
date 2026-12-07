@@ -185,7 +185,7 @@ describe('AddPaymentPage from invoice', () => {
       currencyId: 2,
       amount: 60,
       applications: [{ invoiceUuid: 'inv-1', amount: 50 }],
-    })));
+    }), expect.any(String)));
     expect(await screen.findByTestId('location')).toHaveTextContent('/sales/invoice/inv-1');
   });
 
@@ -227,7 +227,7 @@ describe('AddPaymentPage from invoice', () => {
     await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
       amount: 150,
       applications: [{ invoiceUuid: 'inv-1', amount: 125.5 }],
-    })));
+    }), expect.any(String)));
     expect(await screen.findByTestId('location')).toHaveTextContent('/sales/credit_memo/new');
     expect(screen.getByTestId('location-state')).toHaveTextContent('"invoices":[{"id":"inv-1","number":"INV-000001"}]');
     expect(screen.getByTestId('location-state')).toHaveTextContent('"number":"PAY-000001"');
@@ -264,7 +264,7 @@ describe('AddPaymentPage from invoice', () => {
     await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
       amount: 200,
       applications: [{ invoiceUuid: 'inv-1', amount: 125.5 }],
-    })));
+    }), expect.any(String)));
     expect(await screen.findByTestId('location')).toHaveTextContent('/sales/credit_memo/new');
     expect(screen.getByTestId('location-state')).toHaveTextContent('"unappliedAmount":74.5');
   });
@@ -300,7 +300,7 @@ describe('AddPaymentPage from invoice', () => {
       await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
         amount: 125.5,
         applications: [{ invoiceUuid: 'inv-1', amount: 125.5 }],
-      })));
+      }), expect.any(String)));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(await screen.findByTestId('location')).toHaveTextContent('/sales/invoice/inv-1');
     });
@@ -316,7 +316,7 @@ describe('AddPaymentPage from invoice', () => {
       await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
         amount: 50,
         applications: [{ invoiceUuid: 'inv-1', amount: 50 }],
-      })));
+      }), expect.any(String)));
     });
 
     it('applies an application amount that was typed but never added', async () => {
@@ -328,7 +328,7 @@ describe('AddPaymentPage from invoice', () => {
       await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
         amount: 125.5,
         applications: [{ invoiceUuid: 'inv-1', amount: 40 }],
-      })));
+      }), expect.any(String)));
     });
 
     it('does not apply the invoice a second time once it has been added as a row', async () => {
@@ -340,7 +340,7 @@ describe('AddPaymentPage from invoice', () => {
 
       await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
         applications: [{ invoiceUuid: 'inv-1', amount: 50 }],
-      })));
+      }), expect.any(String)));
     });
 
     it('still saves a plain prepayment when the invoice is cleared from the picker', async () => {
@@ -351,7 +351,7 @@ describe('AddPaymentPage from invoice', () => {
       await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
         amount: 125.5,
         applications: [],
-      })));
+      }), expect.any(String)));
     });
 
     it('still refuses to save when the invoice balance changed since the page opened', async () => {
@@ -400,7 +400,7 @@ describe('AddPaymentPage from invoice', () => {
     await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
       amount: 125.5,
       applications: [{ invoiceUuid: 'inv-1', amount: 125.5 }],
-    })));
+    }), expect.any(String)));
     expect(await screen.findByTestId('location')).toHaveTextContent('/sales/invoice/inv-1');
   });
 
@@ -455,7 +455,7 @@ describe('AddPaymentPage from invoice', () => {
     await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
       amount: 150,
       applications: [{ invoiceUuid: 'inv-1', amount: 125.5 }],
-    })));
+    }), expect.any(String)));
     expect(await screen.findByTestId('location')).toHaveTextContent('/sales/credit_memo/new');
     expect(screen.getByTestId('location-state')).toHaveTextContent('"unappliedAmount":24.5');
   });
@@ -504,7 +504,7 @@ describe('AddPaymentPage from invoice', () => {
     await waitFor(() => expect(paymentService.createPayment).toHaveBeenCalledWith(expect.objectContaining({
       amount: 200,
       applications: [{ invoiceUuid: 'inv-1', amount: 125.5 }],
-    })));
+    }), expect.any(String)));
     expect(await screen.findByTestId('location')).toHaveTextContent('/sales/credit_memo/new');
     expect(screen.getByTestId('location-state')).toHaveTextContent('"unappliedAmount":74.5');
   });

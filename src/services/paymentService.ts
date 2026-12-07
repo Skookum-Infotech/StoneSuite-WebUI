@@ -11,6 +11,7 @@ import type {
   PaymentSearchRequest,
   PaymentPage,
 } from '@/types/payment';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Payment API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/payments*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -97,9 +98,9 @@ export const paymentService = {
       .post<{ success: boolean; payment: Payment }>(`${BASE}/${uuid}/reject`, { reason })
       .then((r) => r.data.payment),
 
-  createPayment: (payload: PaymentCreatePayload): Promise<Payment> =>
+  createPayment: (payload: PaymentCreatePayload, idempotencyKey?: string): Promise<Payment> =>
     tenantClient
-      .post<{ success: boolean; payment: Payment }>(BASE, payload)
+      .post<{ success: boolean; payment: Payment }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.payment),
 
   updatePayment: (uuid: string, payload: PaymentUpdatePayload): Promise<Payment> =>

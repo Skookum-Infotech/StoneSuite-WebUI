@@ -2,6 +2,7 @@ import { tenantClient } from '@/api/tenantClient';
 import { withLines } from '@/lib/inventoryDocumentLines';
 import type { Adjustment, AdjustmentLine, AdjustmentInput, AdjustmentPage, DocHistoryEntry } from '@/types/inventory';
 import type { FilterClause, SortKey } from '@/types/tenant';
+import { idempotencyConfig } from '@/api/idempotency';
 
 export interface AdjustmentSearchRequest {
   filters?: FilterClause[];
@@ -59,9 +60,9 @@ export const inventoryAdjustmentService = {
       .get<{ success: boolean; adjustment: AdjustmentWire; nextStatuses?: string[] }>(`${BASE}/${uuid}`)
       .then((r) => unwrap(r.data)),
 
-  create: (payload: AdjustmentInput): Promise<Adjustment> =>
+  create: (payload: AdjustmentInput, idempotencyKey?: string): Promise<Adjustment> =>
     tenantClient
-      .post<{ success: boolean; adjustment: AdjustmentWire }>(BASE, payload)
+      .post<{ success: boolean; adjustment: AdjustmentWire }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => normalize(r.data.adjustment)),
 
   // Editable while DRFT; a status-locked edit surfaces the server's message.

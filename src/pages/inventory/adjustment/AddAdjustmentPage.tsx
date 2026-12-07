@@ -20,6 +20,7 @@ import { TRACKING_SERIALIZED } from '@/types/inventory';
 import type { AdjustmentLineInput } from '@/types/inventory';
 import { AdjustmentLinesEditor } from './components/AdjustmentLinesEditor';
 import { emptyAdjustmentLine, type AdjustmentDraftLine } from '@/lib/inventoryAdjustmentLines';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 function toLineInput(line: AdjustmentDraftLine): AdjustmentLineInput | null {
   if (!line.item || !line.reasonId) return null;
@@ -49,18 +50,23 @@ export default function AddAdjustmentPage() {
   // waits for them rather than baselining on an empty location.
   const guard = useUnsavedChangesGuard({ warehouseId, date, reasonId, notes, lines }, Boolean(lookups));
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       const lineInputs = lines.map(toLineInput).filter((l): l is AdjustmentLineInput => l !== null);
-      return inventoryAdjustmentService.create({
+      const payload = {
         warehouseId: toNumericWarehouseId(lookups?.warehouses ?? [], warehouseId),
         date,
         reasonId: reasonId ? Number(reasonId) : undefined,
         notes,
         lines: lineInputs,
-      });
+      };
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return inventoryAdjustmentService.create(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: () => {
+      createKey.reset();
       toast.success('Adjustment saved.');
       queryClient.invalidateQueries({ queryKey: ['inventory-adjustments'] });
       guard.markClean();

@@ -10,6 +10,7 @@ import type {
   VendorPaymentSearchRequest,
   VendorPaymentPage,
 } from '@/types/vendorPayment';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Vendor Payment API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/vendor-payments*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -66,9 +67,9 @@ export const vendorPaymentService = {
   // Inline `applications` are applied AFTER the header commits, each in its own
   // transaction — a failure there leaves the header saved with a partial
   // ledger, so callers must surface the error rather than assume a rollback.
-  createVendorPayment: (payload: CreateVendorPaymentPayload): Promise<VendorPayment> =>
+  createVendorPayment: (payload: CreateVendorPaymentPayload, idempotencyKey?: string): Promise<VendorPayment> =>
     tenantClient
-      .post<{ success: boolean; vendorPayment: VendorPayment }>(BASE, payload)
+      .post<{ success: boolean; vendorPayment: VendorPayment }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.vendorPayment),
 
   // DRFT/PAPV-only server-side — a 400 elsewhere surfaces as a normal save

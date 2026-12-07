@@ -11,6 +11,7 @@ import type {
   PurchaseOrderPage,
 } from '@/types/purchaseOrder';
 import type { VendorBill } from '@/types/vendorBill';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Purchase Order API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/purchase-orders*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -63,9 +64,9 @@ export const purchaseOrderService = {
         };
       }),
 
-  createPurchaseOrder: (payload: PurchaseOrderCreatePayload): Promise<PurchaseOrder> =>
+  createPurchaseOrder: (payload: PurchaseOrderCreatePayload, idempotencyKey?: string): Promise<PurchaseOrder> =>
     tenantClient
-      .post<{ success: boolean; purchaseOrder: PurchaseOrder }>(BASE, payload)
+      .post<{ success: boolean; purchaseOrder: PurchaseOrder }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.purchaseOrder),
 
   // DRFT-only server-side — a 400 elsewhere surfaces as a normal save error.

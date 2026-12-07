@@ -25,6 +25,7 @@ import { CopySeedGate } from '@/components/tenant/CopySeedGate';
 import { fromRequisitionForCopy } from '@/lib/requisitionCopy';
 import { copySubtitle } from '@/lib/recordCopy';
 import type { Requisition } from '@/types/requisition';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** Unsaved form state carried across an "Add to Inventory" round trip. */
 interface RequisitionDraft {
@@ -110,6 +111,7 @@ function AddRequisitionForm({ source }: { source?: Requisition }) {
   const draft: RequisitionDraft = { activeTab, data, lineItems, vendor, customFieldValues };
   const { startCreate: startCreateVendor } = vendorReturn.provide(draft, guard.markClean);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       // The server requires every line to carry either a catalog item or a
@@ -126,9 +128,12 @@ function AddRequisitionForm({ source }: { source?: Requisition }) {
         lineItems,
         customFieldValues,
       );
-      return requisitionService.createRequisition(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return requisitionService.createRequisition(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (reqn) => {
+      createKey.reset();
       toast.success('Requisition created.');
       queryClient.invalidateQueries({ queryKey: ['requisitions'] });
       if (panelRef.current?.hasStagedFiles()) {
