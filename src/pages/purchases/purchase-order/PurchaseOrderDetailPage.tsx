@@ -524,7 +524,7 @@ export default function PurchaseOrderDetailPage() {
         label={po.purchaseOrderNumber || 'This purchase order'}
         recipientKind="vendor"
         resend
-        send={() => purchaseOrderService.resendToVendor(id)}
+        send={(key) => purchaseOrderService.resendToVendor(id, key)}
         onSent={() => {}}
       />
 
