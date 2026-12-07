@@ -9,7 +9,6 @@ import type {
   VendorCreditSearchRequest,
   VendorCreditPage,
 } from '@/types/vendorCredit';
-import { idempotencyConfig } from '@/api/idempotency';
 
 // Vendor Credit API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/vendor-credits*` (NOT the generic `/api/tenant/crm/*` JSONB

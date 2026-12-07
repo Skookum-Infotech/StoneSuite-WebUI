@@ -10,7 +10,6 @@ import type {
   VendorPaymentSearchRequest,
   VendorPaymentPage,
 } from '@/types/vendorPayment';
-import { idempotencyConfig } from '@/api/idempotency';
 
 // Vendor Payment API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/vendor-payments*` (NOT the generic `/api/tenant/crm/*` JSONB
