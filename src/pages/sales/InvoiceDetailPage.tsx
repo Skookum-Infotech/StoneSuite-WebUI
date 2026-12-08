@@ -34,6 +34,7 @@ import { WorkflowCard } from '@/components/tenant/WorkflowCard';
 import { SalesDetailSidebar } from './components/SalesDetailSidebar';
 import { AmountsStrip } from './components/AmountsStrip';
 import { InvoiceStatusControl } from './components/InvoiceStatusControl';
+import { InvoicePayOnlineCard } from './components/InvoicePayOnlineCard';
 import { formatDateValue } from '@/lib/dateUtils';
 import { formatMoney, currencyCodeFor } from '@/lib/formatMoney';
 import { CustomerLink } from '@/components/crm/CustomerLink';
@@ -137,6 +138,12 @@ export default function InvoiceDetailPage() {
     return <div className="p-6"><ErrorNote>{apiErrorMessage(error, 'Failed to load invoice.')}</ErrorNote></div>;
 
   const color = INVOICE_STATUS_COLORS[invoice.status] ?? '#a8a29e';
+  const payOnline = {
+    invoiceId: id,
+    statusCode: invoice.statusCode,
+    canCreate: !permissionsLoading && canEdit,
+    amountDue: currency(invoice.balanceDue),
+  };
 
   async function handleExportPdf() {
     if (!invoice) return;
@@ -245,6 +252,11 @@ export default function InvoiceDetailPage() {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Narrow screens tuck the sidebar away, so what is owed shows here instead. */}
+      <div className="px-4 pt-4 empty:hidden sm:px-5 lg:hidden">
+        <InvoicePayOnlineCard {...payOnline} />
       </div>
 
       <div className="flex flex-1 flex-col lg:flex-row gap-6 px-4 py-4 sm:px-5 sm:py-5 3xl:px-12 3xl:py-8 3xl:gap-10 4xl:px-16 4xl:py-10 4xl:gap-14">
@@ -363,7 +375,9 @@ export default function InvoiceDetailPage() {
 
         {/* Right sidebar */}
         <SalesDetailSidebar label="Invoice Details">
-          <WorkflowCard module="invoice" statusCode={invoice.statusCode} statusLabel={invoice.status} workflow={invoice.workflow} links={{ salesOrderId: invoice.salesOrder?.id }} />
+          <InvoicePayOnlineCard {...payOnline}>
+            <WorkflowCard module="invoice" statusCode={invoice.statusCode} statusLabel={invoice.status} workflow={invoice.workflow} links={{ salesOrderId: invoice.salesOrder?.id }} />
+          </InvoicePayOnlineCard>
           <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
             <p className="text-xs font-semibold text-stone-500">Quick Actions</p>
             <div className="space-y-0.5">

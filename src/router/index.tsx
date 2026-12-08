@@ -25,6 +25,9 @@ const AddCustomerPage = lazyWithRetry(() => import("@/pages/customer/AddCustomer
 const OnboardingApplyPage = lazyWithRetry(
   () => import("@/pages/onboarding/OnboardingApplyPage"),
 );
+const PaymentCompletePage = lazyWithRetry(
+  () => import("@/pages/common/PaymentCompletePage"),
+);
 const SetPasswordPage = lazyWithRetry(
   () => import("@/pages/onboarding/SetPasswordPage"),
 );
@@ -86,6 +89,7 @@ const SalesforcePage = lazyWithRetry(() => import("@/pages/config/integrations/S
 const SalesforceCallbackPage = lazyWithRetry(() => import("@/pages/config/integrations/SalesforceCallbackPage"));
 const RampPage = lazyWithRetry(() => import("@/pages/config/integrations/RampPage"));
 const RampCallbackPage = lazyWithRetry(() => import("@/pages/config/integrations/RampCallbackPage"));
+const StripePage = lazyWithRetry(() => import("@/pages/config/integrations/StripePage"));
 const QuickBooksCallbackPage = lazyWithRetry(
   () => import("@/pages/config/integrations/QuickBooksCallbackPage"),
 );
@@ -463,6 +467,12 @@ export const router = createBrowserRouter([
     path: "/onboarding/set-password",
     errorElement: <RouteErrorPage />,
     element: lazy_(<SetPasswordPage />),
+  },
+  // Public: where Stripe returns a customer after they pay an invoice online.
+  {
+    path: "/payment/complete",
+    errorElement: <RouteErrorPage />,
+    element: lazy_(<PaymentCompletePage />),
   },
   // Public workspace invite acceptance route.
   {
@@ -1899,6 +1909,14 @@ export const router = createBrowserRouter([
         element: lazy_(
           <PermissionGuard resource="integration" action="configure">
             <RampCallbackPage />
+          </PermissionGuard>,
+        ),
+      },
+      {
+        path: "config/integrations/stripe",
+        element: lazy_(
+          <PermissionGuard resource="integration" action="read">
+            <StripePage />
           </PermissionGuard>,
         ),
       },

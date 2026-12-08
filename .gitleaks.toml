@@ -11,10 +11,29 @@ useDefault = true
 # existed; OAUTH_SETUP.md is still current). Path-based allowlist entries
 # apply to every commit gitleaks scans (not just the current tree), so this
 # also clears the historical findings in these files' past revisions.
-[allowlist]
+[[allowlists]]
 description = "Placeholder JWT in deleted API docs (illustrative example output, not a credential)"
 paths = [
   '''DEPLOY_BACKEND\.md''',
   '''API_TESTING_GUIDE\.md''',
   '''OAUTH_SETUP\.md''',
+]
+
+# Stripe integration tests use short dummy keys ('rk_test_abc123',
+# 'whsec_abc') next to "secretKey"/"webhookSecret", which trips the
+# generic-api-key entropy heuristic. Real Stripe keys are ~100 chars, so the
+# 16-char cap keeps a genuine key pasted into a test file detectable. AND:
+# only test files, only these short placeholder shapes. The allowlist is read
+# from the working tree at scan time, so it also clears the finding already
+# in commit 0d70efe's history.
+[[allowlists]]
+description = "Short placeholder Stripe keys in unit tests (not credentials)"
+condition = "AND"
+paths = [
+  '''\.test\.tsx?$''',
+]
+regexTarget = "line"
+regexes = [
+  '''\b(?:sk|rk|pk)_test_[A-Za-z0-9]{0,16}\b''',
+  '''\bwhsec_[A-Za-z0-9]{0,16}\b''',
 ]
