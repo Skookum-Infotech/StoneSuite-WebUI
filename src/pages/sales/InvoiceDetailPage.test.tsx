@@ -18,6 +18,9 @@ vi.mock('@/services/lookupService', () => ({
     getCrmLookups: vi.fn().mockResolvedValue({ currencies: [], paymentTerms: [], priceLevels: [] }),
   },
 }));
+vi.mock('@/services/stripeService', () => ({
+  stripeService: { getPayLink: vi.fn().mockResolvedValue({ enabled: false, url: '' }) },
+}));
 vi.mock('@/services/documentService', () => ({
   documentService: { sendToCustomer: vi.fn(), listSends: vi.fn().mockResolvedValue([]) },
 }));
