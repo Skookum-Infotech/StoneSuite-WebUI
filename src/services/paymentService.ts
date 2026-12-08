@@ -1,5 +1,6 @@
 import type { WorkflowBlock } from '@/types/workflow';
 import { tenantClient } from '@/api/tenantClient';
+import { idempotencyConfig } from '@/api/idempotency';
 import type { ApprovalRejection } from '@/types/tenant';
 import { isPortalSession } from '@/store/useAuthStore';
 import type { AuditEntry } from '@/services/crmService';
@@ -96,9 +97,9 @@ export const paymentService = {
       .post<{ success: boolean; payment: Payment }>(`${BASE}/${uuid}/reject`, { reason })
       .then((r) => r.data.payment),
 
-  createPayment: (payload: PaymentCreatePayload): Promise<Payment> =>
+  createPayment: (payload: PaymentCreatePayload, idempotencyKey?: string): Promise<Payment> =>
     tenantClient
-      .post<{ success: boolean; payment: Payment }>(BASE, payload)
+      .post<{ success: boolean; payment: Payment }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.payment),
 
   updatePayment: (uuid: string, payload: PaymentUpdatePayload): Promise<Payment> =>
@@ -122,11 +123,12 @@ export const paymentService = {
   // Applies part of the payment's unapplied balance to an invoice. Rejected
   // (400) if amount exceeds min(unappliedAmount, invoice.balanceDue); never
   // silently clamped.
-  apply: (uuid: string, invoiceUuid: string, amount: number): Promise<Payment> =>
+  apply: (uuid: string, invoiceUuid: string, amount: number, idempotencyKey: string): Promise<Payment> =>
     tenantClient
       .post<{ success: boolean; payment: Payment }>(
         `${BASE}/${uuid}/apply`,
         { invoiceUuid, amount },
+        idempotencyConfig(idempotencyKey),
       )
       .then((r) => r.data.payment),
 

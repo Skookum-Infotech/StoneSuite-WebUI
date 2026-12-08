@@ -1,4 +1,5 @@
 import { tenantClient } from '@/api/tenantClient';
+import { idempotencyConfig } from '@/api/idempotency';
 import type { ApprovalRejection } from '@/types/tenant';
 import type { AuditEntry } from '@/services/crmService';
 import type {
@@ -74,9 +75,9 @@ export const creditMemoService = {
       .post<{ success: boolean; creditMemo: CreditMemo }>(`${BASE}/${uuid}/reject`, { reason })
       .then((r) => r.data.creditMemo),
 
-  createCreditMemo: (payload: CreditMemoCreatePayload): Promise<CreditMemo> =>
+  createCreditMemo: (payload: CreditMemoCreatePayload, idempotencyKey?: string): Promise<CreditMemo> =>
     tenantClient
-      .post<{ success: boolean; creditMemo: CreditMemo }>(BASE, payload)
+      .post<{ success: boolean; creditMemo: CreditMemo }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.creditMemo),
 
   updateCreditMemo: (uuid: string, payload: CreditMemoUpdatePayload): Promise<CreditMemo> =>
@@ -102,11 +103,12 @@ export const creditMemoService = {
 
   // Applies part of the credit memo's unapplied balance to an invoice.
   // Rejected (400) if amount exceeds min(unappliedAmount, invoice.balanceDue).
-  apply: (uuid: string, invoiceUuid: string, amount: number): Promise<CreditMemo> =>
+  apply: (uuid: string, invoiceUuid: string, amount: number, idempotencyKey: string): Promise<CreditMemo> =>
     tenantClient
       .post<{ success: boolean; creditMemo: CreditMemo }>(
         `${BASE}/${uuid}/apply`,
         { invoiceUuid, amount },
+        idempotencyConfig(idempotencyKey),
       )
       .then((r) => r.data.creditMemo),
 

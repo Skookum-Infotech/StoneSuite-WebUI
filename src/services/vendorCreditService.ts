@@ -1,4 +1,5 @@
 import { tenantClient } from '@/api/tenantClient';
+import { idempotencyConfig } from '@/api/idempotency';
 import type { ApprovalRejection } from '@/types/tenant';
 import type { AuditEntry } from '@/services/crmService';
 import type {
@@ -56,9 +57,9 @@ export const vendorCreditService = {
         };
       }),
 
-  createVendorCredit: (payload: CreateVendorCreditPayload): Promise<VendorCredit> =>
+  createVendorCredit: (payload: CreateVendorCreditPayload, idempotencyKey?: string): Promise<VendorCredit> =>
     tenantClient
-      .post<{ success: boolean; vendorCredit: VendorCredit }>(BASE, payload)
+      .post<{ success: boolean; vendorCredit: VendorCredit }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.vendorCredit),
 
   // DRFT-only server-side (backend §8, stricter than Vendor Payment's DRFT/PAPV
@@ -113,11 +114,12 @@ export const vendorCreditService = {
   // appliable/payable status; never silently clamped. Requires
   // `vendor_bill:update` on the target bill in addition to
   // `vendor_credit:update` (backend §6).
-  apply: (uuid: string, vendorBillUuid: string, amount: number): Promise<VendorCredit> =>
+  apply: (uuid: string, vendorBillUuid: string, amount: number, idempotencyKey: string): Promise<VendorCredit> =>
     tenantClient
       .post<{ success: boolean; vendorCredit: VendorCredit }>(
         `${BASE}/${uuid}/apply`,
         { vendorBillUuid, amount },
+        idempotencyConfig(idempotencyKey),
       )
       .then((r) => r.data.vendorCredit),
 

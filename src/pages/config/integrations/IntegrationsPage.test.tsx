@@ -10,6 +10,9 @@ import { groupByCategory, INTEGRATIONS, type IntegrationEntry } from './integrat
 const { getStatus, getHubSpotStatus } = vi.hoisted(() => ({ getStatus: vi.fn(), getHubSpotStatus: vi.fn() }));
 vi.mock('@/services/quickbooksService', () => ({ quickbooksService: { getStatus } }));
 vi.mock('@/services/hubspotService', () => ({ hubspotService: { getStatus: getHubSpotStatus } }));
+vi.mock('@/services/rampService', () => ({
+  rampService: { getStatus: vi.fn().mockResolvedValue({ configured: true, connected: true, autoSync: false }) },
+}));
 vi.mock('@/services/integrationRulesService', () => ({
   integrationRulesService: { list: vi.fn().mockResolvedValue({ rules: [], connected: [] }), set: vi.fn() },
 }));
@@ -67,6 +70,8 @@ describe('IntegrationsPage', () => {
     expect(qb).toHaveAttribute('href', '/config/integrations/quickbooks');
     const hs = await screen.findByRole('link', { name: /HubSpot/ });
     expect(hs).toHaveAttribute('href', '/config/integrations/hubspot');
+    const ramp = await screen.findByRole('link', { name: /Ramp: Connected/ });
+    expect(ramp).toHaveAttribute('href', '/config/integrations/ramp');
   });
 
   it('says the status is unavailable when the lookup fails', async () => {

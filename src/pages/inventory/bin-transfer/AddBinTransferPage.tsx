@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { binTransferService } from '@/services/binTransferService';
 import type { BinTransferInput } from '@/types/binTransfer';
 import { BinTransferEditor } from './components/BinTransferEditor';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 const LIST_PATH = '/inventory/bin_transfer';
 
@@ -14,9 +15,15 @@ export default function AddBinTransferPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const createKey = useIdempotencyKey();
   const create = useMutation({
-    mutationFn: binTransferService.create,
+    mutationFn: (input: BinTransferInput) => {
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return binTransferService.create(input, createKey.keyFor(JSON.stringify(input)));
+    },
     onSuccess: (bt) => {
+      createKey.reset();
       toast.success(`${bt.number} saved as a draft.`);
       queryClient.invalidateQueries({ queryKey: ['bin-transfers'] });
     },

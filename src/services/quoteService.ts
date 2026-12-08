@@ -10,6 +10,7 @@ import type {
   QuotePage,
 } from '@/types/quote';
 import type { SalesOrder, StockShortage } from '@/types/salesOrder';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Quote API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/quotes*` (NOT the generic `/api/tenant/crm/*` JSONB router).
@@ -59,9 +60,9 @@ export const quoteService = {
         };
       }),
 
-  createQuote: (payload: QuoteCreatePayload): Promise<Quote> =>
+  createQuote: (payload: QuoteCreatePayload, idempotencyKey?: string): Promise<Quote> =>
     tenantClient
-      .post<{ success: boolean; quote: Quote }>(BASE, payload)
+      .post<{ success: boolean; quote: Quote }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.quote),
 
   updateQuote: (uuid: string, payload: QuoteUpdatePayload): Promise<Quote> =>

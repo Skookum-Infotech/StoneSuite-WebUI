@@ -230,7 +230,7 @@ describe('AddCreditMemoPage payment handoff', () => {
       sourcePaymentUuid: 'pay-1',
       amount: 24.5,
       currencyId: 2,
-    })));
+    }), expect.any(String)));
     expect(vi.mocked(creditMemoService.createCreditMemo).mock.calls[0][0]).not.toHaveProperty('lines');
     expect(await screen.findByText('credit memo saved')).toBeInTheDocument();
   });

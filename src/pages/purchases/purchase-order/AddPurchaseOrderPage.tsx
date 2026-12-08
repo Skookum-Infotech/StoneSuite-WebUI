@@ -39,6 +39,7 @@ import { CopySeedGate } from '@/components/tenant/CopySeedGate';
 import { fromPurchaseOrderForCopy } from '@/lib/purchaseOrderCopy';
 import { copySubtitle } from '@/lib/recordCopy';
 import type { PurchaseOrder } from '@/types/purchaseOrder';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** Unsaved form state carried across an "Add to Inventory" round trip. */
 interface PurchaseOrderDraft {
@@ -188,6 +189,7 @@ function AddPurchaseOrderForm({ source }: { source?: PurchaseOrder }) {
   const draft: PurchaseOrderDraft = { activeTab, data, lineItems, vendor, customFieldValues };
   const { startCreate: startCreateVendor } = vendorReturn.provide(draft, guard.markClean);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       if (!vendor) throw new Error('A vendor is required.');
@@ -197,10 +199,13 @@ function AddPurchaseOrderForm({ source }: { source?: PurchaseOrder }) {
         ...toCreatePayload({ ...formData, vendor_uuid: vendor.id }, lineItems, customFieldValues),
         ...review.payloadExtras(false),
       };
-      return purchaseOrderService.createPurchaseOrder(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return purchaseOrderService.createPurchaseOrder(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onError: (err) => { review.handleSaveError(err, () => save()); },
     onSuccess: async (po) => {
+      createKey.reset();
       if (!review.active) toast.success('Purchase order created.');
       queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
       if (panelRef.current?.hasStagedFiles()) {

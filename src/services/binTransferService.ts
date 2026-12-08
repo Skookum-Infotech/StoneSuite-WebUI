@@ -4,6 +4,7 @@ import type { DocHistoryEntry } from '@/types/inventory';
 import type {
   BinTransfer, BinTransferRecord, BinTransferInput, BinTransferPage, BinTransferSearchRequest,
 } from '@/types/binTransfer';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Bin Transfer API wrapper — `bin_transfer` RBAC resource, with `approve` its
 // own grant. A dedicated relational module under `/api/tenant/inventory/
@@ -52,9 +53,9 @@ export const binTransferService = {
       .get<{ success: boolean; binTransfer: BinTransferRecord; approval?: ApprovalWire }>(`${BASE}/${uuid}`)
       .then((r) => withApproval(r.data.binTransfer, r.data.approval)),
 
-  create: (input: BinTransferInput): Promise<BinTransferRecord> =>
+  create: (input: BinTransferInput, idempotencyKey?: string): Promise<BinTransferRecord> =>
     tenantClient
-      .post<{ success: boolean; binTransfer: BinTransferRecord }>(BASE, input)
+      .post<{ success: boolean; binTransfer: BinTransferRecord }>(BASE, input, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.binTransfer),
 
   // A draft only: the server answers 409 for anything later.

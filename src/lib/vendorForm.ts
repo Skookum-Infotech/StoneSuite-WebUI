@@ -6,6 +6,7 @@
 import type { CrmLookups } from '@/services/lookupService';
 import { isInvalidPhoneValue } from './phoneValidation';
 import { isValidEmail } from './emailValidation';
+import { defaultCountryId } from './lookupDefaults';
 import type {
   AcceptedPaymentMethod, Vendor, VendorCreatePayload, VendorType,
 } from '@/types/vendor';
@@ -19,6 +20,8 @@ export interface VendorFormField {
   /** Options sourced from CrmLookups[lookupKey] (id/name pairs) — value stored
    *  is the row's numeric id (as a string), e.g. nationality/country. */
   lookupKey?: keyof CrmLookups;
+  /** With lookupKey 'states': offer only this country's states (lkp_country id). */
+  countryId?: string;
   placeholder?: string;
   colSpan2?: boolean;
   colSpanFull?: boolean;
@@ -37,7 +40,31 @@ export const VENDOR_CONTACT_FIELDS: VendorFormField[] = [
     key: 'physical_address', label: 'Physical Address', type: 'textarea', rows: 3,
     colSpanFull: true, placeholder: '123 Main Street, Suite 100, City, State, Zip',
   },
+  { key: 'country_id', label: 'Country', type: 'select', lookupKey: 'countries' },
+  { key: 'state_id', label: 'State / Province', type: 'select', required: true, lookupKey: 'states' },
 ];
+
+/** The rows a lookup field offers; null for a field with its own fixed options. */
+export function vendorLookupRows(
+  field: Pick<VendorFormField, 'lookupKey' | 'countryId'>,
+  lookups: CrmLookups | undefined,
+): Array<{ id: number; name: string; code?: string }> | null {
+  if (!field.lookupKey || !lookups) return null;
+  if (field.lookupKey === 'states' && field.countryId !== undefined) {
+    return lookups.states.filter((s) => String(s.countryId) === field.countryId);
+  }
+  return lookups[field.lookupKey];
+}
+
+/** The country whose states the form offers: the one picked, else the saved
+ *  state's, else the US. Form-only, as a vendor stores just its state. */
+export function vendorCountryId(data: Record<string, unknown>, lookups: CrmLookups | undefined): string {
+  const picked = toStr(data.country_id);
+  if (picked) return picked;
+  const stateId = toStr(data.state_id);
+  const state = lookups?.states.find((s) => String(s.id) === stateId);
+  return state ? String(state.countryId) : defaultCountryId(lookups?.countries);
+}
 
 export const VENDOR_CONTACT_POINT_FIELDS: VendorFormField[] = [
   { key: 'contact_point_type', label: 'Contact Type', type: 'text', placeholder: 'e.g. Sales, Support' },
@@ -137,6 +164,7 @@ export function validateVendorForm(data: Record<string, unknown>): VendorFieldEr
   if (contactEmail && !isValidEmail(contactEmail)) {
     errors.push({ key: 'contact_point_email', label: 'Contact Email' });
   }
+  if (!String(data.state_id ?? '').trim()) errors.push({ key: 'state_id', label: 'State / Province' });
 
   if (isInvalidPhoneValue(String(data.fax_number ?? ''))) {
     errors.push({ key: 'fax_number', label: 'Fax Number' });
@@ -195,6 +223,7 @@ export function toCreatePayload(data: Record<string, unknown>): VendorCreatePayl
     vendorType,
     email: toStrOrUndefined(data.email),
     physicalAddress: toStrOrUndefined(data.physical_address),
+    stateId: toIntOrNull(data.state_id),
     faxNumber: toStrOrUndefined(data.fax_number),
     globalLocationNumber: toStrOrUndefined(data.global_location_number),
     isicV4Code: toStrOrUndefined(data.isic_v4_code),
@@ -252,6 +281,7 @@ export function fromVendor(vendor: Vendor): Record<string, unknown> {
     vendor_type: vendor.vendorType,
     email: vendor.email ?? '',
     physical_address: vendor.physicalAddress ?? '',
+    state_id: vendor.stateId ? String(vendor.stateId) : '',
     fax_number: vendor.faxNumber ?? '',
     global_location_number: vendor.globalLocationNumber ?? '',
     isic_v4_code: vendor.isicV4Code ?? '',

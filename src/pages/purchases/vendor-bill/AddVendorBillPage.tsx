@@ -37,6 +37,7 @@ import {
 import { CopySeedGate } from '@/components/tenant/CopySeedGate';
 import { fromVendorBillForCopy } from '@/lib/vendorBillCopy';
 import { copySubtitle } from '@/lib/recordCopy';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 
 const MANUAL_DUPLICATE_MESSAGE = 'A bill with this vendor invoice number already exists for this vendor.';
@@ -226,6 +227,7 @@ function AddVendorBillForm({ source }: { source?: VendorBill }) {
   const draft: VendorBillDraft = { activeTab, data, lineItems, vendor, purchaseOrder, expense, customFieldValues };
   const { startCreate: startCreateVendor } = vendorReturn.provide(draft, guard.markClean);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: (opts?: { allowDuplicate?: boolean }) => {
       if (!vendor) throw new Error('A vendor is required.');
@@ -239,7 +241,9 @@ function AddVendorBillForm({ source }: { source?: VendorBill }) {
         ...(opts?.allowDuplicate && !review.active ? { allowDuplicate: true } : {}),
         ...review.payloadExtras(Boolean(opts?.allowDuplicate)),
       };
-      return vendorBillService.createVendorBill(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return vendorBillService.createVendorBill(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onError: (err) => {
       if (!review.handleSaveError(err, () => save({ allowDuplicate: true }))) {
@@ -248,6 +252,7 @@ function AddVendorBillForm({ source }: { source?: VendorBill }) {
       }
     },
     onSuccess: async (bill) => {
+      createKey.reset();
       if (!review.active) toast.success('Vendor bill created.');
       queryClient.invalidateQueries({ queryKey: ['vendor-bills'] });
       if (panelRef.current?.hasStagedFiles()) {

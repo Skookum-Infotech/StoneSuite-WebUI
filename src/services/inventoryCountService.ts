@@ -4,6 +4,7 @@ import type {
   Count, CountLine, CountInput, CountPage, CountEntry, UnexpectedEntry, DocHistoryEntry,
 } from '@/types/inventory';
 import type { FilterClause, SortKey } from '@/types/tenant';
+import { idempotencyConfig } from '@/api/idempotency';
 
 export interface CountSearchRequest {
   filters?: FilterClause[];
@@ -60,15 +61,15 @@ export const inventoryCountService = {
       .get<{ success: boolean; count: CountWire; nextStatuses?: string[] }>(`${BASE}/${uuid}`)
       .then((r) => unwrap(r.data)),
 
-  create: (payload: CountInput): Promise<Count> =>
+  create: (payload: CountInput, idempotencyKey?: string): Promise<Count> =>
     tenantClient
-      .post<{ success: boolean; count: CountWire }>(BASE, payload)
+      .post<{ success: boolean; count: CountWire }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => normalize(r.data.count)),
 
-  update: (uuid: string, payload: CountInput): Promise<Count> =>
-    tenantClient
-      .patch<{ success: boolean; count: CountWire }>(`${BASE}/${uuid}`, payload)
-      .then((r) => normalize(r.data.count)),
+  // Editable while DRFT; a status-locked edit surfaces the server's message.
+  // The reply is a message only, not the document — refetch to read it back.
+  update: (uuid: string, payload: CountInput): Promise<void> =>
+    tenantClient.patch(`${BASE}/${uuid}`, payload).then(() => undefined),
 
   remove: (uuid: string): Promise<void> =>
     tenantClient.delete(`${BASE}/${uuid}`).then(() => undefined),

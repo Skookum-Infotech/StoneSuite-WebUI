@@ -30,6 +30,7 @@ import {
   creditMemoFromPaymentState,
 } from '@/lib/creditMemoHandoff';
 import type { CreditMemoPaymentRef } from '@/types/creditMemo';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 const CREDIT_MEMO_LIST_PATH = '/sales/credit_memo';
 
@@ -157,6 +158,7 @@ export default function AddCreditMemoPage() {
   const draft: CreditMemoDraft = { activeTab, data, customer, invoice, salesOrder, sourcePayment, customFieldValues };
   const { startCreate: startCreateCustomer } = customerReturn.provide(draft, guard.markClean);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       if (!customer) throw new Error('A customer is required.');
@@ -173,9 +175,12 @@ export default function AddCreditMemoPage() {
         },
         customFieldValues,
       );
-      return creditMemoService.createCreditMemo(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return creditMemoService.createCreditMemo(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (creditMemo) => {
+      createKey.reset();
       toast.success('Credit memo created.');
       queryClient.invalidateQueries({ queryKey: ['creditMemos'] });
       if (sourcePayment) queryClient.invalidateQueries({ queryKey: ['payment', sourcePayment.id] });

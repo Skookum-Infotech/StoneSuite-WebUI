@@ -10,6 +10,7 @@ import type {
   ExpenseClaimant,
   ExpenseBillableClaim,
 } from '@/types/expense';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Expense API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/expenses*` (NOT the generic `/api/tenant/crm/*` JSONB router)
@@ -58,9 +59,9 @@ export const expenseService = {
 
   // The claimant defaults to the caller; send claimantEmployeeId to file the
   // claim for another Active employee.
-  createExpense: (payload: ExpenseCreatePayload): Promise<Expense> =>
+  createExpense: (payload: ExpenseCreatePayload, idempotencyKey?: string): Promise<Expense> =>
     tenantClient
-      .post<{ success: boolean; expense: Expense }>(BASE, payload)
+      .post<{ success: boolean; expense: Expense }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.expense),
 
   // DRFT-only server-side — a 400 elsewhere surfaces as a normal save error.

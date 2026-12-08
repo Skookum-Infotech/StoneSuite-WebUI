@@ -64,9 +64,9 @@ export const purchaseOrderService = {
         };
       }),
 
-  createPurchaseOrder: (payload: PurchaseOrderCreatePayload): Promise<PurchaseOrder> =>
+  createPurchaseOrder: (payload: PurchaseOrderCreatePayload, idempotencyKey?: string): Promise<PurchaseOrder> =>
     tenantClient
-      .post<{ success: boolean; purchaseOrder: PurchaseOrder }>(BASE, payload)
+      .post<{ success: boolean; purchaseOrder: PurchaseOrder }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.purchaseOrder),
 
   // DRFT-only server-side — a 400 elsewhere surfaces as a normal save error.

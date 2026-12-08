@@ -9,6 +9,7 @@ import type {
   EstimatePage,
 } from '@/types/estimate';
 import type { Quote } from '@/types/quote';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Estimate API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/estimates*` (NOT the generic `/api/tenant/crm/*` JSONB router).
@@ -57,9 +58,9 @@ export const estimateService = {
         };
       }),
 
-  createEstimate: (payload: EstimateCreatePayload): Promise<Estimate> =>
+  createEstimate: (payload: EstimateCreatePayload, idempotencyKey?: string): Promise<Estimate> =>
     tenantClient
-      .post<{ success: boolean; estimate: Estimate }>(BASE, payload)
+      .post<{ success: boolean; estimate: Estimate }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.estimate),
 
   updateEstimate: (uuid: string, payload: EstimateUpdatePayload): Promise<Estimate> =>

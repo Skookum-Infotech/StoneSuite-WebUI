@@ -19,6 +19,7 @@ import { VendorTransactionsTab } from './components/transactions/VendorTransacti
 import { VENDOR_TABS, useVendorTab } from './components/vendorTabs';
 import { DeleteVendorDialog } from './components/DeleteVendorDialog';
 import { DangerZoneCard } from '@/components/tenant/DangerZoneCard';
+import { RampSyncBadge } from '@/components/tenant/RampSyncBadge';
 import { formatDateValue } from '@/lib/dateUtils';
 
 function fmtDate(iso?: string): string {
@@ -68,6 +69,8 @@ export default function VendorDetailPage() {
     ? lookups?.countries.find((c) => c.id === vendor.nationalityCountryId)
     : undefined;
   const countryName = country?.name;
+  const state = lookups?.states.find((s) => s.id === vendor.stateId);
+  const region = { state: state?.name, country: lookups?.countries.find((c) => c.id === state?.countryId)?.name };
 
   async function handleExportPdf() {
     if (!vendor) return;
@@ -107,7 +110,7 @@ export default function VendorDetailPage() {
               ['Net Worth', vendor.netWorth || ''],
             ],
           },
-          ...vendorSharedSections(vendor),
+          ...vendorSharedSections(vendor, region),
         ] : [
           {
             title: 'Company Details',
@@ -127,7 +130,7 @@ export default function VendorDetailPage() {
               ['Dissolution Date', vendor.dissolutionDate ? fmtDate(vendor.dissolutionDate) : ''],
             ],
           },
-          ...vendorSharedSections(vendor),
+          ...vendorSharedSections(vendor, region),
           {
             title: 'Accepted Payment Methods',
             rows: [['Methods', (vendor.acceptedPaymentMethods ?? []).join(', ')]],
@@ -159,7 +162,12 @@ export default function VendorDetailPage() {
         title={vendor.displayName || 'Vendor'}
         subtitle={vendor.vendorType}
         recordNumber={vendor.vendorNumber}
-        statusBadge={<Badge color={color}>{vendor.status}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={color}>{vendor.status}</Badge>
+            <RampSyncBadge entityType="vendor" recordId={id} />
+          </>
+        )}
       />
 
       {/* Tab bar */}
@@ -183,7 +191,7 @@ export default function VendorDetailPage() {
       <div className="flex flex-col lg:flex-row gap-6 px-4 py-4 sm:px-5 sm:py-5 3xl:px-12 3xl:py-8 3xl:gap-10 4xl:px-16 4xl:py-10 4xl:gap-14">
         {/* Left column */}
         <div className="flex-1 space-y-3 min-w-0">
-          {activeTab === 'overview' && <VendorOverviewTab vendor={vendor} countryName={countryName} countryCode={country?.code} />}
+          {activeTab === 'overview' && <VendorOverviewTab vendor={vendor} countryName={countryName} countryCode={country?.code} region={region} />}
           {activeTab === 'transactions' && <VendorTransactionsTab vendorId={id} />}
           {activeTab === 'audit' &&<VendorAuditTab vendorId={id} />}
           {activeTab === 'files' && <FilesContent ref={null} recordId={id} readOnly={false} />}
@@ -285,7 +293,7 @@ export default function VendorDetailPage() {
  *  VendorOverviewTab's "Contact & Location" / "Business Identifiers" /
  *  "Brand & Recognition" sections, which render regardless of Person vs.
  *  Organization. */
-function vendorSharedSections(vendor: Vendor): PurchasesPdfSection[] {
+function vendorSharedSections(vendor: Vendor, region: { state?: string; country?: string }): PurchasesPdfSection[] {
   return [
     {
       title: 'Contact & Location',
@@ -293,6 +301,8 @@ function vendorSharedSections(vendor: Vendor): PurchasesPdfSection[] {
         ['Email Address', vendor.email || ''],
         ['Fax Number', vendor.faxNumber || ''],
         ['Physical Address', vendor.physicalAddress || ''],
+        ['Country', region.country || ''],
+        ['State / Province', region.state || ''],
         ['Contact Type', vendor.contactPoint?.contactType || ''],
         ['Contact Telephone', vendor.contactPoint?.telephone || ''],
         ['Contact Email', vendor.contactPoint?.email || ''],

@@ -10,6 +10,7 @@ import type {
   RefundSearchRequest,
   RefundPage,
 } from '@/types/refund';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Refund API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/refunds*` (NOT the generic `/api/tenant/crm/*` JSONB router).
@@ -97,9 +98,9 @@ export const refundService = {
       .post<{ success: boolean; refund: Refund }>(`${BASE}/${uuid}/reject`, { reason })
       .then((r) => r.data.refund),
 
-  createRefund: (payload: RefundCreatePayload): Promise<Refund> =>
+  createRefund: (payload: RefundCreatePayload, idempotencyKey?: string): Promise<Refund> =>
     tenantClient
-      .post<{ success: boolean; refund: Refund }>(BASE, payload)
+      .post<{ success: boolean; refund: Refund }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.refund),
 
   updateRefund: (uuid: string, payload: RefundUpdatePayload): Promise<Refund> =>
