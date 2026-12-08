@@ -7,6 +7,7 @@ import { rampService } from '@/services/rampService';
 import type { RampStatus } from '@/types/ramp';
 import { RampAutoSyncRow } from './RampAutoSyncRow';
 import { RampVendorOwnerRow } from './RampVendorOwnerRow';
+import { RampWebhookRow } from './RampWebhookRow';
 
 interface RampSyncPanelProps {
   status: RampStatus;
@@ -74,6 +75,7 @@ export function RampSyncPanel({ status, canConfigure }: RampSyncPanelProps) {
       </ul>
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
         <RampAutoSyncRow status={status} canConfigure={canConfigure} />
+        <RampWebhookRow status={status} canConfigure={canConfigure} />
         <RampVendorOwnerRow status={status} canConfigure={canConfigure} />
       </div>
     </section>

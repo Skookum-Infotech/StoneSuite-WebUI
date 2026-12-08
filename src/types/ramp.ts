@@ -18,6 +18,22 @@ export interface RampStatus {
   /** The Ramp user who owns the vendors StoneSuite adds there; unset when nobody is chosen. */
   vendorOwnerId?: string;
   vendorOwnerName?: string;
+  /** Whether Ramp tells StoneSuite about bill changes as they happen. */
+  webhook?: RampWebhookStatus;
+}
+
+/**
+ * Ramp's webhook for this tenant. `unavailable`: the server has no public HTTPS address
+ * Ramp could post to; `pending`: Ramp has it but has not been verified yet.
+ */
+export type RampWebhookState = 'off' | 'unavailable' | 'pending' | 'active' | 'failed';
+
+export interface RampWebhookStatus {
+  state: RampWebhookState;
+  /** Why it failed; only on `failed`. */
+  message?: string;
+  /** When Ramp last posted an event. */
+  lastEventAt?: string;
 }
 
 /** A Ramp user who can own a vendor. */

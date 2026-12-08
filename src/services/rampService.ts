@@ -52,6 +52,9 @@ export const rampService = {
     tenantClient
       .put<{ success: boolean; status: RampStatus }>(`${BASE}/vendor-owner`, { userId })
       .then((r) => r.data.status),
+  // (Re)makes Ramp's webhook so changes there arrive as they happen; answers with the refreshed status.
+  setUpWebhook: () =>
+    tenantClient.post<{ success: boolean; status: RampStatus }>(`${BASE}/webhook`).then((r) => r.data.status),
   syncLog: (limit: number) =>
     tenantClient
       .get<{ success: boolean; entries: RampLogEntry[] }>(`${BASE}/log`, { params: { limit } })
