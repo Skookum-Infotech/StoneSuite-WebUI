@@ -219,6 +219,13 @@ export default function InvoiceDetailPage() {
         <p role="status" className="border-b border-stone-200 bg-white px-5 py-2 text-2xs text-emerald-600 3xl:px-12 4xl:px-16">{sendSuccess}</p>
       )}
 
+      <InvoicePayOnlineCard
+        invoiceId={id}
+        statusCode={invoice.statusCode}
+        canCreate={!permissionsLoading && canEdit}
+        amountDue={currency(invoice.balanceDue)}
+      />
+
       <RecordApprovalBanner
         record={invoice}
         onApprove={() => approve.mutate()}
@@ -365,7 +372,6 @@ export default function InvoiceDetailPage() {
         {/* Right sidebar */}
         <SalesDetailSidebar label="Invoice Details">
           <WorkflowCard module="invoice" statusCode={invoice.statusCode} statusLabel={invoice.status} workflow={invoice.workflow} links={{ salesOrderId: invoice.salesOrder?.id }} />
-          <InvoicePayOnlineCard invoiceId={id} statusCode={invoice.statusCode} canCreate={!permissionsLoading && canEdit} />
           <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
             <p className="text-xs font-semibold text-stone-500">Quick Actions</p>
             <div className="space-y-0.5">

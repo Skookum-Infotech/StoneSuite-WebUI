@@ -18,7 +18,7 @@ function renderCard(statusCode = 'SENT', canCreate = true) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <InvoicePayOnlineCard invoiceId="inv-1" statusCode={statusCode} canCreate={canCreate} />
+      <InvoicePayOnlineCard invoiceId="inv-1" statusCode={statusCode} canCreate={canCreate} amountDue="$15,625.00" />
     </QueryClientProvider>,
   );
 }
@@ -45,6 +45,13 @@ describe('InvoicePayOnlineCard', () => {
     renderCard();
     expect(await screen.findByRole('link', { name: /open the payment page/i })).toHaveAttribute('href', LINK);
     expect(screen.getByRole('button', { name: /copy payment link/i })).toBeInTheDocument();
+  });
+
+  it('says how much is due in a labelled section', async () => {
+    vi.mocked(stripeService.getPayLink).mockResolvedValue({ enabled: true, url: LINK });
+    renderCard();
+    const section = await screen.findByRole('region', { name: /online payment/i });
+    expect(section).toHaveTextContent('$15,625.00 due');
   });
 
   it('creates a missing link on request', async () => {

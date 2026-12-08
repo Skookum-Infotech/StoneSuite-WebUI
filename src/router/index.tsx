@@ -25,6 +25,9 @@ const AddCustomerPage = lazyWithRetry(() => import("@/pages/customer/AddCustomer
 const OnboardingApplyPage = lazyWithRetry(
   () => import("@/pages/onboarding/OnboardingApplyPage"),
 );
+const PaymentCompletePage = lazyWithRetry(
+  () => import("@/pages/common/PaymentCompletePage"),
+);
 const SetPasswordPage = lazyWithRetry(
   () => import("@/pages/onboarding/SetPasswordPage"),
 );
@@ -464,6 +467,12 @@ export const router = createBrowserRouter([
     path: "/onboarding/set-password",
     errorElement: <RouteErrorPage />,
     element: lazy_(<SetPasswordPage />),
+  },
+  // Public: where Stripe returns a customer after they pay an invoice online.
+  {
+    path: "/payment/complete",
+    errorElement: <RouteErrorPage />,
+    element: lazy_(<PaymentCompletePage />),
   },
   // Public workspace invite acceptance route.
   {

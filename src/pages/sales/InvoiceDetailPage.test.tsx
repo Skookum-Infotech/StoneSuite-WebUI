@@ -39,6 +39,7 @@ vi.mock('./components/InvoiceStatusControl', () => ({ InvoiceStatusControl: () =
 import InvoiceDetailPage from './InvoiceDetailPage';
 import { invoiceService } from '@/services/invoiceService';
 import { lookupService } from '@/services/lookupService';
+import { stripeService } from '@/services/stripeService';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import type { Invoice } from '@/types/invoice';
 
@@ -265,5 +266,18 @@ describe('InvoiceDetailPage send to customer', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('A billing email is required to send this invoice.');
     expect(screen.queryByRole('button', { name: 'Confirm send' })).not.toBeInTheDocument();
+  });
+});
+
+describe('InvoiceDetailPage online payment', () => {
+  it('shows it once, above the tabs, where every screen width can see it', async () => {
+    vi.mocked(stripeService.getPayLink).mockResolvedValueOnce({ enabled: true, url: 'https://buy.stripe.com/test_abc' });
+    vi.mocked(invoiceService.getInvoice).mockResolvedValue(invoice({ status: 'Sent', statusCode: 'SENT' }));
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: /online payment/i });
+
+    expect(screen.getAllByRole('region', { name: /online payment/i })).toHaveLength(1);
+    expect(section.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
