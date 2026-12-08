@@ -7,7 +7,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { isInvalidPhoneValue } from '@/lib/phoneValidation';
 import { isValidEmail } from '@/lib/emailValidation';
 import type { CrmLookups } from '@/services/lookupService';
-import type { VendorFormField } from '@/lib/vendorForm';
+import { vendorLookupRows, type VendorFormField } from '@/lib/vendorForm';
 
 // Renders one VendorFormField — mirrors SOField (SalesOrderFormFields.tsx)
 // for visual/behavioral consistency, extended with a 'url' input type for
@@ -48,9 +48,7 @@ export function VendorField({ field, value, set, lookups, showError }: {
   }
 
   if (field.type === 'select') {
-    const lookupRows = field.lookupKey && lookups
-      ? (lookups[field.lookupKey] as Array<{ id: number; name: string; code?: string }>)
-      : null;
+    const lookupRows = vendorLookupRows(field, lookups);
 
     return (
       <div className={colClass}>

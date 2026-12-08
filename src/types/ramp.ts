@@ -15,6 +15,16 @@ export interface RampStatus {
   connectedBy?: string;
   /** Bills are synced a few seconds after they change, and Ramp's changes come in. */
   autoSync: boolean;
+  /** The Ramp user who owns the vendors StoneSuite adds there; unset when nobody is chosen. */
+  vendorOwnerId?: string;
+  vendorOwnerName?: string;
+}
+
+/** A Ramp user who can own a vendor. */
+export interface RampOwner {
+  id: string;
+  name: string;
+  email: string;
 }
 
 /** What Ramp put on the redirect URL; posted to the backend untouched. */

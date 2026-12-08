@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { validateVendorForm, vendorDefaults, vendorNameForDuplicateCheck } from './vendorForm';
+import {
+  fromVendor, toCreatePayload, validateVendorForm, vendorDefaults, vendorLookupRows, vendorNameForDuplicateCheck,
+} from './vendorForm';
+import type { CrmLookups } from '@/services/lookupService';
+import type { Vendor } from '@/types/vendor';
 
 describe('vendorNameForDuplicateCheck', () => {
   it('uses the legal name for an Organization', () => {
@@ -39,5 +43,30 @@ describe('validateVendorForm email (required)', () => {
     ['blank contact email ok', { email: 'a@b.com', contact_point_email: '' }, []],
   ])('%s', (_n, extra, expected) => {
     expect(emailKeys({ ...emailBase, ...extra })).toEqual(expected);
+  });
+});
+
+describe('vendor state', () => {
+  const lookups = {
+    countries: [{ id: 1, code: 'US', name: 'United States' }, { id: 2, code: 'CA', name: 'Canada' }],
+    states: [{ id: 10, code: 'TX', name: 'Texas', countryId: 1 }, { id: 20, code: 'ON', name: 'Ontario', countryId: 2 }],
+  } as unknown as CrmLookups;
+
+  it("offers only the asked country's states", () => {
+    expect(vendorLookupRows({ lookupKey: 'states', countryCode: 'US' }, lookups)?.map((r) => r.name)).toEqual(['Texas']);
+    expect(vendorLookupRows({ lookupKey: 'countries' }, lookups)).toHaveLength(2);
+    expect(vendorLookupRows({}, lookups)).toBeNull();
+  });
+
+  it.each([
+    ['10', 10],
+    ['', null],
+  ])('sends %j as stateId %s', (value, want) => {
+    expect(toCreatePayload({ state_id: value }).stateId).toBe(want);
+  });
+
+  it('reads the state back into the form', () => {
+    expect(fromVendor({ vendorType: 'Organization', stateId: 10 } as Vendor).state_id).toBe('10');
+    expect(fromVendor({ vendorType: 'Organization' } as Vendor).state_id).toBe('');
   });
 });

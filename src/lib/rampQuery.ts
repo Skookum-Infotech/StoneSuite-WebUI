@@ -21,6 +21,9 @@ export const RAMP_RECORD_STATUS_KEY = ['ramp-record-status'] as const;
 /** React Query key for the look at Ramp made when a vendor bill page opens. */
 export const RAMP_PULL_KEY = ['ramp-pull'] as const;
 
+/** React Query key for the Ramp users who can own a vendor. */
+export const RAMP_OWNERS_KEY = ['ramp-vendor-owners'] as const;
+
 /** React Query mutation key of "Sync now", so its running state outlives the page. */
 export const RAMP_SYNC_KEY = ['ramp-sync'] as const;
 
@@ -125,7 +128,7 @@ export function describeRampRecordResult(entityType: RampRecordEntity, r: RampRe
     case 'created':
       return vendor ? 'Added the vendor to Ramp.' : 'Sent to Ramp as a draft.';
     case 'updated':
-      return 'Updated the draft in Ramp.';
+      return vendor ? "Set the vendor's state in Ramp." : 'Updated the draft in Ramp.';
     case 'linked':
       return vendor ? 'The vendor is linked to Ramp.' : 'Linked to the bill Ramp already had.';
     default:

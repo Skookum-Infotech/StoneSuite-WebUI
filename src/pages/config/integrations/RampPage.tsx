@@ -79,16 +79,14 @@ export default function RampPage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="grid max-w-5xl gap-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <RampConnectionCard
-              status={status}
-              canConfigure={canConfigure}
-              checking={check.isPending}
-              onCheck={() => check.mutate()}
-              onDisconnect={() => setConfirming(true)}
-            />
-            <RampSyncPanel status={status} canConfigure={canConfigure} />
-          </div>
+          <RampConnectionCard
+            status={status}
+            canConfigure={canConfigure}
+            checking={check.isPending}
+            onCheck={() => check.mutate()}
+            onDisconnect={() => setConfirming(true)}
+          />
+          <RampSyncPanel status={status} canConfigure={canConfigure} />
           <RampActivityList />
         </div>
       ) : (

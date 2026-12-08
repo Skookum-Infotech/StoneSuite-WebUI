@@ -28,7 +28,7 @@ export function RampAutoSyncRow({ status, canConfigure }: RampAutoSyncRowProps) 
   });
 
   return (
-    <div className="mt-4 flex items-start justify-between gap-4 rounded-lg border border-stone-200 px-4 py-3 dark:border-stone-800">
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-stone-200 px-4 py-3 dark:border-stone-800">
       <div className="min-w-0">
         <p id={labelId} className="text-sm font-semibold text-stone-900 dark:text-white">
           Sync automatically

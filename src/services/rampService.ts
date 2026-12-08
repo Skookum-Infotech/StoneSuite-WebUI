@@ -2,6 +2,7 @@ import { tenantClient } from '@/api/tenantClient';
 import type {
   RampCallbackParams,
   RampLogEntry,
+  RampOwner,
   RampRecordEntity,
   RampRecordResult,
   RampRecordStatusResult,
@@ -42,6 +43,14 @@ export const rampService = {
   setAutoSync: (enabled: boolean) =>
     tenantClient
       .put<{ success: boolean; status: RampStatus }>(`${BASE}/auto-sync`, { enabled })
+      .then((r) => r.data.status),
+  // The active users of the Ramp business; refused until the connection may read them.
+  vendorOwners: () =>
+    tenantClient.get<{ success: boolean; owners: RampOwner[] }>(`${BASE}/vendor-owners`).then((r) => r.data.owners),
+  // '' chooses nobody; answers with the refreshed status.
+  setVendorOwner: (userId: string) =>
+    tenantClient
+      .put<{ success: boolean; status: RampStatus }>(`${BASE}/vendor-owner`, { userId })
       .then((r) => r.data.status),
   syncLog: (limit: number) =>
     tenantClient

@@ -6,6 +6,7 @@ import { describeRampSyncResult, RAMP_LOG_KEY, RAMP_RECORD_KEYS, RAMP_RECORD_STA
 import { rampService } from '@/services/rampService';
 import type { RampStatus } from '@/types/ramp';
 import { RampAutoSyncRow } from './RampAutoSyncRow';
+import { RampVendorOwnerRow } from './RampVendorOwnerRow';
 
 interface RampSyncPanelProps {
   status: RampStatus;
@@ -38,23 +39,11 @@ export function RampSyncPanel({ status, canConfigure }: RampSyncPanelProps) {
   return (
     <section
       aria-label="Ramp sync"
-      className="flex flex-col rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900"
+      className="rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900"
     >
-      <h2 className="text-sm font-semibold text-stone-950 dark:text-white">Sync</h2>
-      <p className="mt-1 text-xs text-stone-500">
-        Vendor bills made here after you connected go to Ramp as drafts once approved, with their vendor. Nothing is
-        paid until someone submits and approves the draft in Ramp. A vendor needs an email to be added there.
-      </p>
-      <p className="mt-2 text-xs text-stone-500">
-        Bills made in Ramp after you connected come in with their status: one approved or paid there arrives approved or
-        paid here, without StoneSuite&apos;s approvers, and posts to the ledger.
-      </p>
-      <p className="mt-2 text-xs text-stone-500">
-        A bill is changed where it was made. When Ramp pays a bill, the payment is recorded here.
-      </p>
-      <RampAutoSyncRow status={status} canConfigure={canConfigure} />
-      {canConfigure && (
-        <div className="mt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-stone-950 dark:text-white">Sync</h2>
+        {canConfigure && (
           <button
             type="button"
             onClick={() => sync.mutate()}
@@ -65,13 +54,28 @@ export function RampSyncPanel({ status, canConfigure }: RampSyncPanelProps) {
             <RefreshCw className={`size-3.5 ${running ? 'animate-spin' : ''}`} aria-hidden="true" />
             {running ? 'Syncing…' : 'Sync now'}
           </button>
-          {running && (
-            <p className="mt-2 text-xs text-stone-500" aria-live="polite">
-              You can leave this page; the sync keeps going and tells you when it is done.
-            </p>
-          )}
-        </div>
+        )}
+      </div>
+      {canConfigure && running && (
+        <p className="mt-2 text-xs text-stone-500" aria-live="polite">
+          You can leave this page; the sync keeps going and tells you when it is done.
+        </p>
       )}
+      <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-stone-500">
+        <li>
+          Vendor bills made here after you connected go to Ramp as drafts once approved, with their vendor. Nothing is
+          paid until someone submits and approves the draft in Ramp. A vendor needs an email to be added there.
+        </li>
+        <li>
+          Bills made in Ramp after you connected come in with their status: one approved or paid there arrives approved
+          or paid here, without StoneSuite&apos;s approvers, and posts to the ledger.
+        </li>
+        <li>A bill is changed where it was made. When Ramp pays a bill, the payment is recorded here.</li>
+      </ul>
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        <RampAutoSyncRow status={status} canConfigure={canConfigure} />
+        <RampVendorOwnerRow status={status} canConfigure={canConfigure} />
+      </div>
     </section>
   );
 }

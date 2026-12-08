@@ -96,7 +96,7 @@ export function VendorFormBody({ vendorType, data, set, lookups, showErrors }: {
 
       <ModernSection title="Contact & Location" index={index++}>
         <div className="space-y-4">
-          <VendorSectionGrid fields={VENDOR_CONTACT_FIELDS} data={data} set={set} maxCols={2} showErrors={showErrors} />
+          <VendorSectionGrid fields={VENDOR_CONTACT_FIELDS} data={data} set={set} lookups={lookups} maxCols={2} showErrors={showErrors} />
           <SubGroupLabel>Primary Contact Point</SubGroupLabel>
           <VendorSectionGrid fields={VENDOR_CONTACT_POINT_FIELDS} data={data} set={set} maxCols={3} showErrors={showErrors} />
         </div>

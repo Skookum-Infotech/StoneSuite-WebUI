@@ -45,6 +45,8 @@ export interface VendorCreatePayload {
   // Shared (schema.org/Thing + schema.org/Person ∩ Organization common props)
   email?: string;
   physicalAddress?: string;
+  /** The vendor's state (`lkp_state` id). Ramp requires it for a US vendor. */
+  stateId?: number | null;
   faxNumber?: string;
   globalLocationNumber?: string;
   isicV4Code?: string;
