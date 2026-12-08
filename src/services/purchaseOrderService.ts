@@ -1,5 +1,6 @@
 import type { WorkflowBlock } from '@/types/workflow';
 import { tenantClient } from '@/api/tenantClient';
+import { idempotencyConfig } from '@/api/idempotency';
 import type { ApprovalRejection } from '@/types/tenant';
 import type { AuditEntry } from '@/services/crmService';
 import type { DocumentSendResult } from '@/services/documentService';
@@ -11,7 +12,6 @@ import type {
   PurchaseOrderPage,
 } from '@/types/purchaseOrder';
 import type { VendorBill } from '@/types/vendorBill';
-import { idempotencyConfig } from '@/api/idempotency';
 
 // Purchase Order API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/purchase-orders*` (NOT the generic `/api/tenant/crm/*` JSONB
