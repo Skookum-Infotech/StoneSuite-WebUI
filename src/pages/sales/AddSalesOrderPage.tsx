@@ -40,6 +40,7 @@ import { CopySeedGate } from '@/components/tenant/CopySeedGate';
 import { fromOrderForCopy } from '@/lib/salesOrderCopy';
 import { copySubtitle } from '@/lib/recordCopy';
 import type { SalesOrder } from '@/types/salesOrder';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** Unsaved form state carried across an "Add to Inventory" round trip. */
 interface SalesOrderDraft {
@@ -170,6 +171,7 @@ function AddSalesOrderForm({ source }: { source?: SalesOrder }) {
   const draft: SalesOrderDraft = { activeTab, data, lineItems, drawings, customer, customFieldValues };
   const { startCreate: startCreateCustomer } = customerReturn.provide(draft, guard.markClean);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: (opts?: { allowDuplicate?: boolean }) => {
       if (!customer) throw new Error('A billing customer is required.');
@@ -181,10 +183,13 @@ function AddSalesOrderForm({ source }: { source?: SalesOrder }) {
         ...toCreatePayload({ ...formData, customer_uuid: customer.id }, lineItems, customFieldValues),
         ...review.payloadExtras(Boolean(opts?.allowDuplicate)),
       };
-      return salesOrderService.createOrder(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return salesOrderService.createOrder(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onError: (err) => { review.handleSaveError(err, () => save({ allowDuplicate: true })); },
     onSuccess: async (order) => {
+      createKey.reset();
       const panel = panelRef.current;
       const hadStagedFiles = panel?.hasStagedFiles() ?? false;
       if (panel && hadStagedFiles) {

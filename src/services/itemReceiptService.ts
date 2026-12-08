@@ -12,6 +12,7 @@ import type {
   OnOrderSlab,
   SlabSequence,
 } from '@/types/itemReceipt';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Item Receipt API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/item-receipts*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -41,9 +42,9 @@ export const itemReceiptService = {
       .get<{ success: boolean; workflow?: WorkflowBlock; itemReceipt: ItemReceipt }>(`${BASE}/${uuid}`)
       .then((r) => ({ ...r.data.itemReceipt, workflow: r.data.workflow ?? r.data.itemReceipt.workflow })),
 
-  createItemReceipt: (payload: ItemReceiptCreatePayload): Promise<ItemReceipt> =>
+  createItemReceipt: (payload: ItemReceiptCreatePayload, idempotencyKey?: string): Promise<ItemReceipt> =>
     tenantClient
-      .post<{ success: boolean; itemReceipt: ItemReceipt }>(BASE, payload)
+      .post<{ success: boolean; itemReceipt: ItemReceipt }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.itemReceipt),
 
   // PEND-only server-side — a 400/409 elsewhere surfaces as a normal save error.

@@ -5,6 +5,8 @@ import { Package, AlertCircle, Loader2, Save, Lock } from 'lucide-react';
 import { purchaseOrderService } from '@/services/purchaseOrderService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -28,6 +30,7 @@ const EMPTY_CUSTOM: Record<string, unknown> = {};
 
 /** Unsaved edits carried across an "Add to Inventory" round trip. */
 interface PurchaseOrderEditDraft {
+  editVersion?: number;
   activeTab: PageTab;
   localData: Record<string, unknown> | null;
   localLineItems: PurchaseOrderLineItem[] | null;
@@ -79,6 +82,11 @@ export default function EditPurchaseOrderPage() {
   const lineItems = localLineItems ?? mapped?.lineItems ?? EMPTY_ITEMS;
   const vendor = localVendor ?? mapped?.vendor ?? null;
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? EMPTY_CUSTOM;
+  const editVersion = useEditVersion({
+    version: po?.recordVersion,
+    isEditing: [localData, localLineItems, localVendor, localCustomFields].some((value) => value !== null),
+    restoredVersion: restored?.editVersion,
+  });
   const isLocked = po ? PO_NON_DRAFT_LOCKED(po.statusCode) : false;
 
   // Baseline against the loaded record, not the empty defaults, so simply opening
@@ -111,7 +119,7 @@ export default function EditPurchaseOrderPage() {
     mutationFn: () => {
       const badPhone = firstInvalidPhoneLabel(SHIP_TO_FIELDS, data);
       if (badPhone) throw new Error(`Enter a valid phone number for ${badPhone}.`);
-      return purchaseOrderService.updatePurchaseOrder(id, toCreatePayload(data, lineItems, customFieldValues));
+      return purchaseOrderService.updatePurchaseOrder(id, { ...toCreatePayload(data, lineItems, customFieldValues), expectedVersion: editVersion.expectedVersion });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase-order', id] });
@@ -188,13 +196,13 @@ export default function EditPurchaseOrderPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(save.error, 'Failed to save purchase order.')}
+              {saveErrorMessage(save.error, 'Failed to save purchase order.')}
             </p>
           </div>
         )}
 
         <InventoryItemReturnContext.Provider
-          value={inventoryReturn.provide({ activeTab, localData, localLineItems, localVendor, localCustomFields }, guard.markClean)}
+          value={inventoryReturn.provide({ editVersion: editVersion.editingVersion, activeTab, localData, localLineItems, localVendor, localCustomFields }, guard.markClean)}
         >
           <PurchaseOrderFormBody
             activeTab={activeTab}

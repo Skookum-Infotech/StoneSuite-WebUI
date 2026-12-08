@@ -24,6 +24,7 @@ import {
   type InvoiceLineItem,
 } from '@/lib/invoiceForm';
 import { firstInvalidPhoneLabel } from '@/lib/phoneValidation';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** Unsaved form state carried across an "Add to Inventory" round trip. */
 interface InvoiceDraft {
@@ -122,15 +123,19 @@ export default function AddInvoicePage() {
     return { subtotal, discountAmt, taxTotal, total: subtotal - discountAmt + taxTotal };
   }, [lineItems, headerTaxPercent]);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       if (!customer) throw new Error('A billing customer is required.');
       const badPhone = firstInvalidPhoneLabel([...BILL_TO_FIELDS, ...SHIP_TO_FIELDS], formData);
       if (badPhone) throw new Error(`Enter a valid phone number for ${badPhone}.`);
       const payload = toCreatePayload({ ...formData, customer_uuid: customer.id }, lineItems, customFieldValues);
-      return invoiceService.createInvoice(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return invoiceService.createInvoice(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (invoice) => {
+      createKey.reset();
       toast.success('Invoice created.');
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
       if (panelRef.current?.hasStagedFiles()) {

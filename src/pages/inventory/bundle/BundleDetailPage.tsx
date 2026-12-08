@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { Boxes, X, Lock, Unlock, ArrowLeftRight } from 'lucide-react';
+import { Boxes, X, Lock, Unlock, ArrowLeftRight, Pencil } from 'lucide-react';
 import { inventoryBundleService } from '@/services/inventoryBundleService';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { Spinner, ErrorNote, Badge } from '@/components/tenant/ui';
@@ -14,8 +14,12 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useInventoryLookups } from '@/hooks/useInventoryLookups';
 import { BinPicker } from '@/components/inventory/BinPicker';
 import { inventoryBinService } from '@/services/inventoryBinService';
-import { BUNDLE_OPEN, BUNDLE_SEALED } from '@/types/inventory';
+import { DangerZoneCard, DangerZoneAction } from '@/components/tenant/DangerZoneCard';
+import { bundleCodeLock, bundleDeleteBlock } from '@/lib/bundleEdit';
+import { BUNDLE_BROKEN, BUNDLE_OPEN, BUNDLE_SEALED } from '@/types/inventory';
 import { AddBundleMemberPanel } from './components/AddBundleMemberPanel';
+import { EditBundleDialog } from './components/EditBundleDialog';
+import { DeleteBundleDialog } from './components/DeleteBundleDialog';
 
 const STATUS_COLORS: Record<string, string> = { open: '#22c55e', sealed: '#3b82f6', broken: '#a8a29e' };
 
@@ -25,9 +29,11 @@ export default function BundleDetailPage() {
   const queryClient = useQueryClient();
   const [showMoveBin, setShowMoveBin] = useState(false);
   const [moveBinId, setMoveBinId] = useState('');
+  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
 
   const { hasPermission, isLoading: permsLoading } = useUserPermissions();
   const canUpdate = permsLoading || hasPermission('inventory_bundle', 'update');
+  const canDelete = permsLoading || hasPermission('inventory_bundle', 'delete');
 
   const { data: bundle, isLoading, error } = useQuery({
     queryKey: ['inventory-bundle', id],
@@ -35,7 +41,7 @@ export default function BundleDetailPage() {
     enabled: Boolean(id),
   });
 
-  const { data: members = [] } = useQuery({
+  const { data: members = [], isSuccess: membersLoaded } = useQuery({
     queryKey: ['inventory-bundle-members', id],
     queryFn: () => inventoryBundleService.getMembers(id),
     enabled: Boolean(id),
@@ -88,6 +94,9 @@ export default function BundleDetailPage() {
 
   const isOpen = bundle.status === BUNDLE_OPEN;
   const isSealed = bundle.status === BUNDLE_SEALED;
+  const isBroken = bundle.status === BUNDLE_BROKEN;
+  const slabCount = membersLoaded ? members.length : undefined;
+  const deleteBlock = bundleDeleteBlock(bundle.status, slabCount);
 
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-stone-50">
@@ -98,11 +107,16 @@ export default function BundleDetailPage() {
         title={bundle.code}
         subtitle={bundle.inventoryItemName || 'No item adopted yet'}
         statusBadge={<Badge color={STATUS_COLORS[bundle.status] ?? '#a8a29e'}>{bundle.status}</Badge>}
+        actions={canUpdate && !isBroken && (
+          <button type="button" onClick={() => setDialog('edit')} aria-label="Edit bundle" className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 active:scale-95 transition-all">
+            <Pencil className="size-3.5" /> Edit
+          </button>
+        )}
       />
 
       <div className="flex flex-col lg:flex-row gap-6 px-4 py-4 sm:px-5 sm:py-5 3xl:px-12 3xl:py-8 3xl:gap-10 4xl:px-16 4xl:py-10 4xl:gap-14">
         <div className="flex-1 space-y-3 min-w-0">
-          {bundle.status === 'broken' && (
+          {isBroken && (
             <div className="flex items-start gap-3 rounded-lg border border-stone-200 bg-stone-100 px-4 py-3">
               <Lock className="mt-0.5 size-4 shrink-0 text-stone-400" />
               <p className="text-xs text-stone-600">This bundle is broken and read-only. Re-banding these slabs means creating a new bundle.</p>
@@ -117,6 +131,9 @@ export default function BundleDetailPage() {
               <ReadonlyField label="Block ID" value={bundle.blockId} />
               <ReadonlyField label="Lot" value={bundle.lot} />
               <ReadonlyField label="Total Area" value={`${bundle.totalArea.toFixed(2)} sq`} />
+              <div className="sm:col-span-2 lg:col-span-3 whitespace-pre-wrap break-words">
+                <ReadonlyField label="Notes" value={bundle.notes} />
+              </div>
             </div>
           </ModernSection>
 
@@ -144,7 +161,7 @@ export default function BundleDetailPage() {
         </div>
 
         <SalesDetailSidebar label="Bundle Actions">
-          {canUpdate && (
+          {canUpdate && !isBroken && (
             <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
               <p className="text-xs font-semibold text-stone-500 mb-1">Lifecycle</p>
               {isOpen && (
@@ -175,8 +192,24 @@ export default function BundleDetailPage() {
               {breakError && <p className="text-2xs text-destructive">{apiErrorMessage(breakError, 'Failed to break bundle.')}</p>}
             </div>
           )}
+          {canDelete && (
+            <DangerZoneCard>
+              <DangerZoneAction
+                description="Delete this bundle."
+                buttonLabel="Delete Bundle"
+                onClick={() => setDialog('delete')}
+                disabled={Boolean(deleteBlock)}
+                hint={deleteBlock}
+              />
+            </DangerZoneCard>
+          )}
         </SalesDetailSidebar>
       </div>
+
+      {dialog === 'edit' && (
+        <EditBundleDialog bundle={bundle} codeLock={bundleCodeLock(bundle.status, slabCount)} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'delete' && <DeleteBundleDialog bundle={bundle} onClose={() => setDialog(null)} />}
     </div>
   );
 }

@@ -151,6 +151,8 @@ export default function EditTransferPage() {
         toBinId: toBinId || undefined,
         date, expectedDate: expectedDate || undefined, carrier, trackingNumber, notes,
         lines: lineInputs,
+        // Not on this form, but the PATCH replaces the whole header.
+        internalNotes: data?.transfer.internalNotes, ownerId: data?.transfer.ownerId,
       });
     },
     onSuccess: () => {

@@ -18,6 +18,7 @@ import { VendorCreditFormBody } from './components/VendorCreditFormBody';
 import {
   PRIMARY_INFO_FIELDS, vendorCreditDefaults, toCreatePayload, PAGE_TABS, type PageTab,
 } from '@/lib/vendorCreditForm';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** Unsaved form state carried across a "Create Vendor" round trip. */
 interface VendorCreditDraft {
@@ -69,12 +70,17 @@ export default function AddVendorCreditPage() {
   // Shared with the return-trip hook — it may stash and restore this.
   const { startCreate: startCreateVendor } = vendorReturn.provide({ activeTab, data, vendor, customFieldValues }, guard.markClean);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       if (!vendor) throw new Error('A vendor is required.');
-      return vendorCreditService.createVendorCredit(toCreatePayload(data, vendor.id, customFieldValues));
+      const payload = toCreatePayload(data, vendor.id, customFieldValues);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return vendorCreditService.createVendorCredit(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (credit) => {
+      createKey.reset();
       toast.success('Vendor credit created.');
       queryClient.invalidateQueries({ queryKey: ['vendor-credits'] });
       if (panelRef.current?.hasStagedFiles()) {

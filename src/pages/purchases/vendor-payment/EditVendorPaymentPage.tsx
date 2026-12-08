@@ -5,6 +5,8 @@ import { Wallet, AlertCircle, Loader2, Save } from 'lucide-react';
 import { vendorPaymentService } from '@/services/vendorPaymentService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -55,6 +57,10 @@ export default function EditVendorPaymentPage() {
   const mapped = useMemo(() => (payment ? fromVendorPayment(payment) : null), [payment]);
   const data = localData ?? mapped?.data ?? {};
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? EMPTY_CUSTOM;
+  const editVersion = useEditVersion({
+    version: payment?.recordVersion,
+    isEditing: [localData, localCustomFields].some((value) => value !== null),
+  });
   const isLocked = payment ? !VP_EDITABLE_STATUSES.has(payment.statusCode) : false;
 
   // Baseline against the loaded record, not the empty defaults, so simply
@@ -76,7 +82,7 @@ export default function EditVendorPaymentPage() {
   );
 
   const save = useMutation({
-    mutationFn: () => vendorPaymentService.updateVendorPayment(id, toUpdatePayload(data, customFieldValues)),
+    mutationFn: () => vendorPaymentService.updateVendorPayment(id, { ...toUpdatePayload(data, customFieldValues), expectedVersion: editVersion.expectedVersion }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['vendor-payment', id], updated);
       queryClient.invalidateQueries({ queryKey: ['vendor-payments'] });
@@ -133,7 +139,7 @@ export default function EditVendorPaymentPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(save.error, 'Failed to save vendor payment.')}
+              {saveErrorMessage(save.error, 'Failed to save vendor payment.')}
             </p>
           </div>
         )}

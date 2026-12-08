@@ -5,6 +5,8 @@ import { FileMinus, AlertCircle, Loader2, Save } from 'lucide-react';
 import { creditMemoService } from '@/services/creditMemoService';
 import { lookupService } from '@/services/lookupService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useEditVersion } from '@/hooks/useEditVersion';
+import { saveErrorMessage } from '@/lib/versionConflict';
 import { FormActionBar } from '@/components/crm/FormPrimitives';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { Spinner, ErrorNote } from '@/components/tenant/ui';
@@ -58,6 +60,10 @@ export default function EditCreditMemoPage() {
   const invoice: InvoiceRef | null = mapped?.invoice ? { ...mapped.invoice, balanceDue: 0 } : null;
   const salesOrder: SalesOrderRef | null = mapped?.salesOrder ?? null;
   const customFieldValues = localCustomFields ?? mapped?.customFieldValues ?? {};
+  const editVersion = useEditVersion({
+    version: creditMemo?.recordVersion,
+    isEditing: [localData, localCustomFields].some((value) => value !== null),
+  });
 
   // Money fields (amount/sales tax/adjustment) are only editable while DRFT —
   // every other status disables just those fields, not the whole form.
@@ -95,7 +101,7 @@ export default function EditCreditMemoPage() {
         id,
         toUpdatePayload(
           data,
-          creditMemo.recordVersion ?? 0,
+          editVersion.expectedVersion,
           customFieldValues,
           String(mapped?.data.amount ?? ''),
         ),
@@ -151,7 +157,7 @@ export default function EditCreditMemoPage() {
             </span>
             <p className="text-xs text-red-700">
               <span className="font-bold">Error: </span>
-              {apiErrorMessage(save.error, 'Failed to save credit memo.')}
+              {saveErrorMessage(save.error, 'Failed to save credit memo.')}
             </p>
           </div>
         )}

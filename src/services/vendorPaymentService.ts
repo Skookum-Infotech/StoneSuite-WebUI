@@ -1,5 +1,6 @@
 import type { WorkflowBlock } from '@/types/workflow';
 import { tenantClient } from '@/api/tenantClient';
+import { idempotencyConfig } from '@/api/idempotency';
 import type { ApprovalRejection } from '@/types/tenant';
 import type { AuditEntry } from '@/services/crmService';
 import type {
@@ -65,9 +66,9 @@ export const vendorPaymentService = {
   // Inline `applications` are applied AFTER the header commits, each in its own
   // transaction — a failure there leaves the header saved with a partial
   // ledger, so callers must surface the error rather than assume a rollback.
-  createVendorPayment: (payload: CreateVendorPaymentPayload): Promise<VendorPayment> =>
+  createVendorPayment: (payload: CreateVendorPaymentPayload, idempotencyKey?: string): Promise<VendorPayment> =>
     tenantClient
-      .post<{ success: boolean; vendorPayment: VendorPayment }>(BASE, payload)
+      .post<{ success: boolean; vendorPayment: VendorPayment }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.vendorPayment),
 
   // DRFT/PAPV-only server-side — a 400 elsewhere surfaces as a normal save
@@ -118,11 +119,12 @@ export const vendorPaymentService = {
   // if the bill belongs to another vendor, or if the bill isn't approved yet;
   // never silently clamped. Requires `vendor_bill:update` on the target bill in
   // addition to `vendor_payment:update` (AD-10).
-  apply: (uuid: string, vendorBillUuid: string, amount: number): Promise<VendorPayment> =>
+  apply: (uuid: string, vendorBillUuid: string, amount: number, idempotencyKey: string): Promise<VendorPayment> =>
     tenantClient
       .post<{ success: boolean; vendorPayment: VendorPayment }>(
         `${BASE}/${uuid}/apply`,
         { vendorBillUuid, amount },
+        idempotencyConfig(idempotencyKey),
       )
       .then((r) => r.data.vendorPayment),
 

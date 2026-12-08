@@ -28,6 +28,7 @@ import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { fromEstimateForCopy } from '@/lib/estimateCopy';
 import { copySubtitle } from '@/lib/recordCopy';
 import type { Estimate } from '@/types/estimate';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** Unsaved form state carried across an "Add to Inventory" round trip. */
 interface EstimateDraft {
@@ -134,15 +135,19 @@ function AddEstimateForm({ source }: { source?: Estimate }) {
     return { subtotal, discountAmt, taxTotal, total: subtotal - discountAmt + taxTotal };
   }, [lineItems, headerTaxPercent]);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       if (!customer) throw new Error('A billing customer is required.');
       const badPhone = firstInvalidPhoneLabel([...BILL_TO_FIELDS, ...SHIP_TO_FIELDS], formData);
       if (badPhone) throw new Error(`Enter a valid phone number for ${badPhone}.`);
       const payload = toCreatePayload({ ...formData, customer_uuid: customer.id }, lineItems, customFieldValues);
-      return estimateService.createEstimate(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return estimateService.createEstimate(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (estimate) => {
+      createKey.reset();
       toast.success('Estimate created.');
       queryClient.invalidateQueries({ queryKey: ['estimates'] });
       if (panelRef.current?.hasStagedFiles()) {

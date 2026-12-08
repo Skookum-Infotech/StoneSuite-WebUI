@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DollarSign } from 'lucide-react';
-import { useMutation } from '@tanstack/react-query';
 import { creditMemoService } from '@/services/creditMemoService';
 import { apiErrorMessage } from '@/api/tenantClient';
+import { useApplyMutation } from '@/hooks/useApplyMutation';
 import { fieldCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { InvoicePicker, type InvoiceRef } from './InvoicePicker';
 import { formatMoney } from '@/lib/formatMoney';
@@ -26,9 +26,10 @@ export function ApplyCreditMemoDialog({ creditMemoId, customer, unappliedAmount,
   const currency = (n: number) => formatMoney(n, currencyCode);
   const [amount, setAmount] = useState('');
 
-  const apply = useMutation({
-    mutationFn: () => creditMemoService.apply(creditMemoId, invoice!.id, parseFloat(amount)),
+  const apply = useApplyMutation({
+    send: (r, key) => creditMemoService.apply(r.sourceId, r.targetId, r.amount, key),
     onSuccess: onApplied,
+    refresh: [['creditMemo', creditMemoId], ['creditMemos'], ['invoice'], ['invoices'], ['invoice-picker']],
   });
 
   const parsedAmount = parseFloat(amount);
@@ -97,7 +98,7 @@ export function ApplyCreditMemoDialog({ creditMemoId, customer, unappliedAmount,
           </button>
           <button
             type="button"
-            onClick={() => apply.mutate()}
+            onClick={() => apply.mutate({ sourceId: creditMemoId, targetId: invoice!.id, amount: parsedAmount })}
             disabled={apply.isPending || !invoice || !validAmount}
             className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-stone-900 hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all"
           >

@@ -339,7 +339,7 @@ export function toCreatePayload(
 
 /** Maps the EditCreditMemoPage form state to the backend's
  *  `CreditMemoUpdatePayload` — no customer/invoice/salesOrder/sourcePayment
- *  (immutable post-creation). `recordVersion` must be the version last read
+ *  (immutable post-creation). `expectedVersion` must be the version last read
  *  from the server, for optimistic locking.
  *
  *  `amount` is only sent when it differs from `originalAmount`: the backend
@@ -347,7 +347,7 @@ export function toCreatePayload(
  *  an untouched amount must not be resent. */
 export function toUpdatePayload(
   data: Record<string, unknown>,
-  recordVersion: number,
+  expectedVersion: number | undefined,
   customFields: Record<string, unknown> = {},
   originalAmount?: string,
 ): CreditMemoUpdatePayload {
@@ -365,7 +365,7 @@ export function toUpdatePayload(
     billing: billingFromData(data),
     customFields,
     ...(amountEdited ? { amount: toNum(data.amount) } : {}),
-    recordVersion,
+    expectedVersion,
   };
 }
 

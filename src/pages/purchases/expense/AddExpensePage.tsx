@@ -20,6 +20,7 @@ import { CopySeedGate } from '@/components/tenant/CopySeedGate';
 import { fromExpenseForCopy } from '@/lib/expenseCopy';
 import { copySubtitle } from '@/lib/recordCopy';
 import type { Expense } from '@/types/expense';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** `?copyFrom=<id>` opens the form pre-filled from that expense (see CopySeedGate). */
 export default function AddExpensePage() {
@@ -52,6 +53,7 @@ function AddExpenseForm({ source }: { source?: Expense }) {
 
   const total = useMemo(() => calcHeaderTotal(lineItems), [lineItems]);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       // The server requires every line to carry a category, a date, and a
@@ -64,9 +66,12 @@ function AddExpenseForm({ source }: { source?: Expense }) {
         );
       }
       const payload = toCreatePayload(data, lineItems, customFieldValues);
-      return expenseService.createExpense(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return expenseService.createExpense(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (exp) => {
+      createKey.reset();
       toast.success('Expense created.');
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       if (panelRef.current?.hasStagedFiles()) {

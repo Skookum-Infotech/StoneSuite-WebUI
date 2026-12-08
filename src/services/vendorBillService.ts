@@ -10,6 +10,7 @@ import type {
   VendorBillPage,
   VendorBillPaymentLedger,
 } from '@/types/vendorBill';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Vendor Bill API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/vendor-bills*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -59,9 +60,9 @@ export const vendorBillService = {
         };
       }),
 
-  createVendorBill: (payload: CreateVendorBillPayload): Promise<VendorBill> =>
+  createVendorBill: (payload: CreateVendorBillPayload, idempotencyKey?: string): Promise<VendorBill> =>
     tenantClient
-      .post<{ success: boolean; vendorBill: VendorBill }>(BASE, payload)
+      .post<{ success: boolean; vendorBill: VendorBill }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.vendorBill),
 
   // DRFT-only server-side — a 400 elsewhere surfaces as a normal save error.

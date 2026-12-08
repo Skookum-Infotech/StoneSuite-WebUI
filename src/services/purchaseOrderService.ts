@@ -11,6 +11,7 @@ import type {
   PurchaseOrderPage,
 } from '@/types/purchaseOrder';
 import type { VendorBill } from '@/types/vendorBill';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Purchase Order API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/purchase-orders*` (NOT the generic `/api/tenant/crm/*` JSONB
@@ -63,9 +64,9 @@ export const purchaseOrderService = {
         };
       }),
 
-  createPurchaseOrder: (payload: PurchaseOrderCreatePayload): Promise<PurchaseOrder> =>
+  createPurchaseOrder: (payload: PurchaseOrderCreatePayload, idempotencyKey?: string): Promise<PurchaseOrder> =>
     tenantClient
-      .post<{ success: boolean; purchaseOrder: PurchaseOrder }>(BASE, payload)
+      .post<{ success: boolean; purchaseOrder: PurchaseOrder }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.purchaseOrder),
 
   // DRFT-only server-side — a 400 elsewhere surfaces as a normal save error.
@@ -97,9 +98,10 @@ export const purchaseOrderService = {
   // Emails the order to its vendor again without changing its status. Only an
   // order the vendor already holds (Sent, Partially Received, Received) may be
   // resent -- anything earlier is refused with 409. RBAC: purchase_order:transition.
-  resendToVendor: (uuid: string): Promise<DocumentSendResult> =>
+  // A repeat with the same idempotencyKey does not email the vendor again.
+  resendToVendor: (uuid: string, idempotencyKey: string): Promise<DocumentSendResult> =>
     tenantClient
-      .post<{ success: boolean } & DocumentSendResult>(`${BASE}/${uuid}/resend`, {})
+      .post<{ success: boolean } & DocumentSendResult>(`${BASE}/${uuid}/resend`, {}, idempotencyConfig(idempotencyKey))
       .then((r) => ({
         sendId: r.data.sendId,
         sentTo: r.data.sentTo,

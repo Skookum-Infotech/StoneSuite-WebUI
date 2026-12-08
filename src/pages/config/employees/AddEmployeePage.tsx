@@ -15,6 +15,7 @@ import {
 } from '@/lib/employeeForm';
 import type { EmployeeFields } from '@/types/employee';
 import { EmployeeFormBody } from './components/EmployeeFormBody';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 const LIST_PATH = '/config/employees';
 
@@ -26,9 +27,16 @@ export default function AddEmployeePage() {
 
   const guard = useUnsavedChangesGuard({ value });
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
-    mutationFn: () => employeeService.createEmployee(employeePayload(value)),
+    mutationFn: () => {
+      const payload = employeePayload(value);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return employeeService.createEmployee(payload, createKey.keyFor(JSON.stringify(payload)));
+    },
     onSuccess: (emp) => {
+      createKey.reset();
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       // A new employee waits for approval when approvers are configured; say so
       // instead of implying they are ready to use.

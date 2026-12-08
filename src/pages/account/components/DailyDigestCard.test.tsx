@@ -59,6 +59,13 @@ describe('DailyDigestCard', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
+  it('still says where the digest is sent', async () => {
+    renderCard();
+    expect(await screen.findByRole('switch', { name: 'Send me a daily digest' })).toHaveAccessibleDescription(
+      'Sent to your account email and shown in your notifications.',
+    );
+  });
+
   it('offers a retry when it cannot load', async () => {
     getMock.mockRejectedValueOnce(new Error('boom'));
     renderCard();

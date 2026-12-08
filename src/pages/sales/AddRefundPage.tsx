@@ -27,6 +27,7 @@ import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import {
   PRIMARY_INFO_FIELDS, refundDefaults, toCreatePayload, PAGE_TABS, type PageTab,
 } from '@/lib/refundForm';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 /** Unsaved form state carried across a "Create Customer" round trip. */
 interface RefundDraft {
@@ -91,17 +92,20 @@ export default function AddRefundPage() {
   });
   const customFieldDefs = activeCustomFields(refundDef);
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: () => {
       if (!customer) throw new Error('A customer is required.');
-      return refundService.createRefund(
-        toCreatePayload(formData, customer.id, {
-          paymentUuid: lineagePayment?.id,
-          creditMemoUuid: lineageCreditMemo?.id,
-        }, customFieldValues),
-      );
+      const payload = toCreatePayload(formData, customer.id, {
+        paymentUuid: lineagePayment?.id,
+        creditMemoUuid: lineageCreditMemo?.id,
+      }, customFieldValues);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return refundService.createRefund(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onSuccess: async (refund) => {
+      createKey.reset();
       toast.success('Refund created.');
       queryClient.invalidateQueries({ queryKey: ['refunds'] });
       if (panelRef.current?.hasStagedFiles()) {

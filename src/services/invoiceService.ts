@@ -10,6 +10,7 @@ import type {
   InvoiceSearchRequest,
   InvoicePage,
 } from '@/types/invoice';
+import { idempotencyConfig } from '@/api/idempotency';
 
 // Invoice API wrapper. Talks to the dedicated relational module under
 // `/api/tenant/invoices*` (NOT the generic `/api/tenant/crm/*` JSONB router).
@@ -96,9 +97,9 @@ export const invoiceService = {
       .post<{ success: boolean; invoice: Invoice }>(`${BASE}/${uuid}/reject`, { reason })
       .then((r) => r.data.invoice),
 
-  createInvoice: (payload: InvoiceCreatePayload): Promise<Invoice> =>
+  createInvoice: (payload: InvoiceCreatePayload, idempotencyKey?: string): Promise<Invoice> =>
     tenantClient
-      .post<{ success: boolean; invoice: Invoice }>(BASE, payload)
+      .post<{ success: boolean; invoice: Invoice }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => r.data.invoice),
 
   updateInvoice: (uuid: string, payload: InvoiceUpdatePayload): Promise<Invoice> =>

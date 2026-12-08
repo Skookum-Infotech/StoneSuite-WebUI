@@ -40,6 +40,7 @@ import {
 import { INVOICE_PAYABLE_STATUSES } from '@/lib/invoiceForm';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useWorkflows } from '@/hooks/useWorkflows';
+import { useIdempotencyKey } from '@/hooks/useIdempotencyKey';
 
 const PAYMENT_AMOUNT_TOLERANCE = 0.005;
 
@@ -286,6 +287,7 @@ export default function AddPaymentPage() {
     setAmountError(null);
   }
 
+  const createKey = useIdempotencyKey();
   const { mutate: save, isPending, error: saveError } = useMutation({
     mutationFn: async (confirmedOverage: ExcessPaymentPrompt | null) => {
       if (!customer) throw new Error('A customer is required.');
@@ -324,12 +326,15 @@ export default function AddPaymentPage() {
         amount: paymentAmount,
         applications: effectiveApplications,
       };
-      return paymentService.createPayment(payload);
+      // A retry of an unchanged form reuses the key, so the server returns the
+      // record the first attempt made instead of creating a second one.
+      return paymentService.createPayment(payload, createKey.keyFor(JSON.stringify(payload)));
     },
     onError: () => {
       if (fromInvoiceId) queryClient.invalidateQueries({ queryKey: ['invoice', fromInvoiceId] });
     },
     onSuccess: async (payment, confirmedOverage) => {
+      createKey.reset();
       queryClient.invalidateQueries({ queryKey: ['payments'] });
       if (fromInvoiceId) {
         queryClient.invalidateQueries({ queryKey: ['invoice', fromInvoiceId] });

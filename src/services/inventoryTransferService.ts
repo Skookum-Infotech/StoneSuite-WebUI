@@ -2,6 +2,7 @@ import { tenantClient } from '@/api/tenantClient';
 import { withLines } from '@/lib/inventoryDocumentLines';
 import type { Transfer, TransferLine, TransferInput, TransferPage, DocHistoryEntry } from '@/types/inventory';
 import type { FilterClause, SortKey } from '@/types/tenant';
+import { idempotencyConfig } from '@/api/idempotency';
 
 export interface TransferSearchRequest {
   filters?: FilterClause[];
@@ -66,15 +67,15 @@ export const inventoryTransferService = {
       .get<{ success: boolean; transfer: TransferWire; nextStatuses?: string[] }>(`${BASE}/${uuid}`)
       .then((r) => unwrap(r.data)),
 
-  create: (payload: TransferInput): Promise<Transfer> =>
+  create: (payload: TransferInput, idempotencyKey?: string): Promise<Transfer> =>
     tenantClient
-      .post<{ success: boolean; transfer: TransferWire }>(BASE, payload)
+      .post<{ success: boolean; transfer: TransferWire }>(BASE, payload, idempotencyConfig(idempotencyKey))
       .then((r) => normalize(r.data.transfer)),
 
-  update: (uuid: string, payload: TransferInput): Promise<Transfer> =>
-    tenantClient
-      .patch<{ success: boolean; transfer: TransferWire }>(`${BASE}/${uuid}`, payload)
-      .then((r) => normalize(r.data.transfer)),
+  // Editable while DRFT; a status-locked edit surfaces the server's message.
+  // The reply is a message only, not the document — refetch to read it back.
+  update: (uuid: string, payload: TransferInput): Promise<void> =>
+    tenantClient.patch(`${BASE}/${uuid}`, payload).then(() => undefined),
 
   // A shipped transfer cannot be deleted — the server's message says to
   // receive it and transfer back; show it verbatim rather than paraphrasing.
