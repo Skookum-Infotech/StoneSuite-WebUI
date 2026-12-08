@@ -20,9 +20,11 @@ interface InvoicePayOnlineCardProps {
 }
 
 const PRIMARY =
-  'flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-stone-950 transition-opacity hover:opacity-90 disabled:opacity-60';
+  'flex w-full items-center justify-center gap-2 rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-stone-700 disabled:opacity-60';
 const SECONDARY =
-  'flex w-full items-center justify-center gap-2 rounded-lg border border-stone-600 px-4 py-2 text-xs font-semibold text-stone-200 transition-colors hover:bg-stone-800';
+  'flex w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-100';
+// The half circles bitten out of the slip's sides, in the page's own background.
+const NOTCH = 'absolute top-1/2 size-4 -translate-y-1/2 rounded-full border border-brand bg-stone-50';
 
 /**
  * Online payment for an unpaid invoice, through the tenant's own Stripe account: the
@@ -59,12 +61,21 @@ export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountD
     );
 
   return (
-    <section aria-labelledby={headingId} className="mb-4 rounded-2xl bg-stone-900 p-5 text-white shadow-lg ring-2 ring-brand">
-      <h2 id={headingId} className="text-xs font-semibold text-stone-300">Online Payment</h2>
-      <p className="mt-3 text-3xl font-bold tabular-nums break-words">{amountDue}</p>
-      <p className="text-xs text-stone-400">Balance due</p>
+    <section aria-labelledby={headingId} className="mb-4 overflow-hidden rounded-2xl border border-brand bg-white shadow-md">
+      <div className="bg-brand/15 px-5 pt-4 pb-3 text-center">
+        <h2 id={headingId} className="text-xs font-semibold text-stone-600">Online Payment</h2>
+        <p className="mt-2 text-3xl font-bold tabular-nums break-words text-stone-900">{amountDue}</p>
+        <p className="mt-0.5 text-xs text-stone-500">Balance due</p>
+      </div>
 
-      <div className="mt-4 space-y-2">
+      {/* Tear line, as on a payment slip. */}
+      <div aria-hidden="true" className="relative h-4">
+        <span className={`${NOTCH} -left-2`} />
+        <span className="absolute inset-x-4 top-1/2 border-t-2 border-dashed border-stone-200" />
+        <span className={`${NOTCH} -right-2`} />
+      </div>
+
+      <div className="space-y-1 px-4 pt-2">
         {url && isPortal && (
           <a href={url} aria-label="Pay this invoice online" className={PRIMARY}>
             <CreditCard className="size-4" aria-hidden="true" />
@@ -93,7 +104,7 @@ export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountD
         )}
       </div>
 
-      <p className="mt-3 flex items-center justify-center gap-1.5 text-2xs text-stone-400">
+      <p className="flex items-center justify-center gap-1.5 pt-2 pb-3 text-2xs text-stone-500">
         <Lock className="size-3" aria-hidden="true" />
         Secured by Stripe
       </p>

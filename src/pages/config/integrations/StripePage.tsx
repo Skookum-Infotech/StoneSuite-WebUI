@@ -11,7 +11,8 @@ import { DisconnectStripeDialog } from './DisconnectStripeDialog';
 import { INTEGRATION_RESOURCE, INTEGRATIONS_PATH } from './integrationsCatalog';
 import { StripeConnectionCard } from './StripeConnectionCard';
 import { StripeKeysForm } from './StripeKeysForm';
-import { StripeWebhookCard } from './StripeWebhookCard';
+import { StripeSavedKeys } from './StripeSavedKeys';
+import { StripeSetupGuide } from './StripeSetupGuide';
 
 const CARD = 'rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900';
 const STRIPE_LOGO = '/integrations/stripe.svg';
@@ -32,9 +33,11 @@ export default function StripePage() {
 
   const connect = useMutation({
     mutationFn: (keys: StripeKeys) => stripeService.connect(keys),
-    onSuccess: (next) => {
+    onSuccess: (next, keys) => {
+      const replaced = statusQ.data?.connected;
       apply(next);
-      toast.success('Stripe connected.');
+      if (!keys.secretKey) toast.success('Signing secret saved.');
+      else toast.success(replaced ? 'Stripe key replaced.' : 'Stripe connected.');
     },
   });
   const check = useMutation({
@@ -76,35 +79,42 @@ export default function StripePage() {
       ) : !status ? (
         <ErrorNote>{apiErrorMessage(statusQ.error, 'Failed to load the Stripe connection.')}</ErrorNote>
       ) : (
-        <div className="grid max-w-3xl gap-6">
-          {status.connected && (
-            <StripeConnectionCard
-              status={status}
-              canConfigure={canConfigure}
-              checking={check.isPending}
-              onCheck={() => check.mutate()}
-              onDisconnect={() => setConfirming(true)}
-            />
-          )}
-          <section aria-label="Stripe keys" className={CARD}>
-            <h2 className="mb-3 text-sm font-semibold text-stone-950 dark:text-white">
-              {status.connected ? 'Replace keys' : 'Connect your Stripe account'}
-            </h2>
-            {canConfigure ? (
-              <StripeKeysForm connected={status.connected} pending={connect.isPending} onSave={connect.mutateAsync} />
+        <div className="grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+          <div className="grid gap-6">
+            {status.connected ? (
+              <>
+                <StripeConnectionCard
+                  status={status}
+                  canConfigure={canConfigure}
+                  checking={check.isPending}
+                  onCheck={() => check.mutate()}
+                  onDisconnect={() => setConfirming(true)}
+                />
+                <StripeSavedKeys
+                  status={status}
+                  canConfigure={canConfigure}
+                  pending={connect.isPending}
+                  onSave={connect.mutateAsync}
+                  onClose={connect.reset}
+                />
+              </>
             ) : (
-              <ErrorNote role="status">
-                You don&apos;t have permission to connect Stripe — it requires Integration Configure access.
-              </ErrorNote>
+              <section aria-label="Stripe keys" className={CARD}>
+                <h2 className="mb-3 text-sm font-semibold text-stone-950 dark:text-white">Connect your Stripe account</h2>
+                {canConfigure ? (
+                  <StripeKeysForm variant="connect" pending={connect.isPending} onSave={connect.mutateAsync} />
+                ) : (
+                  <ErrorNote role="status">
+                    You don&apos;t have permission to connect Stripe — it requires Integration Configure access.
+                  </ErrorNote>
+                )}
+              </section>
             )}
-          </section>
-          <StripeWebhookCard status={status} />
-        </div>
-      )}
-
-      {Boolean(actionError) && (
-        <div className="mt-4 max-w-3xl">
-          <ErrorNote>{apiErrorMessage(actionError, 'The Stripe request failed.')}</ErrorNote>
+            {Boolean(actionError) && (
+              <ErrorNote>{apiErrorMessage(actionError, 'The Stripe request failed.')}</ErrorNote>
+            )}
+          </div>
+          <StripeSetupGuide status={status} />
         </div>
       )}
 

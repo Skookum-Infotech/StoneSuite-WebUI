@@ -75,4 +75,71 @@ describe('StripePage', () => {
     expect(await screen.findByText('Authentication error')).toBeInTheDocument();
     expect(screen.getByText('Stripe refused the saved key.')).toBeInTheDocument();
   });
+
+  it('shows the keys are saved and asks for nothing until Replace keys', async () => {
+    vi.mocked(stripeService.getStatus).mockResolvedValue(connected);
+    renderPage();
+    const saved = await screen.findByRole('region', { name: 'Stripe keys' });
+    expect(saved).toHaveTextContent('Your keys are saved');
+    expect(saved).toHaveTextContent('•••• a1b2');
+    expect(screen.queryByLabelText('Stripe secret key')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/webhook signing secret/i, { selector: 'input' })).not.toBeInTheDocument();
+  });
+
+  it('replaces the key only with a new one, then shows the new one as saved', async () => {
+    vi.mocked(stripeService.getStatus).mockResolvedValue(connected);
+    vi.mocked(stripeService.connect).mockResolvedValue({ ...connected, keyHint: 'z9y8' });
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace keys' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save new key' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/sk_ or rk_/);
+    expect(stripeService.connect).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText('Stripe secret key'), 'rk_test_new999');
+    await userEvent.click(screen.getByRole('button', { name: 'Save new key' }));
+    expect(stripeService.connect).toHaveBeenCalledWith({ secretKey: 'rk_test_new999', webhookSecret: '' });
+    expect(await screen.findByText('•••• z9y8')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Stripe secret key')).not.toBeInTheDocument();
+  });
+
+  it('leaves the saved key alone when replacing is cancelled', async () => {
+    vi.mocked(stripeService.getStatus).mockResolvedValue(connected);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace keys' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Stripe secret key')).not.toBeInTheDocument();
+    expect(stripeService.connect).not.toHaveBeenCalled();
+  });
+
+  it('adds a missing signing secret without asking for the key again', async () => {
+    vi.mocked(stripeService.getStatus).mockResolvedValue({
+      ...connected, ready: false, hasWebhookSecret: false, autoWebhook: false,
+    });
+    vi.mocked(stripeService.connect).mockResolvedValue(connected);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Add signing secret' }));
+    expect(screen.queryByLabelText('Stripe secret key')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Webhook signing secret'), 'whsec_abc');
+    await userEvent.click(screen.getByRole('button', { name: 'Save signing secret' }));
+    expect(stripeService.connect).toHaveBeenCalledWith({ secretKey: '', webhookSecret: 'whsec_abc' });
+  });
+
+  it('walks through adding the webhook by hand when StoneSuite cannot', async () => {
+    vi.mocked(stripeService.getStatus).mockResolvedValue({ ...notConnected, autoWebhook: false });
+    renderPage();
+    const guide = await screen.findByRole('region', { name: 'Setup guide' });
+    expect(guide).toHaveTextContent('Create restricted key');
+    expect(guide).toHaveTextContent('Create an event destination');
+    expect(guide).toHaveTextContent('Snapshot');
+    expect(guide).toHaveTextContent('checkout.session.async_payment_succeeded');
+    expect(guide).toHaveTextContent(URL_FOR_TENANT);
+  });
+
+  it('says there is no webhook work when StoneSuite sets it up', async () => {
+    vi.mocked(stripeService.getStatus).mockResolvedValue(notConnected);
+    renderPage();
+    const guide = await screen.findByRole('region', { name: 'Setup guide' });
+    expect(guide).toHaveTextContent('StoneSuite sets up the webhook for you');
+    expect(guide).not.toHaveTextContent('Create an event destination');
+  });
 });

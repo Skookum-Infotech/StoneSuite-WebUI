@@ -28,10 +28,7 @@ export function StripeConnectionCard({ status, canConfigure, checking, onCheck, 
         )}
       </h2>
       {refused && <p className="mt-1 text-xs text-red-700 dark:text-red-300">{status.message}</p>}
-      <p className="mt-1 text-xs text-stone-500">
-        Key ending {status.keyHint}.
-        {!live && ' No real money moves in test mode.'}
-      </p>
+      {!live && <p className="mt-1 text-xs text-stone-500">No real money moves in test mode.</p>}
       {canConfigure && (
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={onCheck} disabled={checking} aria-label="Test connection" className={BUTTON}>

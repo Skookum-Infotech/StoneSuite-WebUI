@@ -16,20 +16,20 @@ describe('stripeKeyMode', () => {
 });
 
 describe('stripeKeysSchema', () => {
-  const issues = (connected: boolean, secretKey: string, webhookSecret: string) => {
-    const result = stripeKeysSchema(connected).safeParse({ secretKey, webhookSecret });
+  const issues = (secretOnly: boolean, secretKey: string, webhookSecret: string) => {
+    const result = stripeKeysSchema(secretOnly).safeParse({ secretKey, webhookSecret });
     return result.success ? [] : result.error.issues.map((i) => String(i.path[0]));
   };
 
   it.each([
     ['a key alone connects', false, 'rk_test_abc', '', []],
     ['a key and signing secret', false, 'sk_test_abc', 'whsec_abc', []],
-    ['first connection needs a key', false, '', 'whsec_abc', ['secretKey']],
+    ['connecting or replacing needs a key', false, '', 'whsec_abc', ['secretKey']],
     ['a publishable key is refused', false, 'pk_test_abc', '', ['secretKey']],
     ['a signing secret has its own prefix', false, 'sk_test_abc', 'abc', ['webhookSecret']],
-    ['once connected the secret may change alone', true, '', 'whsec_abc', []],
-    ['once connected something must change', true, '', '', ['secretKey']],
-  ])('%s', (_name, connected, secretKey, webhookSecret, expected) => {
-    expect(issues(connected, secretKey, webhookSecret)).toEqual(expected);
+    ['the signing secret may change alone', true, '', 'whsec_abc', []],
+    ['changing the signing secret needs one', true, '', '', ['webhookSecret']],
+  ])('%s', (_name, secretOnly, secretKey, webhookSecret, expected) => {
+    expect(issues(secretOnly, secretKey, webhookSecret)).toEqual(expected);
   });
 });
