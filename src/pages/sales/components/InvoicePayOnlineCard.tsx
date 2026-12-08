@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, CreditCard, ExternalLink, Loader2 } from 'lucide-react';
+import { Copy, CreditCard, Loader2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { INVOICE_PAYABLE_STATUSES } from '@/lib/invoiceForm';
@@ -15,20 +15,22 @@ interface InvoicePayOnlineCardProps {
   canCreate: boolean;
   /** The balance still owed, already formatted in the invoice's currency. */
   amountDue: string;
+  /** What holds this spot when there is nothing to pay online. */
+  children?: ReactNode;
 }
 
 const PRIMARY =
-  'inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-stone-950 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60';
+  'flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-stone-950 transition-opacity hover:opacity-90 disabled:opacity-60';
 const SECONDARY =
-  'inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-700 shadow-sm transition-colors hover:bg-stone-50';
+  'flex w-full items-center justify-center gap-2 rounded-lg border border-stone-600 px-4 py-2 text-xs font-semibold text-stone-200 transition-colors hover:bg-stone-800';
 
 /**
- * Online payment for an unpaid invoice, through the tenant's own Stripe account: a
- * banner with a Pay Online button for the customer; open, copy or create the link for
- * staff. Renders nothing when there is nothing to pay or the tenant takes no online
- * payments.
+ * Online payment for an unpaid invoice, through the tenant's own Stripe account: the
+ * balance with a Pay Online button for the customer; open, copy or create the link for
+ * staff. Renders its children when there is nothing to pay or the tenant takes no
+ * online payments. The links stay in this tab so Stripe can bring the payer back.
  */
-export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountDue }: InvoicePayOnlineCardProps) {
+export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountDue, children }: InvoicePayOnlineCardProps) {
   const qc = useQueryClient();
   const headingId = useId();
   const payable = INVOICE_PAYABLE_STATUSES.has(statusCode);
@@ -48,7 +50,7 @@ export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountD
 
   const url = linkQ.data?.url;
   const isPortal = isPortalSession();
-  if (!payable || !linkQ.data?.enabled || (!url && (isPortal || !canCreate))) return null;
+  if (!payable || !linkQ.data?.enabled || (!url && (isPortal || !canCreate))) return <>{children}</>;
 
   const copy = () =>
     navigator.clipboard.writeText(url ?? '').then(
@@ -56,37 +58,27 @@ export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountD
       () => toast.error('Could not copy the link.'),
     );
 
-  const hint = !url ? 'no payment link yet' : isPortal ? 'pay securely through Stripe' : 'your customer can pay through Stripe';
-
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex shrink-0 flex-col gap-3 border-b border-l-4 border-stone-200 border-l-brand bg-brand/10 px-5 py-3 sm:flex-row sm:items-center sm:justify-between 3xl:px-12 4xl:px-16"
-    >
-      <div className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-stone-950">
-          <CreditCard className="size-4" aria-hidden="true" />
-        </span>
-        <div>
-          <h2 id={headingId} className="text-sm font-semibold text-stone-900">Online Payment</h2>
-          <p className="text-xs text-stone-600">{amountDue} due · {hint}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
+    <section aria-labelledby={headingId} className="mb-4 rounded-2xl bg-stone-900 p-5 text-white shadow-lg ring-2 ring-brand">
+      <h2 id={headingId} className="text-xs font-semibold text-stone-300">Online Payment</h2>
+      <p className="mt-3 text-3xl font-bold tabular-nums break-words">{amountDue}</p>
+      <p className="text-xs text-stone-400">Balance due</p>
+
+      <div className="mt-4 space-y-2">
         {url && isPortal && (
-          <a href={url} target="_blank" rel="noopener noreferrer" aria-label="Pay this invoice online" className={PRIMARY}>
+          <a href={url} aria-label="Pay this invoice online" className={PRIMARY}>
             <CreditCard className="size-4" aria-hidden="true" />
             Pay Online
           </a>
         )}
         {url && !isPortal && (
           <>
-            <a href={url} target="_blank" rel="noopener noreferrer" aria-label="Open the payment page" className={PRIMARY}>
-              <ExternalLink className="size-4" aria-hidden="true" />
+            <a href={url} aria-label="Open the payment page" className={PRIMARY}>
+              <CreditCard className="size-4" aria-hidden="true" />
               Open payment page
             </a>
             <button type="button" onClick={copy} aria-label="Copy payment link" className={SECONDARY}>
-              <Copy className="size-4" aria-hidden="true" />
+              <Copy className="size-3.5" aria-hidden="true" />
               Copy payment link
             </button>
           </>
@@ -100,6 +92,11 @@ export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountD
           </button>
         )}
       </div>
+
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-2xs text-stone-400">
+        <Lock className="size-3" aria-hidden="true" />
+        Secured by Stripe
+      </p>
     </section>
   );
 }

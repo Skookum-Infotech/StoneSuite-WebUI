@@ -18,7 +18,9 @@ function renderCard(statusCode = 'SENT', canCreate = true) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <InvoicePayOnlineCard invoiceId="inv-1" statusCode={statusCode} canCreate={canCreate} amountDue="$15,625.00" />
+      <InvoicePayOnlineCard invoiceId="inv-1" statusCode={statusCode} canCreate={canCreate} amountDue="$15,625.00">
+        <p>Usual card</p>
+      </InvoicePayOnlineCard>
     </QueryClientProvider>,
   );
 }
@@ -30,28 +32,33 @@ describe('InvoicePayOnlineCard', () => {
     vi.mocked(stripeService.createPayLink).mockReset();
   });
 
-  it('gives a customer a Pay Online link', async () => {
+  // Same tab, so Stripe can bring the payer back to where they started.
+  it('gives a customer a Pay Online link in the same tab', async () => {
     vi.mocked(isPortalSession).mockReturnValue(true);
     vi.mocked(stripeService.getPayLink).mockResolvedValue({ enabled: true, url: LINK });
     renderCard('SENT', false);
     const link = await screen.findByRole('link', { name: /pay this invoice online/i });
     expect(link).toHaveAttribute('href', LINK);
-    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).not.toHaveAttribute('target');
     expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
   it('lets staff open and copy the link', async () => {
     vi.mocked(stripeService.getPayLink).mockResolvedValue({ enabled: true, url: LINK });
     renderCard();
-    expect(await screen.findByRole('link', { name: /open the payment page/i })).toHaveAttribute('href', LINK);
+    const link = await screen.findByRole('link', { name: /open the payment page/i });
+    expect(link).toHaveAttribute('href', LINK);
+    expect(link).not.toHaveAttribute('target');
     expect(screen.getByRole('button', { name: /copy payment link/i })).toBeInTheDocument();
   });
 
-  it('says how much is due in a labelled section', async () => {
+  it('says how much is due, in place of the usual card', async () => {
     vi.mocked(stripeService.getPayLink).mockResolvedValue({ enabled: true, url: LINK });
     renderCard();
     const section = await screen.findByRole('region', { name: /online payment/i });
-    expect(section).toHaveTextContent('$15,625.00 due');
+    expect(section).toHaveTextContent('$15,625.00');
+    expect(section).toHaveTextContent('Balance due');
+    expect(screen.queryByText('Usual card')).not.toBeInTheDocument();
   });
 
   it('creates a missing link on request', async () => {
@@ -62,16 +69,17 @@ describe('InvoicePayOnlineCard', () => {
     expect(await screen.findByRole('link', { name: /open the payment page/i })).toHaveAttribute('href', LINK);
   });
 
-  it('shows nothing when the tenant takes no online payments', async () => {
+  it('leaves the usual card when the tenant takes no online payments', async () => {
     vi.mocked(stripeService.getPayLink).mockResolvedValue({ enabled: false, url: '' });
-    const { container } = renderCard();
+    renderCard();
     await waitFor(() => expect(stripeService.getPayLink).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByText('Usual card')).toBeInTheDocument();
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
   it.each(['DRFT', 'PAID', 'VOID'])('asks nothing for a %s invoice', (statusCode) => {
-    const { container } = renderCard(statusCode);
-    expect(container).toBeEmptyDOMElement();
+    renderCard(statusCode);
+    expect(screen.getByText('Usual card')).toBeInTheDocument();
     expect(stripeService.getPayLink).not.toHaveBeenCalled();
   });
 });

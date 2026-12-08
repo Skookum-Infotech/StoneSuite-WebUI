@@ -270,14 +270,22 @@ describe('InvoiceDetailPage send to customer', () => {
 });
 
 describe('InvoiceDetailPage online payment', () => {
-  it('shows it once, above the tabs, where every screen width can see it', async () => {
+  const sent = () => invoice({ status: 'Sent', statusCode: 'SENT' });
+
+  it('replaces the progress bar at the top of the sidebar while money is due', async () => {
     vi.mocked(stripeService.getPayLink).mockResolvedValueOnce({ enabled: true, url: 'https://buy.stripe.com/test_abc' });
-    vi.mocked(invoiceService.getInvoice).mockResolvedValue(invoice({ status: 'Sent', statusCode: 'SENT' }));
+    vi.mocked(invoiceService.getInvoice).mockResolvedValue(sent());
     renderPage();
 
-    const section = await screen.findByRole('region', { name: /online payment/i });
+    expect((await screen.findAllByRole('region', { name: /online payment/i })).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('list', { name: 'Progress Bar' })).toHaveLength(0);
+  });
 
-    expect(screen.getAllByRole('region', { name: /online payment/i })).toHaveLength(1);
-    expect(section.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it('keeps the progress bar when there is nothing to pay online', async () => {
+    vi.mocked(invoiceService.getInvoice).mockResolvedValue(sent());
+    renderPage();
+
+    expect((await screen.findAllByRole('list', { name: 'Progress Bar' })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('region', { name: /online payment/i })).not.toBeInTheDocument();
   });
 });

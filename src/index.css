@@ -16,6 +16,33 @@
     0% { transform: scale(0.9); opacity: 0.7; }
     70%, 100% { transform: scale(1.5); opacity: 0; }
   }
+
+  /* Payment success: the disc lands, a ring spreads from it, the tick draws. */
+  --animate-success-pop: success-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  --animate-success-ring: success-ring 1s ease-out 0.35s 2 both;
+  --animate-success-tick: success-tick 0.4s ease-out 0.4s both;
+  --animate-success-rise: success-rise 0.4s ease-out 0.6s both;
+  --animate-success-bar: success-bar 2.5s linear both;
+  @keyframes success-pop {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+  @keyframes success-ring {
+    from { transform: scale(1); opacity: 0.5; }
+    to { transform: scale(1.9); opacity: 0; }
+  }
+  @keyframes success-tick {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes success-rise {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes success-bar {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
 }
 
 /* ── Fluid sidebar width ────────────────────────────────────────────────────
