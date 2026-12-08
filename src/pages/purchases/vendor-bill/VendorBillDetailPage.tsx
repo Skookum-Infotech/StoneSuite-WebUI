@@ -34,6 +34,8 @@ import { DangerZoneCard, DangerZoneAction } from '@/components/tenant/DangerZone
 import { VendorBillStatusControl } from './components/VendorBillStatusControl';
 import { ConfirmVendorBillStatusDialog } from './components/ConfirmVendorBillStatusDialog';
 import { WorkflowCard } from '@/components/tenant/WorkflowCard';
+import { RampSyncBadge } from '@/components/tenant/RampSyncBadge';
+import { useRampOpenSync } from '@/hooks/useRampOpenSync';
 import { SalesDetailSidebar } from '@/pages/sales/components/SalesDetailSidebar';
 import { formatDateValue } from '@/lib/dateUtils';
 import { formatMoney, currencyCodeFor } from '@/lib/formatMoney';
@@ -61,6 +63,7 @@ function fmtDate(iso?: string): string {
 }
 
 export default function VendorBillDetailPage() {
+  useRampOpenSync();
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -243,7 +246,12 @@ export default function VendorBillDetailPage() {
         title={bill.vendorBillNumber || 'Vendor Bill'}
         subtitle={bill.vendor.name}
         recordNumber={bill.vendorBillNumber}
-        statusBadge={<Badge color={color}>{bill.status}</Badge>}
+        statusBadge={(
+          <>
+            <Badge color={color}>{bill.status}</Badge>
+            <RampSyncBadge entityType="vendor_bill" recordId={id} />
+          </>
+        )}
         actions={(
           <>
           {canRecordPayment && VB_PAYABLE_STATUSES.has(bill.statusCode) && bill.balanceDue > 0 && (

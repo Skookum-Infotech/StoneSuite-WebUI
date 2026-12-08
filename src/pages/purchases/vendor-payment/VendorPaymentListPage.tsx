@@ -1,9 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { Wallet, Plus } from 'lucide-react';
+import { useRampOpenSync } from '@/hooks/useRampOpenSync';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { VendorPaymentTable } from './components/VendorPaymentTable';
 
 export default function VendorPaymentListPage() {
+  useRampOpenSync();
   const navigate = useNavigate();
   const { hasPermission, isLoading } = useUserPermissions();
   const canCreate = isLoading || hasPermission('vendor_payment', 'create');

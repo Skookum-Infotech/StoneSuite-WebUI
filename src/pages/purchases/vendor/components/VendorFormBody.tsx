@@ -7,7 +7,7 @@ import {
   VENDOR_PERSON_IDENTITY_FIELDS, VENDOR_PERSON_DETAIL_FIELDS,
   VENDOR_ORG_IDENTITY_FIELDS, VENDOR_ORG_LIFECYCLE_FIELDS,
   VENDOR_CONTACT_FIELDS, VENDOR_CONTACT_POINT_FIELDS, VENDOR_IDENTIFIER_FIELDS,
-  VENDOR_RECOGNITION_FIELDS, VENDOR_COMMERCE_FIELDS, VENDOR_COMPLIANCE_FIELDS,
+  VENDOR_RECOGNITION_FIELDS, VENDOR_COMMERCE_FIELDS, VENDOR_COMPLIANCE_FIELDS, vendorCountryId,
 } from '@/lib/vendorForm';
 import { ACCEPTED_PAYMENT_METHODS, type AcceptedPaymentMethod, type VendorType } from '@/types/vendor';
 import { VendorSectionGrid } from './VendorFormFields';
@@ -70,6 +70,14 @@ export function VendorFormBody({ vendorType, data, set, lookups, showErrors }: {
     ? (data.accepted_payment_methods as AcceptedPaymentMethod[])
     : [];
 
+  const countryId = vendorCountryId(data, lookups);
+  const contactFields = VENDOR_CONTACT_FIELDS.map((f) => (f.key === 'state_id' ? { ...f, countryId } : f));
+  // A state belongs to one country, so changing the country drops it.
+  const setContact = (key: string, value: unknown) => {
+    set(key, value);
+    if (key === 'country_id' && value !== countryId) set('state_id', '');
+  };
+
   let index = 0;
 
   return (
@@ -96,7 +104,7 @@ export function VendorFormBody({ vendorType, data, set, lookups, showErrors }: {
 
       <ModernSection title="Contact & Location" index={index++}>
         <div className="space-y-4">
-          <VendorSectionGrid fields={VENDOR_CONTACT_FIELDS} data={data} set={set} maxCols={2} showErrors={showErrors} />
+          <VendorSectionGrid fields={contactFields} data={{ ...data, country_id: countryId }} set={setContact} lookups={lookups} maxCols={2} showErrors={showErrors} />
           <SubGroupLabel>Primary Contact Point</SubGroupLabel>
           <VendorSectionGrid fields={VENDOR_CONTACT_POINT_FIELDS} data={data} set={set} maxCols={3} showErrors={showErrors} />
         </div>

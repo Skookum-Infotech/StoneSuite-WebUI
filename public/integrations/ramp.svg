@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ramp">
+  <!-- Traced from a reference image of the Ramp mark. Ramp is a trademark of its owner. -->
+  <rect width="512" height="512" rx="96" fill="#E4F221"/>
+  <path fill="#1C1B17" d="M317 128.5 L357 167.5 C351 274 262 363 155 370.5 L115 330.5 C219 323 311 236 317 128.5 Z"/>
+  <path fill="#1C1B17" d="M294 330.5 H356.5 L395 370.5 H242.5 C263 357 281 344 294 330.5 Z"/>
+</svg>

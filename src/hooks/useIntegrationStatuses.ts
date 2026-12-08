@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { HUBSPOT_STATUS_KEY } from '@/lib/hubspotQuery';
 import { QUICKBOOKS_STATUS_KEY } from '@/lib/quickbooksQuery';
+import { RAMP_STATUS_KEY } from '@/lib/rampQuery';
 import { SALESFORCE_STATUS_KEY } from '@/lib/salesforceQuery';
 import { hubspotService } from '@/services/hubspotService';
 import { quickbooksService } from '@/services/quickbooksService';
+import { rampService } from '@/services/rampService';
 import { salesforceService } from '@/services/salesforceService';
 
 /** What a tile on the Integrations hub says about its integration. */
@@ -25,5 +27,11 @@ export function useIntegrationStatuses(): Record<string, IntegrationState> {
   const quickbooks = useQuery({ queryKey: QUICKBOOKS_STATUS_KEY, queryFn: quickbooksService.getStatus });
   const hubspot = useQuery({ queryKey: HUBSPOT_STATUS_KEY, queryFn: hubspotService.getStatus });
   const salesforce = useQuery({ queryKey: SALESFORCE_STATUS_KEY, queryFn: salesforceService.getStatus });
-  return { quickbooks: stateOf(quickbooks), hubspot: stateOf(hubspot), salesforce: stateOf(salesforce) };
+  const ramp = useQuery({ queryKey: RAMP_STATUS_KEY, queryFn: rampService.getStatus });
+  return {
+    quickbooks: stateOf(quickbooks),
+    hubspot: stateOf(hubspot),
+    salesforce: stateOf(salesforce),
+    ramp: stateOf(ramp),
+  };
 }

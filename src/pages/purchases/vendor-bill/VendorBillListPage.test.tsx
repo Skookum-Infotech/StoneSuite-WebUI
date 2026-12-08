@@ -10,6 +10,7 @@ vi.mock('react-router-dom', async () => ({
 }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/hooks/useAIStatus', () => ({ useAIStatus: vi.fn() }));
+vi.mock('@/hooks/useRampOpenSync', () => ({ useRampOpenSync: vi.fn() }));
 vi.mock('@/components/tenant/documentExtraction/PendingDocumentsChip', () => ({
   PendingDocumentsChip: ({ docType }: { docType: string }) => <span>pending chip {docType}</span>,
 }));

@@ -61,7 +61,11 @@ function ChipList({ items, emptyLabel }: { items: string[]; emptyLabel: ReactNod
 // Read-only field layout for the Vendor Detail page's Overview tab — mirrors
 // SalesOrderDetailPage's ModernSection + ReadonlyField pattern, branching on
 // vendorType the same way VendorFormBody does for the Add/Edit forms.
-export function VendorOverviewTab({ vendor, countryName, countryCode }: { vendor: Vendor; countryName?: string; countryCode?: string }) {
+export function VendorOverviewTab({ vendor, countryName, countryCode, region }: {
+  vendor: Vendor; countryName?: string; countryCode?: string;
+  /** Where the vendor is, read from its state. countryName above is a person's nationality. */
+  region?: { state?: string; country?: string };
+}) {
   const isPerson = vendor.vendorType !== 'Organization'; // an Employee vendor reads like a person
   const associatedBrands = vendor.associatedBrands ?? [];
   const acceptedPaymentMethods = vendor.acceptedPaymentMethods ?? [];
@@ -116,6 +120,8 @@ export function VendorOverviewTab({ vendor, countryName, countryCode }: { vendor
             <ReadonlyField label="Email Address" value={vendor.email} />
             <ReadonlyField label="Fax Number" value={vendor.faxNumber} />
             <ReadonlyField label="Physical Address" value={vendor.physicalAddress} full multiline />
+            <ReadonlyField label="Country" value={region?.country} />
+            <ReadonlyField label="State / Province" value={region?.state} />
           </div>
           <p className="pt-1 text-2xs font-semibold uppercase tracking-wider text-stone-500">Primary Contact Point</p>
           <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">

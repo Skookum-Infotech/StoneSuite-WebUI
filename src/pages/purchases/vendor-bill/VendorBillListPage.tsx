@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FileCheck, Plus } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useAIStatus } from '@/hooks/useAIStatus';
+import { useRampOpenSync } from '@/hooks/useRampOpenSync';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { UploadDocumentButton } from '@/components/tenant/UploadDocumentButton';
 import { CreateFromDocumentDialog } from '@/components/tenant/documentExtraction/CreateFromDocumentDialog';
@@ -12,6 +13,7 @@ import { uploadDisabledReason } from '@/lib/documentUploadAvailability';
 import { VendorBillTable } from './components/VendorBillTable';
 
 export default function VendorBillListPage() {
+  useRampOpenSync();
   const navigate = useNavigate();
   // A customer-portal session never creates vendor bills; hide the whole flow.
   const isCustomer = useAuthStore((s) => s.kind === 'portal');

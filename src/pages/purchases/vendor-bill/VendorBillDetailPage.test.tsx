@@ -17,6 +17,8 @@ vi.mock('@/hooks/useUserPermissions', () => ({ useUserPermissions: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Not under test — the tabs and the send dialog fetch their own data.
 vi.mock('./components/BillPaymentsTab', () => ({ BillPaymentsTab: () => null }));
+vi.mock('@/hooks/useRampOpenSync', () => ({ useRampOpenSync: vi.fn() }));
+vi.mock('@/components/tenant/RampSyncBadge', () => ({ RampSyncBadge: () => null }));
 vi.mock('./components/VendorBillAuditTab', () => ({ VendorBillAuditTab: () => null }));
 vi.mock('@/components/crm/CrmSubTabsPanel', () => ({ FilesContent: () => null }));
 
