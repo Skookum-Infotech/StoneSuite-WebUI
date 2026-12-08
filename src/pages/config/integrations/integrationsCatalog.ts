@@ -57,6 +57,14 @@ export const INTEGRATIONS: IntegrationEntry[] = [
     to: `${INTEGRATIONS_PATH}/ramp`,
     logo: '/integrations/ramp.svg',
   },
+  {
+    id: 'stripe',
+    name: 'Stripe',
+    description: 'Let customers pay invoices online into your own Stripe account, recorded automatically.',
+    category: 'Payments',
+    to: `${INTEGRATIONS_PATH}/stripe`,
+    logo: '/integrations/stripe.svg',
+  },
 ];
 
 /** The entries grouped by category, in first-seen order. */
