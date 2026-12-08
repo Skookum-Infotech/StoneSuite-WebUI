@@ -57,8 +57,9 @@ export function VendorField({ field, value, set, lookups, showError }: {
             required={field.required}
             value={str}
             onChange={(e) => set(field.key, e.target.value)}
-            className={fieldCls}
+            className={invalid ? fieldErrorCls : fieldCls}
             aria-label={field.label}
+            aria-invalid={invalid}
           >
             <option value="">— Select —</option>
             {lookupRows

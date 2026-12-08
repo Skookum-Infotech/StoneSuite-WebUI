@@ -40,7 +40,10 @@ export const VENDOR_CONTACT_FIELDS: VendorFormField[] = [
     key: 'physical_address', label: 'Physical Address', type: 'textarea', rows: 3,
     colSpanFull: true, placeholder: '123 Main Street, Suite 100, City, State, Zip',
   },
-  { key: 'state_id', label: 'State (US)', type: 'select', lookupKey: 'states', countryCode: DEFAULT_COUNTRY_CODE },
+  {
+    key: 'state_id', label: 'State (US)', type: 'select', required: true,
+    lookupKey: 'states', countryCode: DEFAULT_COUNTRY_CODE,
+  },
 ];
 
 /** The rows a lookup field offers; null for a field with its own fixed options. */
@@ -154,6 +157,7 @@ export function validateVendorForm(data: Record<string, unknown>): VendorFieldEr
   if (contactEmail && !isValidEmail(contactEmail)) {
     errors.push({ key: 'contact_point_email', label: 'Contact Email' });
   }
+  if (!String(data.state_id ?? '').trim()) errors.push({ key: 'state_id', label: 'State (US)' });
 
   if (isInvalidPhoneValue(String(data.fax_number ?? ''))) {
     errors.push({ key: 'fax_number', label: 'Fax Number' });

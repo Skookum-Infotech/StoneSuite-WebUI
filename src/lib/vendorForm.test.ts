@@ -32,7 +32,7 @@ describe('vendorNameForDuplicateCheck', () => {
 });
 
 describe('validateVendorForm email (required)', () => {
-  const emailBase = { ...vendorDefaults(), legal_name: 'Acme' };
+  const emailBase = { ...vendorDefaults(), legal_name: 'Acme', state_id: '10' };
   const emailKeys = (d: Record<string, unknown>) => validateVendorForm(d).map((e) => e.key);
   it.each([
     ['missing', {}, ['email']],
@@ -68,5 +68,18 @@ describe('vendor state', () => {
   it('reads the state back into the form', () => {
     expect(fromVendor({ vendorType: 'Organization', stateId: 10 } as Vendor).state_id).toBe('10');
     expect(fromVendor({ vendorType: 'Organization' } as Vendor).state_id).toBe('');
+  });
+});
+
+describe('validateVendorForm state (required)', () => {
+  const filled = { ...vendorDefaults(), legal_name: 'Acme', given_name: 'Jane', family_name: 'Doe', email: 'a@b.com' };
+
+  it.each([
+    ['Organization without one', {}, ['state_id']],
+    ['Person without one', { vendor_type: 'Person' }, ['state_id']],
+    ['blank', { state_id: '' }, ['state_id']],
+    ['chosen', { state_id: '10' }, []],
+  ])('%s', (_name, extra, expected) => {
+    expect(validateVendorForm({ ...filled, ...extra }).map((e) => e.key)).toEqual(expected);
   });
 });
