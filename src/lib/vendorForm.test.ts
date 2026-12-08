@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  fromVendor, toCreatePayload, validateVendorForm, vendorDefaults, vendorLookupRows, vendorNameForDuplicateCheck,
+  fromVendor, toCreatePayload, validateVendorForm, vendorCountryId, vendorDefaults, vendorLookupRows, vendorNameForDuplicateCheck,
 } from './vendorForm';
 import type { CrmLookups } from '@/services/lookupService';
 import type { Vendor } from '@/types/vendor';
@@ -53,9 +53,17 @@ describe('vendor state', () => {
   } as unknown as CrmLookups;
 
   it("offers only the asked country's states", () => {
-    expect(vendorLookupRows({ lookupKey: 'states', countryCode: 'US' }, lookups)?.map((r) => r.name)).toEqual(['Texas']);
+    expect(vendorLookupRows({ lookupKey: 'states', countryId: '2' }, lookups)?.map((r) => r.name)).toEqual(['Ontario']);
     expect(vendorLookupRows({ lookupKey: 'countries' }, lookups)).toHaveLength(2);
     expect(vendorLookupRows({}, lookups)).toBeNull();
+  });
+
+  it.each([
+    ['the US for a new vendor', {}, '1'],
+    ["the saved state's country", { state_id: '20' }, '2'],
+    ['the one picked, over the saved state', { country_id: '1', state_id: '20' }, '1'],
+  ])('shows the states of %s', (_name, data, want) => {
+    expect(vendorCountryId(data, lookups)).toBe(want);
   });
 
   it.each([
