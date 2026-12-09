@@ -8,6 +8,7 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { quickbooksService } from '@/services/quickbooksService';
 import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY } from '@/lib/quickbooksQuery';
 import { DisconnectQuickBooksDialog } from './DisconnectQuickBooksDialog';
+import { ConnectionLostNotice } from './ConnectionLostNotice';
 import { INTEGRATIONS, INTEGRATIONS_PATH } from './integrationsCatalog';
 import { QuickBooksActivityList } from './QuickBooksActivityList';
 import { QuickBooksConnectionCard } from './QuickBooksConnectionCard';
@@ -53,7 +54,11 @@ export default function QuickBooksPage() {
     mutationFn: quickbooksService.check,
     onSuccess: (r) => toast.success(`QuickBooks answered: ${r.companyName || 'connection is working'}.`),
     // Success or failure, the backend logged the attempt.
-    onSettled: () => void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: QUICKBOOKS_LOG_KEY });
+      // A refused check marks the connection lost; a working one clears the mark.
+      void qc.invalidateQueries({ queryKey: QUICKBOOKS_STATUS_KEY });
+    },
   });
 
   const status = statusQ.data;
@@ -83,6 +88,15 @@ export default function QuickBooksPage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="space-y-6">
+          {status.lostAt && (
+            <ConnectionLostNotice
+              appName="QuickBooks"
+              lostAt={status.lostAt}
+              canConfigure={canConfigure}
+              reconnecting={connect.isPending}
+              onReconnect={() => connect.mutate()}
+            />
+          )}
           <div className="grid items-stretch gap-6 xl:grid-cols-2">
             <QuickBooksConnectionCard
               status={status}

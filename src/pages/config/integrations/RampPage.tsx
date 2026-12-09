@@ -7,6 +7,7 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { RAMP_RECORD_STATUS_KEY, RAMP_STATUS_KEY } from '@/lib/rampQuery';
 import { rampService } from '@/services/rampService';
 import { DisconnectRampDialog } from './DisconnectRampDialog';
+import { ConnectionLostNotice } from './ConnectionLostNotice';
 import { INTEGRATION_RESOURCE, INTEGRATIONS_PATH } from './integrationsCatalog';
 import { RampActivityList } from './RampActivityList';
 import { RampConnectionCard } from './RampConnectionCard';
@@ -51,6 +52,8 @@ export default function RampPage() {
   const check = useMutation({
     mutationFn: rampService.check,
     onSuccess: () => toast.success('Ramp answered: the connection is working.'),
+    // A refused check marks the connection lost; a working one clears the mark.
+    onSettled: () => void qc.invalidateQueries({ queryKey: RAMP_STATUS_KEY }),
   });
 
   const status = statusQ.data;
@@ -79,6 +82,15 @@ export default function RampPage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="grid max-w-5xl gap-6">
+          {status.lostAt && (
+            <ConnectionLostNotice
+              appName="Ramp"
+              lostAt={status.lostAt}
+              canConfigure={canConfigure}
+              reconnecting={connect.isPending}
+              onReconnect={() => connect.mutate()}
+            />
+          )}
           <RampConnectionCard
             status={status}
             canConfigure={canConfigure}

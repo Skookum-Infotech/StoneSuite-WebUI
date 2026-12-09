@@ -11,6 +11,12 @@ export interface HubSpotStatus {
   scopes?: string[];
   connectedAt?: string;
   connectedBy?: string;
+  /**
+   * When the provider first refused this connection — StoneSuite was removed on the
+   * provider's side, or the grant expired. `connected` stays true (the server still
+   * holds the connection) but nothing syncs until someone reconnects.
+   */
+  lostAt?: string;
   /** Scopes StoneSuite now asks for that this connection lacks; reconnecting grants them. */
   missingScopes?: string[];
   /** Records are pushed a few seconds after they change, and HubSpot contact edits come back. */

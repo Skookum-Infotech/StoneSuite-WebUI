@@ -13,10 +13,6 @@ vi.mock('@/services/hubspotService', () => ({ hubspotService: { getStatus: getHu
 vi.mock('@/services/rampService', () => ({
   rampService: { getStatus: vi.fn().mockResolvedValue({ configured: true, connected: true, autoSync: false }) },
 }));
-vi.mock('@/services/integrationRulesService', () => ({
-  integrationRulesService: { list: vi.fn().mockResolvedValue({ rules: [], connected: [] }), set: vi.fn() },
-}));
-vi.mock('@/hooks/useUserPermissions', () => ({ useUserPermissions: () => ({ hasPermission: () => true }) }));
 
 const base: QuickBooksStatus = { configured: true, environment: 'sandbox', connected: true, autoSync: true };
 const hubspotBase: HubSpotStatus = { configured: true, connected: true };
@@ -44,6 +40,8 @@ describe('IntegrationsPage', () => {
     [{ ...base }, 'Connected'],
     [{ ...base, connected: false }, 'Not connected'],
     [{ ...base, configured: false, connected: false }, 'Not set up on this server'],
+    // Removed from inside QuickBooks: the server still holds the row, but QuickBooks refuses it.
+    [{ ...base, lostAt: '2026-12-09T10:00:00Z' }, 'Disconnected on their side. Reconnect'],
   ])('shows the QuickBooks tile as %j -> %s', async (status, label) => {
     getStatus.mockResolvedValue(status);
     renderHub();
@@ -72,6 +70,15 @@ describe('IntegrationsPage', () => {
     expect(hs).toHaveAttribute('href', '/config/integrations/hubspot');
     const ramp = await screen.findByRole('link', { name: /Ramp: Connected/ });
     expect(ramp).toHaveAttribute('href', '/config/integrations/ramp');
+  });
+
+  it('links to Sync options from the top right', async () => {
+    getStatus.mockResolvedValue(base);
+    renderHub();
+    expect(await screen.findByRole('link', { name: 'Open sync options' })).toHaveAttribute(
+      'href',
+      '/config/integrations/sync-options',
+    );
   });
 
   it('says the status is unavailable when the lookup fails', async () => {
