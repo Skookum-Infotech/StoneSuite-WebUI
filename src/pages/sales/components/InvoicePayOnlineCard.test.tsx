@@ -90,28 +90,32 @@ describe('InvoicePayOnlineCard', () => {
   });
 
   describe('with both Stripe and Square connected', () => {
-    it('lets a customer choose between the two', async () => {
+    it('shows one pay button and a switch between the providers', async () => {
       vi.mocked(isPortalSession).mockReturnValue(true);
       vi.mocked(payLinkService.getPayLinks).mockResolvedValue({ providers: [stripe(), square()] });
       renderCard('SENT', false);
       expect(await screen.findByRole('link', { name: 'Pay by card (Stripe)' })).toHaveAttribute('href', STRIPE_LINK);
+      expect(screen.queryByRole('link', { name: 'Pay with Square' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('radio', { name: 'Square' }));
       expect(screen.getByRole('link', { name: 'Pay with Square' })).toHaveAttribute('href', SQUARE_LINK);
       expect(screen.getByRole('region', { name: /online payment/i })).toHaveTextContent('Secured by Stripe and Square');
     });
 
-    it('gives staff each link to open and copy', async () => {
+    it('gives staff the chosen provider link to open and copy', async () => {
       vi.mocked(payLinkService.getPayLinks).mockResolvedValue({ providers: [stripe(), square()] });
       renderCard();
       expect(await screen.findByRole('link', { name: 'Open the Stripe payment page' })).toHaveAttribute('href', STRIPE_LINK);
+      await userEvent.click(screen.getByRole('radio', { name: 'Square' }));
       expect(screen.getByRole('link', { name: 'Open the Square payment page' })).toHaveAttribute('href', SQUARE_LINK);
       expect(screen.getByRole('button', { name: 'Copy Square payment link' })).toBeInTheDocument();
     });
 
-    it('creates only the missing provider\'s link', async () => {
+    it('creates only the chosen provider missing link', async () => {
       vi.mocked(payLinkService.getPayLinks).mockResolvedValue({ providers: [stripe(), square('')] });
       vi.mocked(payLinkService.createPayLink).mockResolvedValue({ providers: [stripe(), square()] });
       renderCard();
-      await userEvent.click(await screen.findByRole('button', { name: 'Create Square payment link' }));
+      await userEvent.click(await screen.findByRole('radio', { name: 'Square' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Create Square payment link' }));
       expect(payLinkService.createPayLink).toHaveBeenCalledWith('inv-1', 'square');
       expect(await screen.findByRole('link', { name: 'Open the Square payment page' })).toBeInTheDocument();
     });
@@ -121,7 +125,7 @@ describe('InvoicePayOnlineCard', () => {
       vi.mocked(payLinkService.getPayLinks).mockResolvedValue({ providers: [square()] });
       renderCard('SENT', false);
       expect(await screen.findByRole('link', { name: /pay this invoice online/i })).toHaveAttribute('href', SQUARE_LINK);
-      expect(screen.queryByText(/choose how to pay/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
     });
   });
 });

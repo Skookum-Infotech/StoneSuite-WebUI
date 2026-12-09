@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { payLinkService } from '@/services/payLinkService';
 import { isPortalSession } from '@/store/useAuthStore';
 import type { PayProvider } from '@/types/payLink';
 import { PayProviderActions } from './PayProviderActions';
+import { PayProviderPicker } from './PayProviderPicker';
 
 interface InvoicePayOnlineCardProps {
   invoiceId: string;
@@ -34,6 +35,7 @@ const PROVIDER_NAME: Record<PayProvider, string> = { stripe: 'Stripe', square: '
 export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountDue, children }: InvoicePayOnlineCardProps) {
   const qc = useQueryClient();
   const headingId = useId();
+  const [choice, setChoice] = useState<PayProvider | null>(null);
   const payable = INVOICE_PAYABLE_STATUSES.has(statusCode);
   const linksQ = useQuery({
     queryKey: payLinkKey(invoiceId),
@@ -54,6 +56,8 @@ export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountD
   const offered = (linksQ.data?.providers ?? []).filter((p) => p.url || (!isPortal && canCreate));
   if (!payable || offered.length === 0) return <>{children}</>;
   const many = offered.length > 1;
+  // One set of buttons for the chosen provider, instead of a set per provider.
+  const active = offered.find((p) => p.provider === choice) ?? offered[0];
   const securedBy = offered.map((p) => PROVIDER_NAME[p.provider]).join(' and ');
 
   return (
@@ -72,18 +76,16 @@ export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountD
       </div>
 
       <div className="space-y-1 px-4 pt-2">
-        {many && <p className="pb-1 text-center text-xs text-stone-500">Choose how to pay</p>}
-        {offered.map((link) => (
-          <div key={link.provider} className="space-y-1">
-            <PayProviderActions
-              link={link}
-              many={many}
-              isPortal={isPortal}
-              creating={create.isPending && create.variables === link.provider}
-              onCreate={create.mutate}
-            />
-          </div>
-        ))}
+        {many && (
+          <PayProviderPicker providers={offered.map((p) => p.provider)} selected={active.provider} onSelect={setChoice} />
+        )}
+        <PayProviderActions
+          link={active}
+          many={many}
+          isPortal={isPortal}
+          creating={create.isPending && create.variables === active.provider}
+          onCreate={create.mutate}
+        />
       </div>
 
       <p className="flex items-center justify-center gap-1.5 pt-2 pb-3 text-2xs text-stone-500">
