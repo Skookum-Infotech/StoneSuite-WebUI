@@ -28,10 +28,3 @@ export interface StripeKeys {
   /** Blank lets the server register the webhook where it can. */
   webhookSecret: string;
 }
-
-export interface InvoicePayLink {
-  /** The tenant takes online payments. */
-  enabled: boolean;
-  /** '' when this invoice has no link. */
-  url: string;
-}

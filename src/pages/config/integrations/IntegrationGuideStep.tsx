@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-interface StripeGuideStepProps {
+interface IntegrationGuideStepProps {
   number: number;
   title: string;
   done?: boolean;
@@ -9,7 +9,7 @@ interface StripeGuideStepProps {
 }
 
 /** One step of the setup guide; its number turns into a tick once the step is done. */
-export function StripeGuideStep({ number, title, done = false, children }: StripeGuideStepProps) {
+export function IntegrationGuideStep({ number, title, done = false, children }: IntegrationGuideStepProps) {
   return (
     <li className="flex gap-3">
       <span

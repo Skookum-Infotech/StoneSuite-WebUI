@@ -1,12 +1,14 @@
 import { useId, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, CreditCard, Loader2, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { INVOICE_PAYABLE_STATUSES } from '@/lib/invoiceForm';
-import { payLinkKey } from '@/lib/stripeQuery';
-import { stripeService } from '@/services/stripeService';
+import { payLinkKey } from '@/lib/payLinkQuery';
+import { payLinkService } from '@/services/payLinkService';
 import { isPortalSession } from '@/store/useAuthStore';
+import type { PayProvider } from '@/types/payLink';
+import { PayProviderActions } from './PayProviderActions';
 
 interface InvoicePayOnlineCardProps {
   invoiceId: string;
@@ -19,46 +21,40 @@ interface InvoicePayOnlineCardProps {
   children?: ReactNode;
 }
 
-const PRIMARY =
-  'flex w-full items-center justify-center gap-2 rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-stone-700 disabled:opacity-60';
-const SECONDARY =
-  'flex w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-100';
 // The half circles bitten out of the slip's sides, in the page's own background.
 const NOTCH = 'absolute top-1/2 size-4 -translate-y-1/2 rounded-full border border-brand bg-stone-50';
+const PROVIDER_NAME: Record<PayProvider, string> = { stripe: 'Stripe', square: 'Square' };
 
 /**
- * Online payment for an unpaid invoice, through the tenant's own Stripe account: the
- * balance with a Pay Online button for the customer; open, copy or create the link for
- * staff. Renders its children when there is nothing to pay or the tenant takes no
- * online payments. The links stay in this tab so Stripe can bring the payer back.
+ * Online payment for an unpaid invoice, through the tenant's own payment accounts (Stripe,
+ * Square, or both): the balance with a pay button per provider for the customer, who
+ * picks which to use; open, copy or create each link for staff. Renders its children when
+ * there is nothing to pay or the tenant takes no online payments.
  */
 export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountDue, children }: InvoicePayOnlineCardProps) {
   const qc = useQueryClient();
   const headingId = useId();
   const payable = INVOICE_PAYABLE_STATUSES.has(statusCode);
-  const linkQ = useQuery({
+  const linksQ = useQuery({
     queryKey: payLinkKey(invoiceId),
-    queryFn: () => stripeService.getPayLink(invoiceId),
+    queryFn: () => payLinkService.getPayLinks(invoiceId),
     enabled: payable,
   });
   const create = useMutation({
-    mutationFn: () => stripeService.createPayLink(invoiceId),
-    onSuccess: (next) => {
+    mutationFn: (provider: PayProvider) => payLinkService.createPayLink(invoiceId, provider),
+    onSuccess: (next, provider) => {
       qc.setQueryData(payLinkKey(invoiceId), next);
-      if (next.url) toast.success('Payment link created.');
+      if (next.providers.some((p) => p.provider === provider && p.url)) toast.success('Payment link created.');
     },
     onError: (e) => toast.error(apiErrorMessage(e, 'Could not create the payment link.')),
   });
 
-  const url = linkQ.data?.url;
   const isPortal = isPortalSession();
-  if (!payable || !linkQ.data?.enabled || (!url && (isPortal || !canCreate))) return <>{children}</>;
-
-  const copy = () =>
-    navigator.clipboard.writeText(url ?? '').then(
-      () => toast.success('Payment link copied.'),
-      () => toast.error('Could not copy the link.'),
-    );
+  // A customer sees only links that exist; staff also see providers that still need one.
+  const offered = (linksQ.data?.providers ?? []).filter((p) => p.url || (!isPortal && canCreate));
+  if (!payable || offered.length === 0) return <>{children}</>;
+  const many = offered.length > 1;
+  const securedBy = offered.map((p) => PROVIDER_NAME[p.provider]).join(' and ');
 
   return (
     <section aria-labelledby={headingId} className="mb-4 overflow-hidden rounded-2xl border border-brand bg-white shadow-md">
@@ -76,37 +72,23 @@ export function InvoicePayOnlineCard({ invoiceId, statusCode, canCreate, amountD
       </div>
 
       <div className="space-y-1 px-4 pt-2">
-        {url && isPortal && (
-          <a href={url} aria-label="Pay this invoice online" className={PRIMARY}>
-            <CreditCard className="size-4" aria-hidden="true" />
-            Pay Online
-          </a>
-        )}
-        {url && !isPortal && (
-          <>
-            <a href={url} aria-label="Open the payment page" className={PRIMARY}>
-              <CreditCard className="size-4" aria-hidden="true" />
-              Open payment page
-            </a>
-            <button type="button" onClick={copy} aria-label="Copy payment link" className={SECONDARY}>
-              <Copy className="size-3.5" aria-hidden="true" />
-              Copy payment link
-            </button>
-          </>
-        )}
-        {!url && (
-          <button type="button" onClick={() => create.mutate()} disabled={create.isPending} aria-label="Create payment link" className={PRIMARY}>
-            {create.isPending
-              ? <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              : <CreditCard className="size-4" aria-hidden="true" />}
-            {create.isPending ? 'Creating…' : 'Create payment link'}
-          </button>
-        )}
+        {many && <p className="pb-1 text-center text-xs text-stone-500">Choose how to pay</p>}
+        {offered.map((link) => (
+          <div key={link.provider} className="space-y-1">
+            <PayProviderActions
+              link={link}
+              many={many}
+              isPortal={isPortal}
+              creating={create.isPending && create.variables === link.provider}
+              onCreate={create.mutate}
+            />
+          </div>
+        ))}
       </div>
 
       <p className="flex items-center justify-center gap-1.5 pt-2 pb-3 text-2xs text-stone-500">
         <Lock className="size-3" aria-hidden="true" />
-        Secured by Stripe
+        Secured by {securedBy}
       </p>
     </section>
   );
