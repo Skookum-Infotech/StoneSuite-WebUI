@@ -1,6 +1,9 @@
 /** Where the integrations hub lives; each integration's own page sits beneath it. */
 export const INTEGRATIONS_PATH = '/config/integrations';
 
+/** The cross-integration sync rules and coverage map, linked from the hub's top right. */
+export const SYNC_OPTIONS_PATH = `${INTEGRATIONS_PATH}/sync-options`;
+
 /** The role-matrix resource every integration is gated by. */
 export const INTEGRATION_RESOURCE = 'integration';
 

@@ -13,6 +13,12 @@ export interface RampStatus {
   scopes?: string[];
   connectedAt?: string;
   connectedBy?: string;
+  /**
+   * When the provider first refused this connection — StoneSuite was removed on the
+   * provider's side, or the grant expired. `connected` stays true (the server still
+   * holds the connection) but nothing syncs until someone reconnects.
+   */
+  lostAt?: string;
   /** Bills are synced a few seconds after they change, and Ramp's changes come in. */
   autoSync: boolean;
   /** The Ramp user who owns the vendors StoneSuite adds there; unset when nobody is chosen. */

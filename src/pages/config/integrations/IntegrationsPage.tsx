@@ -1,25 +1,33 @@
+import { Link } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
 import { PageHeader } from '@/components/tenant/ui';
 import { useIntegrationStatuses } from '@/hooks/useIntegrationStatuses';
-import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { IntegrationTile } from './IntegrationTile';
-import { groupByCategory, INTEGRATIONS, INTEGRATION_RESOURCE } from './integrationsCatalog';
-import { SyncRulesCard } from './SyncRulesCard';
+import { groupByCategory, INTEGRATIONS, SYNC_OPTIONS_PATH } from './integrationsCatalog';
 
 /**
  * Integrations hub — one tile per connected-app integration. Each tile opens that
  * integration's own page, so the sidebar carries a single "Integrations" link no
- * matter how many integrations are added. Below the tiles, once something is
- * connected, the sync rules that span integrations.
+ * matter how many integrations are added. The sync rules that span integrations
+ * live on their own page, linked from the top right.
  */
 export default function IntegrationsPage() {
   const statuses = useIntegrationStatuses();
-  const { hasPermission } = useUserPermissions();
-  const canConfigure = hasPermission(INTEGRATION_RESOURCE, 'configure');
   return (
     <div className="p-6 3xl:p-10 4xl:p-14">
       <PageHeader
         title="Integrations"
         subtitle="Connect StoneSuite to the other tools your business runs on. Pick one to set it up and manage its sync."
+        action={
+          <Link
+            to={SYNC_OPTIONS_PATH}
+            aria-label="Open sync options"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:border-brand hover:text-stone-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 dark:border-stone-700 dark:text-stone-200 dark:hover:text-white"
+          >
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+            Sync options
+          </Link>
+        }
       />
       <div className="space-y-8">
         {groupByCategory(INTEGRATIONS).map(({ category, entries }) => (
@@ -32,7 +40,6 @@ export default function IntegrationsPage() {
             </div>
           </section>
         ))}
-        <SyncRulesCard canConfigure={canConfigure} />
       </div>
     </div>
   );
