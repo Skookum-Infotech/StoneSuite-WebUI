@@ -6,7 +6,7 @@ interface PayProviderPickerProps {
   onSelect: (provider: PayProvider) => void;
 }
 
-const LABEL: Record<PayProvider, string> = { stripe: 'Card (Stripe)', square: 'Square' };
+const LABEL: Record<PayProvider, string> = { stripe: 'Stripe', square: 'Square' };
 
 /** A two-way switch between the connected providers, so one set of buttons serves both. */
 export function PayProviderPicker({ providers, selected, onSelect }: PayProviderPickerProps) {
