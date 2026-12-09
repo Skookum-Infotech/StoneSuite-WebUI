@@ -1,5 +1,5 @@
 import type { StripeStatus } from '@/types/stripe';
-import { StripeCopyValue } from './StripeCopyValue';
+import { IntegrationCopyValue } from './IntegrationCopyValue';
 
 const WEBHOOKS_URL = 'https://dashboard.stripe.com/webhooks';
 const EVENTS = [
@@ -23,11 +23,11 @@ export function StripeWebhookSteps({ status }: { status: StripeStatus }) {
       </li>
       <li>
         Select these three events:
-        <StripeCopyValue value={EVENTS.join(', ')} label="event names" />
+        <IntegrationCopyValue value={EVENTS.join(', ')} label="event names" />
       </li>
       <li>
         Choose <strong>Webhook endpoint</strong> and paste this as the Endpoint URL:
-        <StripeCopyValue value={status.webhookUrl} label="webhook address" />
+        <IntegrationCopyValue value={status.webhookUrl} label="webhook address" />
         <span className="mt-1 block text-stone-500">
           If Stripe cannot reach this address (your own computer, for example), forward events to it with the Stripe CLI.
         </span>

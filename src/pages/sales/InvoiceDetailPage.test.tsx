@@ -18,8 +18,8 @@ vi.mock('@/services/lookupService', () => ({
     getCrmLookups: vi.fn().mockResolvedValue({ currencies: [], paymentTerms: [], priceLevels: [] }),
   },
 }));
-vi.mock('@/services/stripeService', () => ({
-  stripeService: { getPayLink: vi.fn().mockResolvedValue({ enabled: false, url: '' }) },
+vi.mock('@/services/payLinkService', () => ({
+  payLinkService: { getPayLinks: vi.fn().mockResolvedValue({ providers: [] }) },
 }));
 vi.mock('@/services/documentService', () => ({
   documentService: { sendToCustomer: vi.fn(), listSends: vi.fn().mockResolvedValue([]) },
@@ -39,7 +39,7 @@ vi.mock('./components/InvoiceStatusControl', () => ({ InvoiceStatusControl: () =
 import InvoiceDetailPage from './InvoiceDetailPage';
 import { invoiceService } from '@/services/invoiceService';
 import { lookupService } from '@/services/lookupService';
-import { stripeService } from '@/services/stripeService';
+import { payLinkService } from '@/services/payLinkService';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import type { Invoice } from '@/types/invoice';
 
@@ -273,7 +273,9 @@ describe('InvoiceDetailPage online payment', () => {
   const sent = () => invoice({ status: 'Sent', statusCode: 'SENT' });
 
   it('replaces the progress bar at the top of the sidebar while money is due', async () => {
-    vi.mocked(stripeService.getPayLink).mockResolvedValueOnce({ enabled: true, url: 'https://buy.stripe.com/test_abc' });
+    vi.mocked(payLinkService.getPayLinks).mockResolvedValueOnce({
+      providers: [{ provider: 'stripe', enabled: true, url: 'https://buy.stripe.com/test_abc' }],
+    });
     vi.mocked(invoiceService.getInvoice).mockResolvedValue(sent());
     renderPage();
 
