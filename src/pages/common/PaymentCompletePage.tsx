@@ -10,12 +10,12 @@ import { useAuthStore } from '@/store/useAuthStore';
 const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The success moment is always seen for this long. */
 const MOMENT_MS = 2_500;
-/** Stripe's notice can lag the redirect; after this, go back regardless. */
+/** The provider's notice can lag the redirect; after this, go back regardless. */
 const GIVE_UP_MS = 8_000;
 const RECHECK_MS = 1_000;
 
 /**
- * Where Stripe sends a customer after they pay an invoice online. Someone signed in is
+ * Where Stripe or Square sends a customer after they pay an invoice online. Someone signed in is
  * taken back to the invoice once it reads Paid. Most payers have no account, so for
  * them it is the last page, and it shows nothing about the invoice.
  */

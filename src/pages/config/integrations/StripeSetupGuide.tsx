@@ -1,5 +1,5 @@
 import type { StripeStatus } from '@/types/stripe';
-import { StripeGuideStep } from './StripeGuideStep';
+import { IntegrationGuideStep } from './IntegrationGuideStep';
 import { StripeWebhookSteps } from './StripeWebhookSteps';
 
 const API_KEYS_URL = 'https://dashboard.stripe.com/apikeys';
@@ -21,12 +21,12 @@ export function StripeSetupGuide({ status }: { status: StripeStatus }) {
           How to set up Stripe
         </summary>
         <ol className="mt-4 space-y-5">
-          <StripeGuideStep number={1} title="Open your Stripe Dashboard" done={status.connected}>
+          <IntegrationGuideStep number={1} title="Open your Stripe Dashboard" done={status.connected}>
             <p>
               Start in a sandbox (test mode), where nothing is charged. Repeat these steps with a live key once it works.
             </p>
-          </StripeGuideStep>
-          <StripeGuideStep number={2} title="Create a restricted key" done={status.connected}>
+          </IntegrationGuideStep>
+          <IntegrationGuideStep number={2} title="Create a restricted key" done={status.connected}>
             <p>
               On the{' '}
               <a href={API_KEYS_URL} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
@@ -45,25 +45,25 @@ export function StripeSetupGuide({ status }: { status: StripeStatus }) {
             <p className="mt-1.5">
               Choose <strong>Create key</strong> and copy it straight away: Stripe will not show a live key again.
             </p>
-          </StripeGuideStep>
-          <StripeGuideStep number={3} title="Save the key here" done={status.connected}>
+          </IntegrationGuideStep>
+          <IntegrationGuideStep number={3} title="Save the key here" done={status.connected}>
             <p>
               Paste it into <strong>Stripe secret key</strong> and choose <strong>Test and connect</strong>.
             </p>
-          </StripeGuideStep>
-          <StripeGuideStep number={4} title="Tell Stripe where to report payments" done={status.hasWebhookSecret}>
+          </IntegrationGuideStep>
+          <IntegrationGuideStep number={4} title="Tell Stripe where to report payments" done={status.hasWebhookSecret}>
             {byHand ? (
               <StripeWebhookSteps status={status} />
             ) : (
               <p>StoneSuite sets up the webhook for you when you save the key. Nothing to do in Stripe.</p>
             )}
-          </StripeGuideStep>
-          <StripeGuideStep number={5} title="Try a test payment">
+          </IntegrationGuideStep>
+          <IntegrationGuideStep number={5} title="Try a test payment">
             <p>
               Send an invoice, open it and choose <strong>Open payment page</strong>. In test mode, pay with card{' '}
               <code>4242 4242 4242 4242</code>, any future expiry date and any CVC. The invoice turns Paid.
             </p>
-          </StripeGuideStep>
+          </IntegrationGuideStep>
         </ol>
       </details>
     </section>

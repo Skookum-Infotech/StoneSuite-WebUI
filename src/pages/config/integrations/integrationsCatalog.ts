@@ -65,6 +65,14 @@ export const INTEGRATIONS: IntegrationEntry[] = [
     to: `${INTEGRATIONS_PATH}/stripe`,
     logo: '/integrations/stripe.svg',
   },
+  {
+    id: 'square',
+    name: 'Square',
+    description: 'Let customers pay invoices online into your own Square account, recorded automatically. Works alongside Stripe.',
+    category: 'Payments',
+    to: `${INTEGRATIONS_PATH}/square`,
+    logo: '/integrations/square.svg',
+  },
 ];
 
 /** The entries grouped by category, in first-seen order. */

@@ -1,8 +1,8 @@
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
-/** A value to paste into the Stripe Dashboard, with a copy button. */
-export function StripeCopyValue({ value, label }: { value: string; label: string }) {
+/** A value to paste into the provider dashboard, with a copy button. */
+export function IntegrationCopyValue({ value, label }: { value: string; label: string }) {
   const copy = () =>
     navigator.clipboard.writeText(value).then(
       () => toast.success('Copied.'),
