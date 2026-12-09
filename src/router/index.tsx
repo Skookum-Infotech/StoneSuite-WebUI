@@ -82,6 +82,7 @@ const AIAssistantConfigPage = lazyWithRetry(
   () => import("@/pages/config/ai-assistant/AIAssistantConfigPage"),
 );
 const IntegrationsPage = lazyWithRetry(() => import("@/pages/config/integrations/IntegrationsPage"));
+const SyncOptionsPage = lazyWithRetry(() => import("@/pages/config/integrations/SyncOptionsPage"));
 const QuickBooksPage = lazyWithRetry(() => import("@/pages/config/integrations/QuickBooksPage"));
 const HubSpotPage = lazyWithRetry(() => import("@/pages/config/integrations/HubSpotPage"));
 const HubSpotCallbackPage = lazyWithRetry(() => import("@/pages/config/integrations/HubSpotCallbackPage"));
@@ -1846,6 +1847,14 @@ export const router = createBrowserRouter([
         element: lazy_(
           <PermissionGuard resource="integration" action="read">
             <IntegrationsPage />
+          </PermissionGuard>,
+        ),
+      },
+      {
+        path: "config/integrations/sync-options",
+        element: lazy_(
+          <PermissionGuard resource="integration" action="read">
+            <SyncOptionsPage />
           </PermissionGuard>,
         ),
       },

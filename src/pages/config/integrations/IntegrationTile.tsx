@@ -11,6 +11,7 @@ interface IntegrationTileProps {
 const STATE_LABEL: Record<IntegrationState, string> = {
   loading: 'Checking…',
   connected: 'Connected',
+  lost: 'Disconnected on their side. Reconnect',
   'not-connected': 'Not connected',
   'not-set-up': 'Not set up on this server',
   error: 'Status unavailable',
@@ -19,6 +20,7 @@ const STATE_LABEL: Record<IntegrationState, string> = {
 const STATE_DOT: Record<IntegrationState, string> = {
   loading: 'bg-stone-300 dark:bg-stone-600',
   connected: 'bg-emerald-500',
+  lost: 'bg-red-500',
   'not-connected': 'bg-stone-400',
   'not-set-up': 'bg-amber-500',
   error: 'bg-red-500',

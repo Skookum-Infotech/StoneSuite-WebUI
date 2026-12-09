@@ -7,6 +7,7 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { HUBSPOT_STATUS_KEY } from '@/lib/hubspotQuery';
 import { hubspotService } from '@/services/hubspotService';
 import { DisconnectHubSpotDialog } from './DisconnectHubSpotDialog';
+import { ConnectionLostNotice } from './ConnectionLostNotice';
 import { HubSpotActivityList } from './HubSpotActivityList';
 import { HubSpotConnectionCard } from './HubSpotConnectionCard';
 import { HubSpotSyncPanel } from './HubSpotSyncPanel';
@@ -50,6 +51,8 @@ export default function HubSpotPage() {
   const check = useMutation({
     mutationFn: hubspotService.check,
     onSuccess: () => toast.success('HubSpot answered: the connection is working.'),
+    // A refused check marks the connection lost; a working one clears the mark.
+    onSettled: () => void qc.invalidateQueries({ queryKey: HUBSPOT_STATUS_KEY }),
   });
 
   const status = statusQ.data;
@@ -79,6 +82,15 @@ export default function HubSpotPage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="grid max-w-5xl gap-6">
+          {status.lostAt && (
+            <ConnectionLostNotice
+              appName="HubSpot"
+              lostAt={status.lostAt}
+              canConfigure={canConfigure}
+              reconnecting={connect.isPending}
+              onReconnect={() => connect.mutate()}
+            />
+          )}
           <div className="grid gap-6 lg:grid-cols-2">
             <HubSpotConnectionCard
               status={status}

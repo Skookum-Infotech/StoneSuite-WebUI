@@ -13,18 +13,27 @@ import { squareService } from '@/services/squareService';
 import { stripeService } from '@/services/stripeService';
 
 /** What a tile on the Integrations hub says about its integration. */
-export type IntegrationState = 'loading' | 'connected' | 'not-connected' | 'not-set-up' | 'error';
+export type IntegrationState = 'loading' | 'connected' | 'lost' | 'not-connected' | 'not-set-up' | 'error';
+
+/** The part of an OAuth integration's status a tile needs. */
+interface OAuthStatusLike {
+  configured: boolean;
+  connected: boolean;
+  /** Set when the provider refused the connection (removed on its side); see the status types. */
+  lostAt?: string;
+}
 
 /** The tile state for one integration's status query. */
-function stateOf(q: { error: unknown; data?: { configured: boolean; connected: boolean } }): IntegrationState {
+export function stateOf(q: { error: unknown; data?: OAuthStatusLike }): IntegrationState {
   if (q.error) return 'error';
   if (!q.data) return 'loading';
   if (!q.data.configured) return 'not-set-up';
-  return q.data.connected ? 'connected' : 'not-connected';
+  if (!q.data.connected) return 'not-connected';
+  return q.data.lostAt ? 'lost' : 'connected';
 }
 
 /** Stripe and Square need nothing set up on the server; a refused key reads as an error. */
-function keyedStateOf(q: { error: unknown; data?: { connected: boolean; state?: string } }): IntegrationState {
+export function keyedStateOf(q: { error: unknown; data?: { connected: boolean; state?: string } }): IntegrationState {
   if (q.data?.state === 'auth_error') return 'error';
   return stateOf({ error: q.error, data: q.data && { configured: true, connected: q.data.connected } });
 }

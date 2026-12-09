@@ -7,6 +7,7 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { SALESFORCE_RECORD_STATUS_KEY, SALESFORCE_STATUS_KEY } from '@/lib/salesforceQuery';
 import { salesforceService } from '@/services/salesforceService';
 import { DisconnectSalesforceDialog } from './DisconnectSalesforceDialog';
+import { ConnectionLostNotice } from './ConnectionLostNotice';
 import { INTEGRATIONS_PATH } from './integrationsCatalog';
 import { SalesforceActivityList } from './SalesforceActivityList';
 import { SalesforceConnectionCard } from './SalesforceConnectionCard';
@@ -51,6 +52,8 @@ export default function SalesforcePage() {
   const check = useMutation({
     mutationFn: salesforceService.check,
     onSuccess: () => toast.success('Salesforce answered: the connection is working.'),
+    // A refused check marks the connection lost; a working one clears the mark.
+    onSettled: () => void qc.invalidateQueries({ queryKey: SALESFORCE_STATUS_KEY }),
   });
 
   const status = statusQ.data;
@@ -80,6 +83,15 @@ export default function SalesforcePage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="grid max-w-5xl gap-6">
+          {status.lostAt && (
+            <ConnectionLostNotice
+              appName="Salesforce"
+              lostAt={status.lostAt}
+              canConfigure={canConfigure}
+              reconnecting={connect.isPending}
+              onReconnect={() => connect.mutate()}
+            />
+          )}
           <div className="grid gap-6 lg:grid-cols-2">
             <SalesforceConnectionCard
               status={status}
