@@ -15,3 +15,14 @@ export interface InvoicePayLinks {
   /** Only providers the tenant takes payments through. */
   providers: ProviderPayLink[];
 }
+
+/** Which providers invoices get pay links from, as picked on Sync options. */
+export type PayLinkChoice = 'both' | 'stripe' | 'square' | 'none';
+
+export interface PayLinkSetting {
+  choice: PayLinkChoice;
+  /** Providers ready to take payments, whatever the choice is. */
+  connected: PayProvider[];
+  updatedAt?: string;
+  updatedBy?: string;
+}

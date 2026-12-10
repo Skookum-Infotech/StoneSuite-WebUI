@@ -6,13 +6,14 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { SYNC_RULES_KEY } from '@/lib/syncRules';
 import { integrationRulesService } from '@/services/integrationRulesService';
 import { INTEGRATION_RESOURCE, INTEGRATIONS_PATH } from './integrationsCatalog';
+import { PaymentLinkPanel } from './PaymentLinkPanel';
 import { SyncCoverageMap } from './SyncCoverageMap';
 import { SyncRulePanel } from './SyncRulePanel';
 
 /**
  * Sync options, opened from the top right of the Integrations hub: the rules that
- * decide whose edits come back when more than one app has the same record, and a
- * map of what every integration syncs.
+ * decide whose edits come back when more than one app has the same record, which
+ * providers invoices get payment links from, and a map of what every integration syncs.
  */
 export default function SyncOptionsPage() {
   const statuses = useIntegrationStatuses();
@@ -24,7 +25,7 @@ export default function SyncOptionsPage() {
     <div className="p-6 3xl:p-10 4xl:p-14">
       <PageHeader
         title="Sync options"
-        subtitle="Decide which app wins when the same record can be changed in more than one place."
+        subtitle="Decide which app wins when the same record can be changed in more than one place, and how customers pay invoices."
         action={<BackLink to={INTEGRATIONS_PATH}>Back to Integrations</BackLink>}
       />
       <div className="grid max-w-6xl gap-6">
@@ -42,6 +43,7 @@ export default function SyncOptionsPage() {
             />
           ))
         )}
+        <PaymentLinkPanel canConfigure={canConfigure} />
         <SyncCoverageMap statuses={statuses} />
       </div>
     </div>
