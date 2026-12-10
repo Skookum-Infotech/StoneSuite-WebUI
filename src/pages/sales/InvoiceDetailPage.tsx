@@ -37,6 +37,7 @@ import { InvoiceStatusControl } from './components/InvoiceStatusControl';
 import { formatDateValue } from '@/lib/dateUtils';
 import { formatMoney, currencyCodeFor } from '@/lib/formatMoney';
 import { CustomerLink } from '@/components/crm/CustomerLink';
+import { useInitialTab } from '@/hooks/useInitialTab';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -63,7 +64,7 @@ export default function InvoiceDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [activeTab, setActiveTab] = useState<Tab>(useInitialTab<Tab>('overview'));
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportPdfError, setExportPdfError] = useState<string>();
   const [sendDialogOpen, setSendDialogOpen] = useState(false);

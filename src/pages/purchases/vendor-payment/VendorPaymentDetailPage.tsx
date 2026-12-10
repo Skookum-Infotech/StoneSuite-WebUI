@@ -31,6 +31,7 @@ import { DeleteVendorPaymentDialog } from './components/DeleteVendorPaymentDialo
 import { DangerZoneCard, DangerZoneAction } from '@/components/tenant/DangerZoneCard';
 import type { VendorPayment } from '@/types/vendorPayment';
 import { formatDateValue } from '@/lib/dateUtils';
+import { useInitialTab } from '@/hooks/useInitialTab';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -59,7 +60,7 @@ export default function VendorPaymentDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [activeTab, setActiveTab] = useState<Tab>(useInitialTab<Tab>('overview'));
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportPdfError, setExportPdfError] = useState<string>();
   const [confirmVoid, setConfirmVoid] = useState(false);

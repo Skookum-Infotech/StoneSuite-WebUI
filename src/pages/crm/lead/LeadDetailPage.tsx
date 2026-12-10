@@ -32,6 +32,7 @@ import { useSalesforceOpenSync } from "@/hooks/useSalesforceOpenSync";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { canConvertCrmRecord } from "@/lib/crmStatusFlow";
 import { recordApprovalState, type StatusInfo, type WorkflowRecord } from "@/types/tenant";
+import { useInitialTab } from '@/hooks/useInitialTab';
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -47,7 +48,7 @@ export default function LeadDetailPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const [activeTab, setActiveTab] = useState<Tab>(useInitialTab<Tab>('overview'));
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canEdit = permissionsLoading || hasPermission("lead", "update");
   // Convert mints a Prospect, so the backend checks lead:create on this lead
