@@ -63,7 +63,7 @@ export function HubSpotSyncPanel({ status, canConfigure }: HubSpotSyncPanelProps
       </p>
       <p className="mt-2 text-xs text-stone-500">
         Name, email, phone, company, website and address edited on the HubSpot contact come back to StoneSuite, and the
-        latest edit wins. For customers, the Sync rules on the Integrations page decide whether HubSpot may change them.
+        latest edit wins. For customers, the Customers rule on Sync options decides whether HubSpot may change them.
         New HubSpot contacts are not added, and stages only change in StoneSuite.
       </p>
       {reconnect && (

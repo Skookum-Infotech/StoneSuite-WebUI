@@ -226,6 +226,7 @@ describe('describeRecordSyncOutcome', () => {
     [{ state: 'synced' as const }, 'success', 'Synced with QuickBooks.'],
     [{ state: 'failed' as const, message: 'Skipped X: no email' }, 'warning', 'Skipped X: no email'],
     [{ state: 'failed' as const }, 'warning', 'The sync did not go through.'],
+    [{ state: 'not_synced' as const, message: 'Send the invoice first' }, 'info', 'Send the invoice first'],
     [{ state: 'not_synced' as const }, 'info', 'Nothing was sent. Drafts and records still awaiting approval are not sent to QuickBooks.'],
     [null, 'success', 'Sync finished.'],
   ])('%j -> %s', (record, kind, text) => {
