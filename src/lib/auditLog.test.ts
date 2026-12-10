@@ -2,17 +2,17 @@ import { describe, it, expect } from 'vitest'
 import {
   buildAuditParams,
   hasActiveFilters,
-  detailsEmployeeId,
+  activityOf,
   actorLabel,
-  isRawActorId,
+  formatAuditTime,
   dayStartRfc3339,
   dayEndRfc3339,
-  formatDetails,
   humanizeToken,
   resourceLabel,
-  actionLabel,
   UNKNOWN_ACTOR_LABEL,
   AUDIT_PAGE_SIZE,
+  AUDIT_RESOURCES,
+  AUDIT_ACTIONS,
 } from './auditLog'
 import { EMPTY_AUDIT_FILTERS, type AuditEntry } from '@/types/audit'
 
@@ -20,6 +20,8 @@ function entry(overrides: Partial<AuditEntry> = {}): AuditEntry {
   return {
     id: 'e1',
     actorUserId: null,
+    actorEmail: '',
+    recordNumber: '',
     action: 'update',
     resource: 'refund',
     resourceId: 'r1',
@@ -36,10 +38,20 @@ describe('buildAuditParams', () => {
 
   it('includes only the filters that are set', () => {
     const params = buildAuditParams(
-      { ...EMPTY_AUDIT_FILTERS, resource: 'refund', action: 'update' },
+      { ...EMPTY_AUDIT_FILTERS, resource: 'refund', search: ' RF-1 ' },
       '',
     )
-    expect(params).toEqual({ limit: AUDIT_PAGE_SIZE, resource: 'refund', action: 'update' })
+    expect(params).toEqual({ limit: AUDIT_PAGE_SIZE, resource: 'refund', q: 'RF-1', tz: expect.any(String) })
+  })
+
+  it.each([
+    ['created', 'create', 'update'],
+    ['updated', 'transition', 'create'],
+    ['deleted', 'delete', 'create'],
+  ])('sends the actions behind the %s activity', (activity, included, excluded) => {
+    const actions = buildAuditParams({ ...EMPTY_AUDIT_FILTERS, activity }, '').action?.split(',')
+    expect(actions).toContain(included)
+    expect(actions).not.toContain(excluded)
   })
 
   it('forwards the cursor unchanged — never constructs or mutates it', () => {
@@ -82,61 +94,34 @@ describe('dayStartRfc3339 / dayEndRfc3339', () => {
   })
 })
 
-describe('detailsEmployeeId', () => {
+describe('activityOf', () => {
   it.each([
-    [{ employee_id: 42 }, 42],
-    [{ employee_id: 0 }, 0],
-    [{}, null],
-    [null, null],
-    [undefined, null],
-    [{ employee_id: 'abc' }, null],
-    ['not-an-object', null],
-  ])('detailsEmployeeId(%p) -> %p', (input, expected) => {
-    expect(detailsEmployeeId(input)).toBe(expected)
+    ['create', 'created'],
+    ['convert', 'created'],
+    ['delete', 'deleted'],
+    ['update', 'updated'],
+    ['transition', 'updated'],
+    ['something_new', 'updated'],
+  ])('activityOf(%p) -> %p', (action, expected) => {
+    expect(activityOf(action)).toBe(expected)
   })
 })
 
 describe('actorLabel', () => {
-  it('resolves a known user by id', () => {
-    const e = entry({ actorUserId: 'u1' })
-    expect(actorLabel(e, { u1: 'Jordan Lee' })).toBe('Jordan Lee')
-  })
-
-  it('falls back to the raw id when the user is not in the map', () => {
-    const e = entry({ actorUserId: 'u-unknown' })
-    expect(actorLabel(e, {})).toBe('u-unknown')
-  })
-
-  it('falls back to the employee id from details on the v2 employee path', () => {
-    const e = entry({ actorUserId: null, details: { employee_id: 7 } })
-    expect(actorLabel(e, {})).toBe('Employee #7')
-  })
-
-  it('falls back to System when neither a user nor an employee id is present', () => {
-    const e = entry({ actorUserId: null, details: null })
-    expect(actorLabel(e, {})).toBe(UNKNOWN_ACTOR_LABEL)
+  it('shows the email, or System when there is none', () => {
+    expect(actorLabel(entry({ actorEmail: 'a@example.com' }))).toBe('a@example.com')
+    expect(actorLabel(entry())).toBe(UNKNOWN_ACTOR_LABEL)
   })
 })
 
-describe('isRawActorId', () => {
-  it('is true when the actor id has no resolved name', () => {
-    expect(isRawActorId(entry({ actorUserId: 'u1' }), {})).toBe(true)
+describe('formatAuditTime', () => {
+  it('writes the day first with a 12-hour clock', () => {
+    expect(formatAuditTime(new Date(2026, 11, 9, 19, 13).toISOString())).toBe('09-12-2026, 07:13 PM')
+    expect(formatAuditTime(new Date(2026, 0, 5, 0, 4).toISOString())).toBe('05-01-2026, 12:04 AM')
   })
 
-  it('is false when resolved or when there is no actor id at all', () => {
-    expect(isRawActorId(entry({ actorUserId: 'u1' }), { u1: 'Name' })).toBe(false)
-    expect(isRawActorId(entry({ actorUserId: null }), {})).toBe(false)
-  })
-})
-
-describe('formatDetails', () => {
-  it('pretty-prints an object', () => {
-    expect(formatDetails({ a: 1 })).toBe('{\n  "a": 1\n}')
-  })
-
-  it('returns empty string for null/undefined', () => {
-    expect(formatDetails(null)).toBe('')
-    expect(formatDetails(undefined)).toBe('')
+  it('returns an unparseable value unchanged', () => {
+    expect(formatAuditTime('nope')).toBe('nope')
   })
 })
 
@@ -163,13 +148,26 @@ describe('resourceLabel', () => {
   })
 })
 
-describe('actionLabel', () => {
-  it('returns the curated label for a known action', () => {
-    expect(actionLabel('unapply')).toBe('Unapply')
-    expect(actionLabel('attachment.download')).toBe('Attachment Download')
+describe('audit filter options', () => {
+  it.each([
+    ['resource', AUDIT_RESOURCES],
+    ['action', AUDIT_ACTIONS],
+  ])('has no duplicate %s values', (_name, options) => {
+    const values = options.map((o) => o.value)
+    expect(new Set(values).size).toBe(values.length)
   })
 
-  it('falls back to a humanized token for an unlisted action', () => {
-    expect(actionLabel('reissue')).toBe('Reissue')
-  })
+  it.each(['employee', 'accounting_period', 'install_appointment', 'document_send', 'record_email'])(
+    'offers the audited resource %s',
+    (value) => {
+      expect(AUDIT_RESOURCES.map((r) => r.value)).toContain(value)
+    },
+  )
+
+  it.each(['reject', 'post', 'void', 'record_payment', 'document.sent', 'gl_lock'])(
+    'offers the audited action %s',
+    (value) => {
+      expect(AUDIT_ACTIONS.map((a) => a.value)).toContain(value)
+    },
+  )
 })

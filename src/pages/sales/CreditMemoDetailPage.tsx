@@ -30,6 +30,7 @@ import { AmountsStrip } from './components/AmountsStrip';
 import type { CreditMemoApplication } from '@/types/creditMemo';
 import { formatDateValue } from '@/lib/dateUtils';
 import { CustomerLink } from '@/components/crm/CustomerLink';
+import { useInitialTab } from '@/hooks/useInitialTab';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -58,7 +59,7 @@ export default function CreditMemoDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [activeTab, setActiveTab] = useState<Tab>(useInitialTab<Tab>('overview'));
   const [applyOpen, setApplyOpen] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportPdfError, setExportPdfError] = useState<string>();

@@ -1,3 +1,4 @@
+import { RecordAuditTable } from '@/components/tenant/RecordAuditTable';
 import { useState, useRef, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -7,10 +8,9 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TAB_LIST_CLASS, tabClass } from '@/components/ui/tabStyles';
-import { crmService, type AuditEntry } from '@/services/crmService';
+import { crmService } from '@/services/crmService';
 import { attachmentService, type Attachment } from '@/services/attachmentService';
 import { Spinner } from '@/components/tenant/ui';
-import { AuditChanges } from '@/components/tenant/AuditChanges';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { DXF_CONTENT_TYPE, withDxfContentType } from '@/lib/drawing/dxfFiles';
 
@@ -180,68 +180,7 @@ export function AuditContent({ recordId, workflowKey }: { recordId?: string; wor
   if (entries.length === 0)
     return <p className="py-6 text-center text-xs text-stone-500 italic">No audit events recorded yet.</p>;
 
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs border-collapse">
-        <thead>
-          <tr className="border-b border-stone-100">
-            {['Action', 'Resource', 'Actor', 'IP Address', 'Version', 'Date'].map((h) => (
-              <th key={h} className="py-2 pr-4 text-left font-semibold uppercase tracking-wide text-stone-500 text-2xs whitespace-nowrap">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry, i) => <AuditRow key={i} entry={entry} />)}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function AuditRow({ entry }: { entry: AuditEntry }) {
-  const [expanded, setExpanded] = useState(false);
-  const hasChanges = Boolean(entry.oldValue || entry.newValue);
-
-  return (
-    <>
-      <tr
-        className={cn('border-b border-stone-50 transition-colors', hasChanges && 'cursor-pointer hover:bg-stone-50')}
-        onClick={() => hasChanges && setExpanded((v) => !v)}
-      >
-        <td className="py-2.5 pr-4"><ActionBadge action={entry.action} /></td>
-        <td className="py-2.5 pr-4 text-stone-900 capitalize">{entry.resource}</td>
-        <td className="py-2.5 pr-4 text-stone-900 text-xs">{entry.actorName || <span className="text-stone-500 italic">system</span>}</td>
-        <td className="py-2.5 pr-4 text-stone-500 font-mono text-2xs">{entry.ipAddress || '—'}</td>
-        <td className="py-2.5 pr-4 text-stone-500 text-2xs">{entry.appVersion || '—'}</td>
-        <td className="py-2.5 text-stone-500 text-2xs whitespace-nowrap">
-          {new Date(entry.at).toLocaleString()}
-          {hasChanges && <span className="ml-1.5 text-stone-500">{expanded ? '▲' : '▼'}</span>}
-        </td>
-      </tr>
-      {expanded && hasChanges && (
-        <tr className="bg-stone-50">
-          <td colSpan={6} className="px-2 pb-3 pt-1">
-            <AuditChanges oldValue={entry.oldValue} newValue={entry.newValue} />
-          </td>
-        </tr>
-      )}
-    </>
-  );
-}
-
-function ActionBadge({ action }: { action: string }) {
-  const color =
-    action === 'create' ? 'bg-accent-lime text-accent-foreground' :
-    action === 'delete' ? 'bg-destructive/10 text-destructive' :
-    action === 'update' ? 'bg-workflow-prospect-bg text-workflow-prospect-text' :
-    'bg-stone-100 text-stone-600';
-  return (
-    <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-2xs font-semibold capitalize', color)}>
-      {action}
-    </span>
-  );
+  return <RecordAuditTable entries={entries} />;
 }
 
 

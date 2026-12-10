@@ -1,39 +1,40 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface Props {
-  pageNum: number;
+  shown: number;
+  total: number;
   hasNext: boolean;
   hasPrev: boolean;
-  onNext: () => void;
-  onPrev: () => void;
+  onPage: (direction: 'next' | 'prev') => void;
 }
 
-// Next/Prev only — the server's keyset cursor has no notion of "page N", so
-// there is no jump-to-page control here by design.
-export function AuditPagination({ pageNum, hasNext, hasPrev, onNext, onPrev }: Props) {
+const buttonClass =
+  'flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40';
+
+// Previous/Next only — the server's keyset cursor has no notion of "page N".
+export function AuditPagination({ shown, total, hasNext, hasPrev, onPage }: Props) {
   return (
-    <div className="flex items-center justify-between px-1">
-      <p className="text-xs text-stone-500 tabular-nums">
-        Page {pageNum}
-        {hasNext ? '' : ' · last page'}
+    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+      <p className="text-xs tabular-nums text-stone-500">
+        Showing {shown} of {total}
       </p>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
-          onClick={onPrev}
+          onClick={() => onPage('prev')}
           disabled={!hasPrev}
           aria-label="Previous page"
-          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className={`${buttonClass} border-stone-200 bg-white text-stone-600 hover:bg-stone-50`}
         >
           <ChevronLeft className="size-3.5" />
           Previous
         </button>
         <button
           type="button"
-          onClick={onNext}
+          onClick={() => onPage('next')}
           disabled={!hasNext}
           aria-label="Next page"
-          className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className={`${buttonClass} border-brand bg-brand text-stone-900 hover:brightness-95`}
         >
           Next
           <ChevronRight className="size-3.5" />

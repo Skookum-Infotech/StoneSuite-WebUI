@@ -37,6 +37,7 @@ import {
   canMarkPendingConversion,
 } from "@/lib/crmStatusFlow";
 import { recordApprovalState, type StatusInfo, type WorkflowRecord } from "@/types/tenant";
+import { useInitialTab } from '@/hooks/useInitialTab';
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -52,7 +53,7 @@ export default function ProspectViewPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const [activeTab, setActiveTab] = useState<Tab>(useInitialTab<Tab>('overview'));
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canEdit = permissionsLoading || hasPermission("prospect", "update");
   // Marking Pending Conversion is a status transition on this prospect, and
