@@ -30,7 +30,7 @@ export function HubSpotConnectionCard({
       <h2 className="text-sm font-semibold text-stone-950 dark:text-white">Connection</h2>
       <dl className="mt-4 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-y-2 text-sm">
         <dt className="text-stone-500">Account</dt>
-        <dd className="break-words font-semibold text-stone-900 dark:text-white">{status.hubDomain || '—'}</dd>
+        <dd className="break-words font-semibold text-stone-900 dark:text-white">{status.hubDomain || (status.hubId ? `HubSpot account ${status.hubId}` : '—')}</dd>
         <dt className="text-stone-500">Account ID</dt>
         <dd className="break-all text-stone-900 dark:text-white">{status.hubId ?? '—'}</dd>
         <dt className="text-stone-500">Connected</dt>
@@ -44,7 +44,9 @@ export function HubSpotConnectionCard({
         </dd>
       </dl>
       <p className="mt-4 text-xs text-stone-500">
-        The connection is ready. Syncing leads, prospects and customers with HubSpot is not switched on yet.
+        {status.autoSync
+          ? 'The connection is ready, and leads, prospects and customers sync with HubSpot automatically.'
+          : 'The connection is ready. Automatic sync is off, so records go to HubSpot when someone presses Sync now.'}
       </p>
       {canConfigure && (
         <div className="mt-auto flex flex-wrap gap-2 pt-5">

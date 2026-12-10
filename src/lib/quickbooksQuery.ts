@@ -46,7 +46,7 @@ export function describeRecordSyncOutcome(record: Pick<QuickBooksRecordStatus, '
     case 'failed':
       return { kind: 'warning', text: record.message || OUTCOME_FAILED };
     case 'not_synced':
-      return { kind: 'info', text: OUTCOME_NOT_SENT };
+      return { kind: 'info', text: record.message || OUTCOME_NOT_SENT };
     default:
       return { kind: 'success', text: 'Sync finished.' };
   }
