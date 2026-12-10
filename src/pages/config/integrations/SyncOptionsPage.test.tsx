@@ -8,6 +8,9 @@ import SyncOptionsPage from './SyncOptionsPage';
 
 const { list, set, canConfigure } = vi.hoisted(() => ({ list: vi.fn(), set: vi.fn(), canConfigure: { value: true } }));
 vi.mock('@/services/integrationRulesService', () => ({ integrationRulesService: { list, set } }));
+vi.mock('@/services/payLinkSettingService', () => ({
+  payLinkSettingService: { get: () => Promise.resolve({ choice: 'both', connected: ['stripe', 'square'] }), set: vi.fn() },
+}));
 vi.mock('@/hooks/useUserPermissions', () => ({
   useUserPermissions: () => ({ hasPermission: () => canConfigure.value }),
 }));
