@@ -9,6 +9,16 @@ interface SyncCoverageMapProps {
   statuses: Record<string, IntegrationState>;
 }
 
+/** What a column says under its name: the real state, so a check that failed never reads as "Not connected". */
+const STATE_LABEL: Record<IntegrationState, string> = {
+  loading: 'Checking…',
+  connected: 'Connected',
+  lost: 'Reconnect needed',
+  'not-connected': 'Not connected',
+  'not-set-up': 'Not set up',
+  error: 'Status unavailable',
+};
+
 const DIRECTION_ICON: Record<SyncDirection, typeof ArrowLeftRight> = {
   both: ArrowLeftRight,
   out: ArrowRight,
@@ -34,7 +44,8 @@ function DirectionMark({ direction }: { direction: SyncDirection }) {
 export function SyncCoverageMap({ statuses }: SyncCoverageMapProps) {
   const columns = COVERAGE_INTEGRATIONS.map((id) => {
     const entry = INTEGRATIONS.find((i) => i.id === id);
-    return { id, name: entry?.name ?? id, logo: entry?.logo, live: statuses[id] === 'connected' };
+    const state = statuses[id] ?? 'loading';
+    return { id, name: entry?.name ?? id, logo: entry?.logo, live: state === 'connected', label: STATE_LABEL[state] };
   });
 
   return (
@@ -80,7 +91,7 @@ export function SyncCoverageMap({ statuses }: SyncCoverageMapProps) {
                     {c.name}
                   </span>
                   <span className="mt-1 block text-[11px] font-normal text-stone-400">
-                    {c.live ? 'Connected' : 'Not connected'}
+                    {c.label}
                   </span>
                 </th>
               ))}

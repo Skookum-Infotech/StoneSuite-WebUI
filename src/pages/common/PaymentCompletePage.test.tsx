@@ -10,7 +10,7 @@ import type { Invoice } from '@/types/invoice';
 
 vi.mock('@/services/invoiceService', () => ({ invoiceService: { getInvoice: vi.fn() } }));
 vi.mock('@/store/useAuthStore', () => ({ useAuthStore: vi.fn() }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn() } }));
 
 const INVOICE_ID = '92aab354-3a2b-418b-85c4-afe60c36322d';
 const withStatus = (statusCode: string) => ({ statusCode, invoiceNumber: 'INVC-000015' }) as Invoice;
@@ -39,6 +39,7 @@ describe('PaymentCompletePage', () => {
     vi.mocked(useAuthStore).mockReset();
     vi.mocked(invoiceService.getInvoice).mockReset();
     vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.info).mockReset();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -47,7 +48,8 @@ describe('PaymentCompletePage', () => {
   it('thanks a customer who is not signed in, and leaves them there', async () => {
     renderPage(`?invoice=${INVOICE_ID}`, false);
     await wait(20_000);
-    expect(screen.getByRole('heading', { name: /payment successful/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Thank you' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /payment successful/i })).not.toBeInTheDocument();
     expect(screen.getByText(/you can close this page/i)).toBeInTheDocument();
     expect(invoiceService.getInvoice).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
@@ -73,6 +75,7 @@ describe('PaymentCompletePage', () => {
       .mockResolvedValue(withStatus('PAID'));
     renderPage(`?invoice=${INVOICE_ID}`, true);
     await wait(3_000);
+    expect(screen.getByRole('heading', { name: /checking your payment/i })).toBeInTheDocument();
     expect(screen.queryByText('Invoice page')).not.toBeInTheDocument();
     await wait(2_000);
     expect(screen.getByText('Invoice page')).toBeInTheDocument();
@@ -84,7 +87,11 @@ describe('PaymentCompletePage', () => {
     renderPage(`?invoice=${INVOICE_ID}`, true);
     await wait(9_000);
     expect(screen.getByText('Invoice page')).toBeInTheDocument();
-    expect(toast.success).toHaveBeenCalledWith('Payment received. The invoice will update shortly.', expect.anything());
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledWith(
+      'We have not seen this payment yet. The invoice updates once the payment provider confirms it.',
+      expect.anything(),
+    );
   });
 
   it.each(['', '?invoice=', '?invoice=../../config', '?invoice=https://example.com'])(
@@ -92,7 +99,7 @@ describe('PaymentCompletePage', () => {
     async (search) => {
       renderPage(search, true);
       await wait(20_000);
-      expect(screen.getByRole('heading', { name: /payment successful/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Thank you' })).toBeInTheDocument();
       expect(invoiceService.getInvoice).not.toHaveBeenCalled();
     },
   );
