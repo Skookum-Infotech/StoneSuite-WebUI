@@ -23,7 +23,7 @@ const TABLE_GAP = 14;
 const TITLE_FONT_SIZE = 14;
 const SUBTITLE_FONT_SIZE = 9;
 const TABLE_FONT_SIZE = 8;
-const CELL_PADDING = 4;
+const CELL_PADDING = 6;
 const CARD_FILL: [number, number, number] = [250, 250, 249];
 
 /** Column indexes whose every filled cell looks numeric (the first column is
@@ -73,6 +73,10 @@ export async function buildReportPdf(table: ReportTable): Promise<DocWithAutoTab
     body,
     columnStyles: Object.fromEntries(table.headers.map((_, i) => [i, numeric.has(i) ? { halign: "right" as const } : {}])),
     didParseCell: (data) => {
+      // columnStyles skips the head row, so align number headings with their figures.
+      if (data.section === "head" && numeric.has(data.column.index)) {
+        data.cell.styles.halign = "right";
+      }
       if (table.totalsRow && data.section === "body" && data.row.index === lastRow) {
         data.cell.styles.fontStyle = "bold";
       }
