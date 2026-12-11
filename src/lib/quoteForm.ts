@@ -699,3 +699,35 @@ export function fromSourceEstimate(estimate: Estimate): {
 
   return { data, lineItems, customer: { id: estimate.customer.id, name: estimate.customer.name } };
 }
+
+// -- Forward move the Detail page offers as a header button -----------------
+
+/** The quote's legal next-moves: its own `nextStatusCodes` when loaded (the
+ *  backend's view, with an approval checkpoint nobody is configured to approve
+ *  collapsed out), else the static map. */
+export function quoteNextCodes(quote: Pick<Quote, 'statusCode'> & { nextStatusCodes?: string[] }): string[] {
+  return quote.nextStatusCodes ?? QUOTE_ALLOWED_TRANSITIONS[quote.statusCode] ?? [];
+}
+
+/** Whether the quote may be emailed to the customer *for the first time*: only
+ *  when landing on Sent is a legal next move, i.e. it is Approved, or it is
+ *  Draft in a tenant with nobody configured to approve quotes (the backend then
+ *  collapses the checkpoint out of Draft's moves). A Draft awaiting approval
+ *  must not be sendable -- doing so hands the document to the customer from
+ *  behind the approval gate and leaves the record in Draft, since the move to
+ *  Sent it tries afterwards is illegal. */
+export function canSendQuote(quote: Pick<Quote, 'statusCode'> & { nextStatusCodes?: string[] }): boolean {
+  return quoteNextCodes(quote).includes('SENT');
+}
+
+/** Statuses in which the customer already holds the quote, so emailing it again
+ *  is a resend or a reminder rather than the first send. A rejected or expired
+ *  quote stays here: the customer has it, and chasing it is legitimate. */
+export const QUOTE_SENT_STATUSES: ReadonlySet<string> = new Set(['SENT', 'RJCT', 'EXPR']);
+
+/** Whether the "Resend to Customer" quick action applies -- the quote has
+ *  already gone out at least once. Before that there is nothing to resend, and
+ *  offering it would be a second, ungated way around `canSendQuote`. */
+export function canResendQuote(quote: Pick<Quote, 'statusCode'>): boolean {
+  return QUOTE_SENT_STATUSES.has(quote.statusCode);
+}

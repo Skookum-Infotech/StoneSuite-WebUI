@@ -13,6 +13,7 @@ import { readonlyCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { FilesContent } from '@/components/crm/CrmSubTabsPanel';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { RecordApprovalBanner } from '@/components/tenant/RecordApprovalBanner';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { RecordCommunicationTab } from '@/components/tenant/RecordCommunicationTab';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -226,16 +227,27 @@ export default function RequisitionDetailPage() {
         subtitle={reqn.department || undefined}
         recordNumber={reqn.requisitionNumber}
         statusBadge={<Badge color={color}>{reqn.status}</Badge>}
-        actions={showConvert && (
-          <button
-            type="button"
-            onClick={() => setConvertOpen(true)}
-            aria-label="Convert this requisition to a purchase order"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-stone-900 shadow-sm transition-colors hover:bg-brand-hover"
-          >
-            <ArrowRightLeft className="size-3.5" aria-hidden="true" />
-            Convert to Purchase Order
-          </button>
+        actions={(
+          <>
+            <SubmitForApprovalButton
+              nextCodes={reqn.nextStatusCodes ?? REQUISITION_ALLOWED_TRANSITIONS[reqn.statusCode] ?? []}
+              gated={reqn.gated}
+              canTransition={canTransition}
+              onTransition={(code) => transition.mutate(code)}
+              transitioning={transition.isPending}
+            />
+            {showConvert && (
+              <button
+                type="button"
+                onClick={() => setConvertOpen(true)}
+                aria-label="Convert this requisition to a purchase order"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-stone-900 shadow-sm transition-colors hover:bg-brand-hover"
+              >
+                <ArrowRightLeft className="size-3.5" aria-hidden="true" />
+                Convert to Purchase Order
+              </button>
+            )}
+          </>
         )}
       />
 

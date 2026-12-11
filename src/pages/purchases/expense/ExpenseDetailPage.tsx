@@ -13,6 +13,7 @@ import { readonlyCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { FilesContent } from '@/components/crm/CrmSubTabsPanel';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { ApprovalBanner } from '@/components/tenant/ApprovalBanner';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { cn } from '@/lib/utils';
@@ -203,6 +204,15 @@ export default function ExpenseDetailPage() {
         subtitle={exp.department || undefined}
         recordNumber={exp.expenseNumber}
         statusBadge={<Badge color={color}>{exp.status}</Badge>}
+        actions={(
+          <SubmitForApprovalButton
+            nextCodes={exp.nextStatusCodes ?? EXPENSE_ALLOWED_TRANSITIONS[exp.statusCode] ?? []}
+            gated={exp.gated}
+            canTransition={canTransition}
+            onTransition={(code) => transition.mutate(code)}
+            transitioning={transition.isPending}
+          />
+        )}
       />
 
       {exp.gated && (

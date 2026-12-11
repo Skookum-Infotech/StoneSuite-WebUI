@@ -23,7 +23,7 @@ import { PDF_DIMENSION_HEAD, anyDimensions, dimensionCells } from '@/lib/lineDim
 import { PDF_THICKNESS_HEAD, SALES_SIZE_COLS, anyThickness, thicknessPdfCell } from '@/lib/lineThickness';
 import {
   VB_STATUS_COLORS, VB_STATUS_CODES, VB_DELETABLE_STATUSES, VB_VOID_CODE, VB_PAYABLE_STATUSES,
-  isVbTransitionBlocked, isVbConfirmedTransition, vbCanVoid, vbDropdownTransitions,
+  isVbTransitionBlocked, isVbConfirmedTransition, vbCanVoid, vbDropdownTransitions, vbNextCodes,
   type VbConfirmedCode,
 } from '@/lib/vendorBillForm';
 import { statusToastLabel } from '@/lib/statusToast';
@@ -34,6 +34,7 @@ import { DangerZoneCard, DangerZoneAction } from '@/components/tenant/DangerZone
 import { VendorBillStatusControl } from './components/VendorBillStatusControl';
 import { ConfirmVendorBillStatusDialog } from './components/ConfirmVendorBillStatusDialog';
 import { WorkflowCard } from '@/components/tenant/WorkflowCard';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { RampSyncBadge } from '@/components/tenant/RampSyncBadge';
 import { useRampOpenSync } from '@/hooks/useRampOpenSync';
 import { SalesDetailSidebar } from '@/pages/sales/components/SalesDetailSidebar';
@@ -254,6 +255,13 @@ export default function VendorBillDetailPage() {
         )}
         actions={(
           <>
+          <SubmitForApprovalButton
+            nextCodes={vbNextCodes(bill)}
+            gated={bill.gated}
+            canTransition={canTransition}
+            onTransition={requestTransition}
+            transitioning={transition.isPending}
+          />
           {canRecordPayment && VB_PAYABLE_STATUSES.has(bill.statusCode) && bill.balanceDue > 0 && (
             <button
               type="button"

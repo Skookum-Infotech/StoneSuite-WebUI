@@ -258,8 +258,34 @@ describe('InvoiceDetailPage send to customer', () => {
     expect(invoiceService.transition).not.toHaveBeenCalled();
   });
 
+  it('offers Submit for Approval, not Send to Customer, on a Draft invoice awaiting approval', async () => {
+    vi.mocked(invoiceService.getInvoice).mockResolvedValue(sendable({ nextStatusCodes: ['PAPV', 'VOID'] }));
+    vi.mocked(invoiceService.transition).mockResolvedValue(sendable({ status: 'Pending Approval', statusCode: 'PAPV' }));
+    renderPage();
+
+    // CrmPageHeader renders its actions twice (desktop row + mobile row).
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Submit for Approval' }))[0]);
+
+    expect(invoiceService.transition).toHaveBeenCalledWith('inv-1', 'PAPV');
+    expect(screen.queryByRole('button', { name: 'Send invoice to customer' })).not.toBeInTheDocument();
+    // ...and no back door to the same email from the sidebar either.
+    expect(screen.queryByRole('button', { name: 'Resend invoice email to customer' })).toBeNull();
+  });
+
+  it('offers Send to Customer straight from Draft when nobody is configured to approve', async () => {
+    vi.mocked(invoiceService.getInvoice).mockResolvedValue(sendable({ nextStatusCodes: ['SENT', 'VOID'] }));
+    vi.mocked(invoiceService.transition).mockResolvedValue(sendable({ status: 'Sent', statusCode: 'SENT' }));
+    renderPage();
+
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Send invoice to customer' }))[0]);
+    expect(screen.queryByRole('button', { name: 'Submit for Approval' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm send' }));
+
+    expect(invoiceService.transition).toHaveBeenCalledWith('inv-1', 'SENT');
+  });
+
   it('explains what is missing instead of opening the send dialog', async () => {
-    vi.mocked(invoiceService.getInvoice).mockResolvedValue(invoice({ statusCode: 'APPV', status: 'Approved' }));
+    vi.mocked(invoiceService.getInvoice).mockResolvedValue(invoice({ statusCode: 'APPV', status: 'Approved', nextStatusCodes: ['SENT', 'VOID'] }));
     renderPage();
 
     await userEvent.click((await screen.findAllByRole('button', { name: 'Send invoice to customer' }))[0]);

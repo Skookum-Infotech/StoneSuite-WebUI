@@ -24,7 +24,8 @@ import { KitLineRows } from '@/components/inventory/KitLineRows';
 import { unitLabel } from '@/lib/unitLabels';
 import { LineSizeViewCells } from '@/components/inventory/LineSizeCells';
 import { SALES_SIZE_COLS } from '@/lib/lineThickness';
-import { ESTIMATE_STATUS_COLORS, ESTIMATE_STATUS_CODES, ESTIMATE_CONVERTIBLE_STATUSES, ESTIMATE_ALLOWED_TRANSITIONS, validateForSend } from '@/lib/estimateForm';
+import { ESTIMATE_STATUS_COLORS, ESTIMATE_STATUS_CODES, ESTIMATE_CONVERTIBLE_STATUSES, canResendEstimate, canSendEstimate, needsApproval, estimateNextCodes, validateForSend } from '@/lib/estimateForm';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { statusToastLabel } from '@/lib/statusToast';
 import { EstimateAuditTab } from './components/EstimateAuditTab';
 import { DeleteEstimateDialog } from './components/DeleteEstimateDialog';
@@ -74,6 +75,7 @@ export default function EstimateDetailPage() {
 
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canEdit = permissionsLoading || hasPermission('estimate', 'update');
+  const canTransition = permissionsLoading || hasPermission('estimate', 'transition');
   const canDelete = permissionsLoading || hasPermission('estimate', 'delete');
   const canCopy = permissionsLoading || hasPermission('estimate', 'create');
   // Convert targets a new Quote, so gate on the Quote module's create
@@ -187,7 +189,18 @@ export default function EstimateDetailPage() {
         statusBadge={<Badge color={color}>{estimate.status}</Badge>}
         actions={(
           <>
-            {canEdit && (
+            <SubmitForApprovalButton
+              nextCodes={estimateNextCodes(estimate)}
+              gated={needsApproval(estimate)}
+              canTransition={canTransition}
+              onTransition={(code) => transition.mutate(code)}
+              transitioning={transition.isPending}
+            />
+            {/* Emailing the estimate is what makes it Sent, so the button only
+                appears once that move is legal: a Draft still owes its approval
+                sign-off, and sending it there would hand the document to the
+                customer behind the gate and leave the record stuck in Draft. */}
+            {canEdit && canSendEstimate(estimate) && (
               <button
                 type="button"
                 onClick={handleSendClick}
@@ -382,7 +395,9 @@ export default function EstimateDetailPage() {
                   Edit estimate
                 </button>
               )}
-              {canEdit && (
+              {/* A resend, not a second ungated way to send: only offered once
+                  the customer already holds the estimate. */}
+              {canEdit && canResendEstimate(estimate) && (
                 <button
                   type="button"
                   onClick={handleSendClick}
@@ -465,8 +480,7 @@ export default function EstimateDetailPage() {
             result.sentTo.length ? `Sent to ${result.sentTo.join(', ')}.` : 'Send completed, but no recipients were found.',
           );
           // Sending is what makes the estimate "Sent": move it there when that is a legal next step.
-          const next = estimate.nextStatusCodes ?? ESTIMATE_ALLOWED_TRANSITIONS[estimate.statusCode] ?? [];
-          if (next.includes(SENT_STATUS_CODE)) transition.mutate(SENT_STATUS_CODE);
+          if (estimateNextCodes(estimate).includes(SENT_STATUS_CODE)) transition.mutate(SENT_STATUS_CODE);
         }}
       />
     </div>

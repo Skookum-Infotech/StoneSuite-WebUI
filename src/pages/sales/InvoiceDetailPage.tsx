@@ -24,7 +24,7 @@ import { KitLineRows } from '@/components/inventory/KitLineRows';
 import { unitLabel } from '@/lib/unitLabels';
 import { LineSizeViewCells } from '@/components/inventory/LineSizeCells';
 import { SALES_SIZE_COLS } from '@/lib/lineThickness';
-import { INVOICE_ALLOWED_TRANSITIONS, INVOICE_PAYABLE_STATUSES, INVOICE_STATUS_COLORS, INVOICE_STATUS_CODES, validateForSend } from '@/lib/invoiceForm';
+import { INVOICE_PAYABLE_STATUSES, INVOICE_STATUS_COLORS, INVOICE_STATUS_CODES, canResendInvoice, canSendInvoice, invoiceNextCodes, needsApproval, validateForSend } from '@/lib/invoiceForm';
 import { statusToastLabel } from '@/lib/statusToast';
 import { InvoiceAuditTab } from './components/InvoiceAuditTab';
 import { DeleteInvoiceDialog } from './components/DeleteInvoiceDialog';
@@ -34,6 +34,7 @@ import { WorkflowCard } from '@/components/tenant/WorkflowCard';
 import { SalesDetailSidebar } from './components/SalesDetailSidebar';
 import { AmountsStrip } from './components/AmountsStrip';
 import { InvoiceStatusControl } from './components/InvoiceStatusControl';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { InvoicePayOnlineCard } from './components/InvoicePayOnlineCard';
 import { formatDateValue } from '@/lib/dateUtils';
 import { formatMoney, currencyCodeFor } from '@/lib/formatMoney';
@@ -74,6 +75,7 @@ export default function InvoiceDetailPage() {
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canEdit = permissionsLoading || hasPermission('invoice', 'update');
   const canDelete = permissionsLoading || hasPermission('invoice', 'delete');
+  const canTransition = permissionsLoading || hasPermission('invoice', 'transition');
   const canRecordPayment = !permissionsLoading
     && hasPermission('invoice', 'update')
     && hasPermission('payment', 'create');
@@ -188,7 +190,19 @@ export default function InvoiceDetailPage() {
         )}
         actions={(
           <>
-            {canEdit && (
+            <SubmitForApprovalButton
+              nextCodes={invoiceNextCodes(invoice)}
+              gated={needsApproval(invoice)}
+              canTransition={canTransition}
+              onTransition={(code) => transition.mutate(code)}
+              transitioning={transition.isPending}
+            />
+            {/* Emailing the invoice is what makes it Sent, so the button only
+                appears once that move is legal — a Draft invoice still owes
+                its approval sign-off, and sending it there would hand the
+                document to the customer behind the gate and leave the record
+                stuck in Draft. */}
+            {canEdit && canSendInvoice(invoice) && (
               <button
                 type="button"
                 onClick={handleSendClick}
@@ -401,7 +415,9 @@ export default function InvoiceDetailPage() {
                   Edit invoice
                 </button>
               )}
-              {canEdit && (
+              {/* A resend, not a second ungated way to send: only offered once
+                  the customer already holds the invoice. */}
+              {canEdit && canResendInvoice(invoice) && (
                 <button
                   type="button"
                   onClick={handleSendClick}
@@ -481,8 +497,7 @@ export default function InvoiceDetailPage() {
             result.sentTo.length ? `Sent to ${result.sentTo.join(', ')}.` : 'Send completed, but no recipients were found.',
           );
           // Sending is what makes the invoice "Sent": move it there when that is a legal next step.
-          const next = invoice.nextStatusCodes ?? INVOICE_ALLOWED_TRANSITIONS[invoice.statusCode] ?? [];
-          if (next.includes(SENT_STATUS_CODE)) transition.mutate(SENT_STATUS_CODE);
+          if (invoiceNextCodes(invoice).includes(SENT_STATUS_CODE)) transition.mutate(SENT_STATUS_CODE);
         }}
       />
     </div>

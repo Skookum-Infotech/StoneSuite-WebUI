@@ -675,3 +675,35 @@ export function fromEstimate(estimate: Estimate): {
     customFieldValues: estimate.customFields ?? {},
   };
 }
+
+// -- Forward move the Detail page offers as a header button -----------------
+
+/** The estimate's legal next-moves: its own `nextStatusCodes` when loaded (the
+ *  backend's view, with an approval checkpoint nobody is configured to approve
+ *  collapsed out), else the static map. */
+export function estimateNextCodes(estimate: Pick<Estimate, 'statusCode'> & { nextStatusCodes?: string[] }): string[] {
+  return estimate.nextStatusCodes ?? ESTIMATE_ALLOWED_TRANSITIONS[estimate.statusCode] ?? [];
+}
+
+/** Whether the estimate may be emailed to the customer *for the first time*: only
+ *  when landing on Sent is a legal next move, i.e. it is Approved, or it is
+ *  Draft in a tenant with nobody configured to approve estimates (the backend then
+ *  collapses the checkpoint out of Draft's moves). A Draft awaiting approval
+ *  must not be sendable -- doing so hands the document to the customer from
+ *  behind the approval gate and leaves the record in Draft, since the move to
+ *  Sent it tries afterwards is illegal. */
+export function canSendEstimate(estimate: Pick<Estimate, 'statusCode'> & { nextStatusCodes?: string[] }): boolean {
+  return estimateNextCodes(estimate).includes('SENT');
+}
+
+/** Statuses in which the customer already holds the estimate, so emailing it again
+ *  is a resend or a reminder rather than the first send. A rejected or expired
+ *  estimate stays here: the customer has it, and chasing it is legitimate. */
+export const ESTIMATE_SENT_STATUSES: ReadonlySet<string> = new Set(['SENT', 'RJCT', 'EXPR']);
+
+/** Whether the "Resend to Customer" quick action applies -- the estimate has
+ *  already gone out at least once. Before that there is nothing to resend, and
+ *  offering it would be a second, ungated way around `canSendEstimate`. */
+export function canResendEstimate(estimate: Pick<Estimate, 'statusCode'>): boolean {
+  return ESTIMATE_SENT_STATUSES.has(estimate.statusCode);
+}
