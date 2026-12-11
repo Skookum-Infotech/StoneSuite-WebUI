@@ -49,6 +49,12 @@ export interface QuickBooksStatus {
    * holds the connection) but nothing syncs until someone reconnects.
    */
   lostAt?: string;
+  /**
+   * Set when the provider refused StoneSuite's own app (deleted, or its client secret
+   * rotated): an outage on StoneSuite's side that reconnecting cannot fix. It clears
+   * by itself once a check works again.
+   */
+  appRefusedAt?: string;
   refreshExpiresAt?: string;
   /** True when syncs run on their own (daily, and after a customer is approved). */
   autoSync: boolean;

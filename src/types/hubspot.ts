@@ -17,6 +17,12 @@ export interface HubSpotStatus {
    * holds the connection) but nothing syncs until someone reconnects.
    */
   lostAt?: string;
+  /**
+   * Set when the provider refused StoneSuite's own app (deleted, or its client secret
+   * rotated): an outage on StoneSuite's side that reconnecting cannot fix. It clears
+   * by itself once a check works again.
+   */
+  appRefusedAt?: string;
   /** Scopes StoneSuite now asks for that this connection lacks; reconnecting grants them. */
   missingScopes?: string[];
   /** Records are pushed a few seconds after they change, and HubSpot contact edits come back. */

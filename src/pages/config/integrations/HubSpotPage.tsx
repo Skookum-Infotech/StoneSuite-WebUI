@@ -8,6 +8,7 @@ import { HUBSPOT_STATUS_KEY } from '@/lib/hubspotQuery';
 import { hubspotService } from '@/services/hubspotService';
 import { DisconnectHubSpotDialog } from './DisconnectHubSpotDialog';
 import { ConnectionLostNotice } from './ConnectionLostNotice';
+import { ProviderUnavailableNotice } from './ProviderUnavailableNotice';
 import { HubSpotActivityList } from './HubSpotActivityList';
 import { HubSpotConnectionCard } from './HubSpotConnectionCard';
 import { HubSpotSyncPanel } from './HubSpotSyncPanel';
@@ -82,7 +83,8 @@ export default function HubSpotPage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="grid max-w-5xl gap-6">
-          {status.lostAt && (
+          {status.appRefusedAt && <ProviderUnavailableNotice appName="HubSpot" since={status.appRefusedAt} />}
+          {!status.appRefusedAt && status.lostAt && (
             <ConnectionLostNotice
               appName="HubSpot"
               lostAt={status.lostAt}

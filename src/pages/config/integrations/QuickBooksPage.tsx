@@ -9,6 +9,7 @@ import { quickbooksService } from '@/services/quickbooksService';
 import { QUICKBOOKS_LOG_KEY, QUICKBOOKS_STATUS_KEY } from '@/lib/quickbooksQuery';
 import { DisconnectQuickBooksDialog } from './DisconnectQuickBooksDialog';
 import { ConnectionLostNotice } from './ConnectionLostNotice';
+import { ProviderUnavailableNotice } from './ProviderUnavailableNotice';
 import { INTEGRATIONS, INTEGRATIONS_PATH } from './integrationsCatalog';
 import { QuickBooksActivityList } from './QuickBooksActivityList';
 import { QuickBooksConnectionCard } from './QuickBooksConnectionCard';
@@ -88,7 +89,8 @@ export default function QuickBooksPage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="space-y-6">
-          {status.lostAt && (
+          {status.appRefusedAt && <ProviderUnavailableNotice appName="QuickBooks" since={status.appRefusedAt} />}
+          {!status.appRefusedAt && status.lostAt && (
             <ConnectionLostNotice
               appName="QuickBooks"
               lostAt={status.lostAt}
