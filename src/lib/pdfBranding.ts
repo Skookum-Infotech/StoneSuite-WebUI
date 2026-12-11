@@ -21,6 +21,8 @@ export const STONE_600: [number, number, number] = [87, 83, 78];
 
 export const HEADER_BAND_HEIGHT = 78;
 export const HEADER_ACCENT_HEIGHT = 3;
+const LOGO_BACKING_PAD = 6;
+const LOGO_BACKING_RADIUS = 4;
 
 // jsPDF's addImage() defaults to no compression, embedding raster images as raw
 // bitmaps — "SLOW" makes it DEFLATE-compress them (still fully lossless) before
@@ -33,7 +35,7 @@ export function fmtDate(iso: string): string {
   return formatDateValue(iso, undefined, { year: "numeric", month: "short", day: "numeric" }) || "—";
 }
 
-async function loadPngDataUrl(url: string): Promise<LoadedLogo | null> {
+export async function loadPngDataUrl(url: string): Promise<LoadedLogo | null> {
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
@@ -63,7 +65,7 @@ async function loadPngDataUrl(url: string): Promise<LoadedLogo | null> {
  *  (masthead just omits the client logo) when the tenant has none set, the
  *  request fails, or the image can't be loaded — a missing logo must never
  *  break PDF export. */
-async function loadTenantLogo(): Promise<LoadedLogo | null> {
+export async function loadTenantLogo(): Promise<LoadedLogo | null> {
   try {
     const { logoUrl } = await companyProfileService.get();
     if (!logoUrl) return null;
@@ -114,6 +116,19 @@ export async function drawMasthead(
 
   if (clientLogo) {
     const logoW = (clientLogo.width / clientLogo.height) * logoH;
+    // Tenant logos are usually drawn for a light background, so give this one a
+    // white backing; on the dark band a dark logo would be invisible.
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(
+      logoX,
+      (HEADER_BAND_HEIGHT - logoH) / 2 - LOGO_BACKING_PAD,
+      logoW + LOGO_BACKING_PAD * 2,
+      logoH + LOGO_BACKING_PAD * 2,
+      LOGO_BACKING_RADIUS,
+      LOGO_BACKING_RADIUS,
+      "F",
+    );
+    logoX += LOGO_BACKING_PAD;
     doc.addImage(
       clientLogo.dataUrl,
       "PNG",

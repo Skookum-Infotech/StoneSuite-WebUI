@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { AuthNotice } from './AuthNotice';
 import { setAuthNotice, peekAuthNotice, clearAuthNotice } from '@/lib/authNotice';
@@ -26,6 +26,15 @@ describe('AuthNotice', () => {
 
     unmount();
     render(<AuthNotice />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('can be dismissed', () => {
+    setAuthNotice(MESSAGE);
+    render(<AuthNotice />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss message' }));
+
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

@@ -3,38 +3,69 @@ import type { AuditEntry, AuditFilters, AuditQueryParams } from '@/types/audit';
 /** Page size requested from the server. The endpoint caps limit at 100. */
 export const AUDIT_PAGE_SIZE = 25;
 
+/** Shown on a delete entry instead of the deleted record's values. */
+export function recordDeletedMessage(entry: AuditEntry): string {
+  const record = [resourceLabel(entry.resource), entry.recordNumber].filter(Boolean).join(' ');
+  return `${record} has been deleted. Its details are no longer available.`;
+}
+
+export interface SentDocument {
+  /** The emailed document's resource and id, from the send entry's details. */
+  resource: string;
+  recordId: string;
+  type: string;
+  to: string;
+}
+
+/** The document an entry emailed; undefined for every other entry. */
+export function sentDocument(entry: AuditEntry): SentDocument | undefined {
+  if (entry.action !== 'document.sent') return undefined;
+  const details = (entry.details ?? {}) as { to?: unknown; workflowKey?: unknown; recordId?: unknown };
+  const resource = typeof details.workflowKey === 'string' ? details.workflowKey : '';
+  return {
+    resource,
+    recordId: typeof details.recordId === 'string' ? details.recordId : '',
+    type: resource ? resourceLabel(resource) : 'Document',
+    to: Array.isArray(details.to) ? details.to.join(', ') : '',
+  };
+}
+
+/** What an emailed-document entry says in the downloads. */
+export function documentSentMessage(entry: AuditEntry): string | undefined {
+  const sent = sentDocument(entry);
+  if (!sent) return undefined;
+  const document = [sent.type, entry.recordNumber].filter(Boolean).join(' ');
+  return `${document} was emailed${sent.to ? ` to ${sent.to}` : ''}.`;
+}
+
 /** Label shown when an entry has neither a user nor an employee to credit. */
 export const UNKNOWN_ACTOR_LABEL = 'System';
 
 /**
- * Display labels for the resource filter dropdown. Mirrors the Resource
- * constants in the backend's authz/catalog.go, plus `record_attachment` —
- * the one audit resource that isn't an RBAC resource (attachment audit rows
- * are written directly via workflow.LogAudit, not gated per-resource). This
- * is the full set of values `audit_logs.resource` can hold; keep it in sync
- * if the backend adds one.
+ * Options for the resource filter dropdown: the values the backend writes to
+ * `audit_logs.resource`, taken from its audit call sites. Not the RBAC resource
+ * catalog (user, role and SSO changes are not audited). Keep in sync when the
+ * backend adds an audited module.
  */
 export const AUDIT_RESOURCES: { value: string; label: string }[] = [
   { value: 'lead', label: 'Lead' },
   { value: 'prospect', label: 'Prospect' },
   { value: 'customer', label: 'Customer' },
   { value: 'crm_activity', label: 'CRM Activity' },
-  { value: 'user', label: 'User' },
-  { value: 'role', label: 'Role' },
-  { value: 'workflow', label: 'Workflow' },
-  { value: 'workflow_config', label: 'Workflow Config' },
-  { value: 'sso_config', label: 'SSO Configuration' },
-  { value: 'audit', label: 'Audit' },
+  { value: 'employee', label: 'Employee' },
+  { value: 'inventory_item', label: 'Inventory Item' },
   { value: 'estimate', label: 'Estimate' },
   { value: 'quote', label: 'Quote' },
   { value: 'sales_order', label: 'Sales Order' },
-  { value: 'installation', label: 'Installation' },
+  { value: 'install_appointment', label: 'Install Appointment' },
   { value: 'invoice', label: 'Invoice' },
   { value: 'payment', label: 'Payment' },
   { value: 'credit_memo', label: 'Credit Memo' },
   { value: 'refund', label: 'Refund' },
   { value: 'cash_transfer', label: 'Journal Entry' },
+  { value: 'accounting_period', label: 'Accounting Period' },
   { value: 'vendor', label: 'Vendor' },
+  { value: 'vendor_transactions', label: 'Vendor Transactions' },
   { value: 'requisition', label: 'Requisition' },
   { value: 'purchase_order', label: 'Purchase Order' },
   { value: 'item_receipt', label: 'Item Receipt' },
@@ -44,13 +75,14 @@ export const AUDIT_RESOURCES: { value: string; label: string }[] = [
   { value: 'expense', label: 'Expense' },
   { value: 'bin_transfer', label: 'Bin Transfer' },
   { value: 'record_attachment', label: 'Attachment' },
+  { value: 'document_send', label: 'Document Sent' },
+  { value: 'record_email', label: 'Record Email' },
+  { value: 'record_email_attachment', label: 'Email Attachment' },
 ];
 
 /**
- * Display labels for the action filter dropdown. Cross-referenced against
- * every workflow.LogAudit/LogAuditFull call site in the backend (the
- * per-module *_audit.go files, crm.go, and attachments.go) — this is the
- * full set of values `audit_logs.action` can hold today.
+ * Options for the action filter dropdown: the values the backend writes to
+ * `audit_logs.action`, taken from the same call sites.
  */
 export const AUDIT_ACTIONS: { value: string; label: string }[] = [
   { value: 'create', label: 'Create' },
@@ -58,10 +90,38 @@ export const AUDIT_ACTIONS: { value: string; label: string }[] = [
   { value: 'delete', label: 'Delete' },
   { value: 'transition', label: 'Transition' },
   { value: 'approve', label: 'Approve' },
+  { value: 'reject', label: 'Reject' },
   { value: 'convert', label: 'Convert' },
   { value: 'apply', label: 'Apply' },
   { value: 'unapply', label: 'Unapply' },
   { value: 'payment', label: 'Payment' },
+  { value: 'record_payment', label: 'Record Payment' },
+  { value: 'unapply_payment', label: 'Unapply Payment' },
+  { value: 'post', label: 'Post' },
+  { value: 'reverse', label: 'Reverse' },
+  { value: 'void', label: 'Void' },
+  { value: 'complete', label: 'Complete' },
+  { value: 'cancel', label: 'Cancel' },
+  { value: 'reschedule', label: 'Reschedule' },
+  { value: 'reassign', label: 'Reassign' },
+  { value: 'schedule_update', label: 'Schedule Update' },
+  { value: 'create_bill', label: 'Create Bill' },
+  { value: 'created_from_document', label: 'Created From Document' },
+  { value: 'export', label: 'Export' },
+  { value: 'close', label: 'Close Period' },
+  { value: 'reopen', label: 'Reopen Period' },
+  { value: 'ap_lock', label: 'Lock AP' },
+  { value: 'ap_unlock', label: 'Unlock AP' },
+  { value: 'ar_lock', label: 'Lock AR' },
+  { value: 'ar_unlock', label: 'Unlock AR' },
+  { value: 'gl_lock', label: 'Lock GL' },
+  { value: 'gl_unlock', label: 'Unlock GL' },
+  { value: 'calendar_setup', label: 'Calendar Setup' },
+  { value: 'generate_fiscal_year', label: 'Generate Fiscal Year' },
+  { value: 'document.sent', label: 'Document Sent' },
+  { value: 'record_email.replied', label: 'Email Reply' },
+  { value: 'record_email.note_added', label: 'Email Note Added' },
+  { value: 'record_email.attachment_download', label: 'Email Attachment Download' },
   { value: 'attachment.upload', label: 'Attachment Upload' },
   { value: 'attachment.download', label: 'Attachment Download' },
   { value: 'attachment.delete', label: 'Attachment Delete' },
@@ -82,9 +142,31 @@ export function resourceLabel(value: string): string {
   return AUDIT_RESOURCES.find((r) => r.value === value)?.label ?? humanizeToken(value);
 }
 
-/** Display label for an action value — the curated label, or a humanized fallback. */
-export function actionLabel(value: string): string {
-  return AUDIT_ACTIONS.find((a) => a.value === value)?.label ?? humanizeToken(value);
+export type AuditActivity = 'created' | 'updated' | 'deleted';
+
+const CREATED_ACTIONS = ['create', 'convert', 'created_from_document'];
+const DELETED_ACTIONS = ['delete'];
+
+/** The Activity filter and column: every stored action is one of these three. */
+export const AUDIT_ACTIVITIES: { value: AuditActivity; label: string }[] = [
+  { value: 'created', label: 'Created' },
+  { value: 'updated', label: 'Updated' },
+  { value: 'deleted', label: 'Deleted' },
+];
+
+/** Which activity a stored action counts as; anything else is an update. */
+export function activityOf(action: string): AuditActivity {
+  if (CREATED_ACTIONS.includes(action)) return 'created';
+  if (DELETED_ACTIONS.includes(action)) return 'deleted';
+  return 'updated';
+}
+
+/** The stored actions behind one activity, for the server's action filter. */
+function actionsFor(activity: string): string {
+  return AUDIT_ACTIONS.map((a) => a.value)
+    .concat(CREATED_ACTIONS.filter((c) => !AUDIT_ACTIONS.some((a) => a.value === c)))
+    .filter((a) => activityOf(a) === activity)
+    .join(',');
 }
 
 /**
@@ -115,7 +197,13 @@ function dayToRfc3339(day: string, time: string): string | undefined {
 export function buildAuditParams(filters: AuditFilters, cursor: string): AuditQueryParams {
   const params: AuditQueryParams = { limit: AUDIT_PAGE_SIZE };
   if (filters.resource) params.resource = filters.resource;
-  if (filters.action) params.action = filters.action;
+  const search = filters.search.trim();
+  if (search) {
+    params.q = search;
+    // So the server can match dates as this browser displays them.
+    params.tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }
+  if (filters.activity) params.action = actionsFor(filters.activity);
   if (filters.actor) params.actor = filters.actor;
   const from = dayStartRfc3339(filters.from);
   if (from) params.from = from;
@@ -130,55 +218,18 @@ export function hasActiveFilters(filters: AuditFilters): boolean {
   return Object.values(filters).some((v) => v !== '');
 }
 
-/**
- * Pulls the acting employee's id out of an entry's `details`. The v2 employee
- * path records `{"employee_id": n}` there and leaves `actor_user_id` null.
- */
-export function detailsEmployeeId(details: unknown): number | null {
-  if (typeof details !== 'object' || details === null) return null;
-  const raw = (details as Record<string, unknown>).employee_id;
-  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
-  return null;
+/** The user column: the user's email, or `System` when there is none. */
+export function actorLabel(entry: AuditEntry): string {
+  return entry.actorEmail || UNKNOWN_ACTOR_LABEL;
 }
 
-/**
- * Resolves the display name for an entry's actor. Falls back through: known
- * user → employee id from details → `System`. `names` maps users.id to a human
- * label; an id missing from it (the user list may be unreadable to this caller)
- * renders as the raw id so the trail is still traceable.
- */
-export function actorLabel(entry: AuditEntry, names: Record<string, string>): string {
-  if (entry.actorUserId) return names[entry.actorUserId] ?? entry.actorUserId;
-  const employeeId = detailsEmployeeId(entry.details);
-  if (employeeId !== null) return `Employee #${employeeId}`;
-  return UNKNOWN_ACTOR_LABEL;
-}
-
-/** True when the actor could only be identified by a raw id (render it as such). */
-export function isRawActorId(entry: AuditEntry, names: Record<string, string>): boolean {
-  return Boolean(entry.actorUserId) && !names[entry.actorUserId as string];
-}
-
-/** Human-readable local timestamp for the table's Time column. */
+/** Table timestamp in local time, e.g. `09-12-2026, 07:13 PM` (day first). */
 export function formatAuditTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-}
-
-/** Pretty-prints an entry's details for the expanded row. */
-export function formatDetails(details: unknown): string {
-  if (details === null || details === undefined) return '';
-  try {
-    return JSON.stringify(details, null, 2);
-  } catch {
-    return String(details);
-  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hour = d.getHours() % 12 || 12;
+  const half = d.getHours() < 12 ? 'AM' : 'PM';
+  const day = `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
+  return `${day}, ${pad(hour)}:${pad(d.getMinutes())} ${half}`;
 }
