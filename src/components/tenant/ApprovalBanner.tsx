@@ -31,6 +31,12 @@ import { CheckCircle2, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react';
  *     entirely) rather than counting as the assigned approver's decision
  *     (the backend logs it distinctly as "approve_override" for the same
  *     reason).
+ *   - Nobody left to ask (`approverNames` empty): either quorum is already met
+ *     and the gate just never re-opened -- an approver removed after signing
+ *     off -- in which case Approve is offered to anyone who can approve,
+ *     already-signed-off callers included, since approving again is what
+ *     re-runs the quorum check; or no approver can act at all, which only a
+ *     Super Admin override clears.
  *   - CRM only, status 'rejected': a distinct red banner naming who rejected
  *     it and why, with no Approve/Reject controls -- the record must be
  *     edited (which resubmits it) before it can be acted on again. */
@@ -98,13 +104,43 @@ export function ApprovalBanner({
     );
   }
 
-  const names = approverNames.length > 0 ? approverNames.join(', ') : 'no remaining approver';
+  const names = approverNames.join(', ');
   const showsProgress = typeof requiredApprovals === 'number' && requiredApprovals > 1;
   const progress = showsProgress ? ` (${approvedCount ?? 0} of ${requiredApprovals} approved)` : '';
-  const showButton = canApprove && !callerAlreadyApproved;
+
+  // Nobody is left to ask: the record is gated, yet every approver the server
+  // still counts has signed off (or none is left to count). Two different
+  // causes, two different ways out -- and before they were told apart, both
+  // rendered as "Still waiting on no remaining approver", which named no one
+  // and offered no action.
+  const required = requiredApprovals ?? 0;
+  const signedOff = approvedCount ?? 0;
+  const nobodyLeft = approverNames.length === 0;
+  /** Quorum is already met but the gate never re-opened: an approver was
+   *  removed from the status's config after signing off, so the sign-offs the
+   *  record already has now satisfy the smaller quorum, and nothing
+   *  re-evaluated it (the backend only compares the two when a sign-off is
+   *  recorded). Approving again re-runs that comparison and clears it, so the
+   *  button is offered even to a caller who has already approved -- the one
+   *  case where clicking Approve twice is not a no-op. */
+  const staleGate = nobodyLeft && required > 0 && signedOff >= required;
+  /** A sign-off is still owed but no approver can give it: every configured
+   *  approver has been deactivated, deleted or removed. Only a Super Admin's
+   *  override clears this one. */
+  const orphanedGate = nobodyLeft && !staleGate;
+  const needsAttention = staleGate || orphanedGate;
+  const showButton = canApprove && (!callerAlreadyApproved || staleGate);
 
   let message: string;
-  if (callerAlreadyApproved) {
+  if (staleGate) {
+    message = canApprove
+      ? `The approver list changed while this waited, and everyone still assigned has signed off${progress}. Approve to clear it.`
+      : `The approver list changed while this waited, and everyone still assigned has signed off${progress} — ask a configured approver or a Super Admin to clear it.`;
+  } else if (orphanedGate) {
+    message = canApprove
+      ? `No configured approver is available to sign this off${progress}. As a Super Admin, you can approve it to clear the gate.`
+      : `No configured approver is available to sign this off${progress} — ask a Super Admin to clear it.`;
+  } else if (callerAlreadyApproved) {
     message = `You've approved${progress}. Still waiting on ${names}.`;
   } else if (!canApprove) {
     message = `Awaiting approval from ${names}${progress} — you're not a configured approver for this status.`;
@@ -117,7 +153,7 @@ export function ApprovalBanner({
   return (
     <div className="flex flex-col gap-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5 sm:flex-row sm:items-center sm:justify-between 3xl:px-12 4xl:px-16">
       <div className="flex items-center gap-2 min-w-0">
-        {callerAlreadyApproved ? (
+        {callerAlreadyApproved && !needsAttention ? (
           <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
         ) : (
           <ShieldAlert className="size-4 shrink-0 text-amber-500" aria-hidden="true" />
