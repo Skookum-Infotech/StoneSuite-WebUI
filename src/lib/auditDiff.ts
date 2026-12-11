@@ -36,7 +36,17 @@ const NOISY_KEYS = new Set([
 
 // The fields that identify a line item which was added or removed whole.
 const LINE_SUMMARY_KEYS = new Set(['itemName', 'description', 'quantity', 'unitPrice', 'lineTotal']);
-const LINE_PREFIX = /^(.+\.\d+)\./;
+const DIGITS_ONLY = /^\d+$/;
+
+// "items.3.qty" -> "items.3": the path up to the last all-digit segment that has
+// a field after it. Segment scan, not a regex, so it stays linear on any input.
+function linePrefix(path: string): string | undefined {
+  const parts = path.split('.');
+  for (let i = parts.length - 2; i >= 1; i--) {
+    if (DIGITS_ONLY.test(parts[i])) return parts.slice(0, i + 1).join('.');
+  }
+  return undefined;
+}
 // Words a field name abbreviates.
 const LABEL_FIXES: [RegExp, string][] = [
   [/\bSku\b/, 'SKU'],
@@ -149,7 +159,7 @@ export function diffSnapshots(
   const changes: AuditFieldChange[] = [];
   for (const field of keys) {
     const key = field.slice(field.lastIndexOf('.') + 1);
-    const line = LINE_PREFIX.exec(field)?.[1];
+    const line = linePrefix(field);
     const wholeLine = line !== undefined && oldLines.has(line) !== newLines.has(line);
     if (wholeLine && !LINE_SUMMARY_KEYS.has(key)) continue;
     const a = formatFull(withName(key, before.get(field), names));
@@ -163,7 +173,7 @@ export function diffSnapshots(
 function linePrefixes(fields: Map<string, unknown>): Set<string> {
   const out = new Set<string>();
   for (const key of fields.keys()) {
-    const line = LINE_PREFIX.exec(key)?.[1];
+    const line = linePrefix(key);
     if (line) out.add(line);
   }
   return out;
