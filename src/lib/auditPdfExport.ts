@@ -182,7 +182,7 @@ export async function buildAuditPdf(entries: AuditEntry[], options: AuditPdfOpti
   const rows = auditPdfEntries(entries, options.names);
   const now = new Date();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const generatedAt = `${dateAndTime(now).replace('\n', ', ')} (${timeZone})`;
+  const generatedAt = `${dateAndTime(now).replaceAll('\n', ', ')} (${timeZone})`;
   const reference = `AUD-${localDay(now).replaceAll('-', '')}-${now.toTimeString().slice(0, 8).replaceAll(':', '')}`;
   const included = options.truncated
     ? `${rows.length} (newest ${AUDIT_EXPORT_MAX_ROWS} only; narrow the dates for the rest)`
