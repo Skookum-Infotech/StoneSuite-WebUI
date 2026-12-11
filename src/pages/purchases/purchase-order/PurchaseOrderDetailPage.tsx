@@ -45,6 +45,7 @@ import { ConvertToBillDialog } from './components/ConvertToBillDialog';
 import { WorkflowCard } from '@/components/tenant/WorkflowCard';
 import { SalesDetailSidebar } from '@/pages/sales/components/SalesDetailSidebar';
 import { formatDateValue } from '@/lib/dateUtils';
+import { useInitialTab } from '@/hooks/useInitialTab';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -76,7 +77,7 @@ export default function PurchaseOrderDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [activeTab, setActiveTab] = useState<Tab>(useInitialTab<Tab>('overview'));
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportPdfError, setExportPdfError] = useState<string>();
   const [convertOpen, setConvertOpen] = useState(false);

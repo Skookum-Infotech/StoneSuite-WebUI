@@ -1,4 +1,5 @@
 import { humanizeToken } from '@/lib/auditLog';
+import { referenceKind, type ReferenceNames } from '@/lib/auditNames';
 
 export interface AuditFieldChange {
   field: string;
@@ -27,7 +28,32 @@ const NOISY_KEYS = new Set([
   'updated_by',
   'updatedBy',
   'version',
+  // Set by the system from other fields.
+  'is_approved',
+  'isApproved',
+  'record_type',
 ]);
+
+// The fields that identify a line item which was added or removed whole.
+const LINE_SUMMARY_KEYS = new Set(['itemName', 'description', 'quantity', 'unitPrice', 'lineTotal']);
+const LINE_PREFIX = /^(.+\.\d+)\./;
+// Words a field name abbreviates.
+const LABEL_FIXES: [RegExp, string][] = [
+  [/\bSku\b/, 'SKU'],
+  [/\bPo\b/, 'PO'],
+  [/\bCrm Status Name\b/, 'Status'],
+  [/\bAddr Line(\d)\b/, 'Address Line $1'],
+  [/\bAddr\b/, 'Address'],
+  [/\bPhonenum\b/, 'Phone'],
+];
+
+// Internal references: a raw id means nothing to a reader.
+const ID_KEY = /(Id|Uuid|_id|_uuid)$/;
+const UUID_VALUE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Field containers that add nothing to a label.
+// Captures the part before `code`, and its case, to find the matching name.
+const STATUS_CODE_KEY = /(status_?)([cC])ode$/i;
+const CONTAINER_PREFIX = /^(coreFields|customFields)\./;
 
 const isPlainObject = (v: unknown): v is Snapshot =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -45,11 +71,19 @@ export function extractSnapshots(details: unknown): { old?: Snapshot; new?: Snap
 
 function flatten(obj: Snapshot, prefix = ''): Map<string, unknown> {
   const out = new Map<string, unknown>();
+  const merge = (child: Snapshot, path: string) =>
+    flatten(child, path).forEach((v, k) => out.set(k, v));
   for (const [key, val] of Object.entries(obj)) {
-    if (NOISY_KEYS.has(key)) continue;
+    if (NOISY_KEYS.has(key) || (ID_KEY.test(key) && !referenceKind(key))) continue;
+    if (typeof val === 'string' && UUID_VALUE.test(val)) continue;
     const path = prefix ? `${prefix}.${key}` : key;
     if (isPlainObject(val)) {
-      flatten(val, path).forEach((v, k) => out.set(k, v));
+      merge(val, path);
+    } else if (Array.isArray(val) && val.some(isPlainObject)) {
+      // Line items are compared field by field, numbered from 1.
+      val.forEach((item, i) => {
+        if (isPlainObject(item)) merge(item, `${path}.${i + 1}`);
+      });
     } else {
       out.set(path, val);
     }
@@ -79,26 +113,73 @@ export function formatAuditValue(val: unknown): string {
 
 /** Label for a (possibly dotted / camelCase) key, e.g. `salesTaxPercent` -> `Sales Tax Percent`. */
 export function fieldLabel(path: string): string {
-  const spaced = path.replace(/([a-z0-9])([A-Z])/g, '$1_$2');
-  return humanizeToken(spaced);
+  const spaced = path.replace(CONTAINER_PREFIX, '').replace(/([a-z0-9])([A-Z])/g, '$1_$2');
+  const label = LABEL_FIXES.reduce((text, [from, to]) => text.replace(from, to), humanizeToken(spaced));
+  // A named reference reads as what it points at: `Billing State`, not `... Id`.
+  const isReference = referenceKind(path.slice(path.lastIndexOf('.') + 1));
+  return isReference ? label.replace(/( Employee)? Id$/, '') : label;
 }
 
 /**
  * Returns only the fields whose value differs between the two snapshots.
- * Without both snapshots (a create or delete) there is nothing to compare, so
- * the result is empty rather than a dump of the whole record.
+ * Without both snapshots there is nothing to compare; for a create or delete,
+ * pass `{}` as the missing side to list every field.
  */
-export function diffSnapshots(oldVal?: Snapshot, newVal?: Snapshot): AuditFieldChange[] {
+export function diffSnapshots(
+  oldVal?: Snapshot,
+  newVal?: Snapshot,
+  names: ReferenceNames = {},
+): AuditFieldChange[] {
   if (!oldVal || !newVal) return [];
   const before = flatten(oldVal);
   const after = flatten(newVal);
+  // The state's name is shown as "status"; its code would repeat it.
+  if (before.has('status') || after.has('status')) {
+    before.delete('statusCode');
+    after.delete('statusCode');
+  }
   const keys = new Set([...before.keys(), ...after.keys()]);
+  // Likewise `crm_status_code` next to `crm_status_name`.
+  for (const key of keys) {
+    const name = key.replace(STATUS_CODE_KEY, (_, stem, c) => `${stem}${c === 'C' ? 'N' : 'n'}ame`);
+    if (name !== key && keys.has(name)) keys.delete(key);
+  }
+  const oldLines = linePrefixes(before);
+  const newLines = linePrefixes(after);
   const changes: AuditFieldChange[] = [];
   for (const field of keys) {
-    const a = formatAuditValue(before.get(field));
-    const b = formatAuditValue(after.get(field));
+    const key = field.slice(field.lastIndexOf('.') + 1);
+    const line = LINE_PREFIX.exec(field)?.[1];
+    const wholeLine = line !== undefined && oldLines.has(line) !== newLines.has(line);
+    if (wholeLine && !LINE_SUMMARY_KEYS.has(key)) continue;
+    const a = formatFull(withName(key, before.get(field), names));
+    const b = formatFull(withName(key, after.get(field), names));
     if (a === b) continue;
     changes.push({ field, label: fieldLabel(field), from: a, to: b });
   }
   return changes;
+}
+
+function linePrefixes(fields: Map<string, unknown>): Set<string> {
+  const out = new Set<string>();
+  for (const key of fields.keys()) {
+    const line = LINE_PREFIX.exec(key)?.[1];
+    if (line) out.add(line);
+  }
+  return out;
+}
+
+// A reference is shown by name, or as #id when its name is not known.
+function withName(key: string, val: unknown, names: ReferenceNames): unknown {
+  const kind = referenceKind(key);
+  if (!kind || (typeof val !== 'number' && typeof val !== 'string')) return val;
+  const id = String(val);
+  if (id === '' || id === '0') return null;
+  return names[kind]?.[id] ?? (/^\d+$/.test(id) ? `#${id}` : val);
+}
+
+// Lists are compared and shown whole, so a change past the preview still shows.
+function formatFull(val: unknown): string {
+  if (Array.isArray(val) && val.length > 0) return val.map(formatAuditValue).join(', ');
+  return formatAuditValue(val);
 }

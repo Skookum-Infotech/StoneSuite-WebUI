@@ -13,6 +13,12 @@ export interface AuditEntry {
    * acting employee's id inside `details` instead. Never render this blank.
    */
   actorUserId: string | null;
+  /** '' when no user is known (system actions). */
+  actorEmail: string;
+  /** The record's human number, '' when unknown. */
+  recordNumber: string;
+  /** True when the record has since been deleted, so it has no page to open. */
+  recordDeleted?: boolean;
   action: string;
   resource: string;
   resourceId: string;
@@ -22,8 +28,11 @@ export interface AuditEntry {
 
 /** The filter form's state. Blank means "not filtering on this". */
 export interface AuditFilters {
+  /** Part of anything the log shows: record number or type, activity, user, date or a changed value. */
+  search: string;
   resource: string;
-  action: string;
+  /** An Activity value: 'created' | 'updated' | 'deleted'. */
+  activity: string;
   /** A tenant users.id, matched exactly server-side. */
   actor: string;
   /** Local calendar days (yyyy-mm-dd) from `<input type="date">`, inclusive. */
@@ -32,8 +41,9 @@ export interface AuditFilters {
 }
 
 export const EMPTY_AUDIT_FILTERS: AuditFilters = {
+  search: '',
   resource: '',
-  action: '',
+  activity: '',
   actor: '',
   from: '',
   to: '',
@@ -43,10 +53,15 @@ export const EMPTY_AUDIT_FILTERS: AuditFilters = {
 export interface AuditPage {
   entries: AuditEntry[];
   nextCursor: string;
+  /** Matching entries across all pages. */
+  total: number;
 }
 
 /** Query params accepted by the endpoint. `cursor` is opaque — pass through only. */
 export interface AuditQueryParams {
+  q?: string;
+  /** IANA time zone the dates in `q` are written in. */
+  tz?: string;
   resource?: string;
   action?: string;
   actor?: string;

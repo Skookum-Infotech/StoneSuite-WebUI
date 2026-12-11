@@ -33,7 +33,7 @@ export function fmtDate(iso: string): string {
   return formatDateValue(iso, undefined, { year: "numeric", month: "short", day: "numeric" }) || "—";
 }
 
-async function loadPngDataUrl(url: string): Promise<LoadedLogo | null> {
+export async function loadPngDataUrl(url: string): Promise<LoadedLogo | null> {
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
@@ -63,7 +63,7 @@ async function loadPngDataUrl(url: string): Promise<LoadedLogo | null> {
  *  (masthead just omits the client logo) when the tenant has none set, the
  *  request fails, or the image can't be loaded — a missing logo must never
  *  break PDF export. */
-async function loadTenantLogo(): Promise<LoadedLogo | null> {
+export async function loadTenantLogo(): Promise<LoadedLogo | null> {
   try {
     const { logoUrl } = await companyProfileService.get();
     if (!logoUrl) return null;

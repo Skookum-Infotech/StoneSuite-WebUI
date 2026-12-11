@@ -1,85 +1,86 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { ScrollText } from 'lucide-react';
+import { toast } from 'sonner';
 import { auditService } from '@/services/auditService';
 import { userService } from '@/services/tenantServices';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { buildAuditParams } from '@/lib/auditLog';
+import { downloadAuditCsv } from '@/lib/auditCsv';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { EMPTY_AUDIT_FILTERS, type AuditFilters } from '@/types/audit';
+import { AuditToolbar } from './components/AuditToolbar';
+import type { AuditDownloadFormat } from './components/AuditDownloadMenu';
 import { AuditFiltersBar } from './components/AuditFiltersBar';
 import { AuditTable } from './components/AuditTable';
 import { AuditPagination } from './components/AuditPagination';
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export default function AuditLogPage() {
   const [filters, setFilters] = useState<AuditFilters>(EMPTY_AUDIT_FILTERS);
 
-  // Cursor-stack pagination (mirrors CrmRecordTable): `cursor` is what's sent
-  // with the current request ('' = first page), `prevCursors` is the LIFO
-  // stack needed to walk back with Prev. Cursors are only ever stored and
-  // replayed, never constructed or decoded client-side.
+  // Cursor-stack pagination: `cursor` is what's sent with the current request
+  // ('' = first page), `prevCursors` walks back. Cursors are only ever stored
+  // and replayed, never constructed or decoded client-side.
   const [cursor, setCursor] = useState('');
   const [prevCursors, setPrevCursors] = useState<string[]>([]);
 
-  function resetPaging() {
+  function updateFilters(patch: Partial<AuditFilters>) {
+    setFilters((f) => ({ ...f, ...patch }));
     setCursor('');
     setPrevCursors([]);
   }
 
-  function updateFilters(patch: Partial<AuditFilters>) {
-    setFilters((f) => ({ ...f, ...patch }));
-    resetPaging();
-  }
-
-  function clearFilters() {
-    setFilters(EMPTY_AUDIT_FILTERS);
-    resetPaging();
-  }
-
-  const params = useMemo(() => buildAuditParams(filters, cursor), [filters, cursor]);
+  const search = useDebouncedValue(filters.search, SEARCH_DEBOUNCE_MS);
+  const applied = useMemo(() => ({ ...filters, search }), [filters, search]);
+  const params = useMemo(() => buildAuditParams(applied, cursor), [applied, cursor]);
 
   const auditQ = useQuery({
     queryKey: ['audit', params],
     queryFn: () => auditService.list(params),
-    placeholderData: (prev) => prev,
+    placeholderData: keepPreviousData,
   });
 
-  // Best-effort actor-name resolution for the table and the actor filter's
-  // suggestions. audit:read does not imply user:read, so this list can fail
-  // for some callers — that's fine, actorLabel() falls back to the raw actor
-  // id (or the employee id carried in details) when a name isn't available.
+  // The User filter's choices. audit:read does not imply user:read, so
+  // this can fail for some callers; the filter is then empty.
   const usersQ = useQuery({
     queryKey: ['users'],
     queryFn: userService.listUsers,
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
-
-  const names = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const u of usersQ.data ?? []) map[u.id] = u.fullName || u.email;
-    return map;
-  }, [usersQ.data]);
-
   const actorOptions = useMemo(
-    () => (usersQ.data ?? []).map((u) => ({ id: u.id, label: u.fullName || u.email })),
+    () => (usersQ.data ?? []).map((u) => ({ id: u.id, label: u.email })),
     [usersQ.data],
   );
 
+  const download = useMutation({
+    mutationFn: async (format: AuditDownloadFormat) => {
+      // `filters`, not `applied`: a search typed a moment ago must count.
+      if (format === 'csv') {
+        await downloadAuditCsv(filters);
+        return;
+      }
+      // Loaded on demand: the PDF library is large.
+      const { downloadAuditPdf } = await import('@/lib/auditPdfExport');
+      await downloadAuditPdf(filters, actorOptions.find((u) => u.id === filters.actor)?.label ?? '');
+    },
+    onError: (error) => toast.error(apiErrorMessage(error, 'Failed to download the audit log.')),
+  });
+
   const entries = auditQ.data?.entries ?? [];
-  const hasNext = Boolean(auditQ.data?.nextCursor);
-  const hasPrev = prevCursors.length > 0;
-  const pageNum = prevCursors.length + 1;
 
-  function goNext() {
-    if (!auditQ.data?.nextCursor) return;
-    setPrevCursors((p) => [...p, cursor]);
-    setCursor(auditQ.data.nextCursor);
-  }
-
-  function goPrev() {
-    const prev = prevCursors[prevCursors.length - 1] ?? '';
+  function changePage(direction: 'next' | 'prev') {
+    if (direction === 'next') {
+      const next = auditQ.data?.nextCursor;
+      if (!next) return;
+      setPrevCursors((p) => [...p, cursor]);
+      setCursor(next);
+      return;
+    }
+    setCursor(prevCursors[prevCursors.length - 1] ?? '');
     setPrevCursors((p) => p.slice(0, -1));
-    setCursor(prev);
   }
 
   return (
@@ -90,18 +91,23 @@ export default function AuditLogPage() {
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-stone-900">Audit Log</h1>
-          <p className="text-sm text-stone-500">
-            Who did what across the workspace, newest first.
-          </p>
+          <p className="text-sm text-stone-500">A complete, trusted record of every action in your workspace.</p>
         </div>
       </div>
 
       <div className="mt-5 flex flex-1 flex-col gap-3 min-h-0 border-t border-stone-100 pt-4">
+        <AuditToolbar
+          search={filters.search}
+          onSearch={(value) => updateFilters({ search: value })}
+          onRefresh={() => void auditQ.refetch()}
+          onDownload={(format) => download.mutate(format)}
+          busy={{ refreshing: auditQ.isFetching, downloading: download.isPending }}
+        />
         <AuditFiltersBar
           filters={filters}
           actorOptions={actorOptions}
           onChange={updateFilters}
-          onClear={clearFilters}
+          onClear={() => updateFilters(EMPTY_AUDIT_FILTERS)}
         />
 
         {auditQ.isError && (
@@ -110,15 +116,15 @@ export default function AuditLogPage() {
           </p>
         )}
 
-        <AuditTable entries={entries} names={names} isLoading={auditQ.isLoading} />
+        <AuditTable entries={entries} isLoading={auditQ.isLoading} />
 
         {entries.length > 0 && (
           <AuditPagination
-            pageNum={pageNum}
-            hasNext={hasNext}
-            hasPrev={hasPrev}
-            onNext={goNext}
-            onPrev={goPrev}
+            shown={entries.length}
+            total={auditQ.data?.total ?? entries.length}
+            hasNext={Boolean(auditQ.data?.nextCursor)}
+            hasPrev={prevCursors.length > 0}
+            onPage={changePage}
           />
         )}
       </div>

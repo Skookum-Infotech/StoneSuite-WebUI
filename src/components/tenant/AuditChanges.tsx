@@ -1,30 +1,51 @@
-import { ArrowRight } from 'lucide-react';
 import { diffSnapshots } from '@/lib/auditDiff';
+import { activityOf } from '@/lib/auditLog';
+import { useReferenceNames } from '@/hooks/useReferenceNames';
 
 interface Props {
   oldValue?: Record<string, unknown>;
   newValue?: Record<string, unknown>;
+  action: string;
 }
 
-/** Shows only the fields that changed, as "Field  old → new". */
-export function AuditChanges({ oldValue, newValue }: Props) {
-  const changes = diffSnapshots(oldValue, newValue);
+/** Shows the changed fields of one save as a Field / Old Value / New Value table. */
+export function AuditChanges({ oldValue, newValue, action }: Props) {
+  const names = useReferenceNames();
+  const activity = activityOf(action);
+  const changes = diffSnapshots(
+    oldValue ?? (activity === 'created' ? {} : undefined),
+    newValue ?? (activity === 'deleted' ? {} : undefined),
+    names,
+  );
   if (changes.length === 0) {
-    let message = 'No field changes recorded.';
-    if (!oldValue && newValue) message = 'Record created.';
-    else if (oldValue && !newValue) message = 'Record deleted.';
-    return <p className="text-2xs italic text-stone-500">{message}</p>;
+    const missingOld = !oldValue && newValue && activity === 'updated';
+    return (
+      <p className="text-2xs italic text-stone-500">
+        {missingOld ? 'Previous values were not recorded.' : 'No field changes recorded.'}
+      </p>
+    );
   }
   return (
-    <ul className="space-y-1" aria-label="Changed fields">
-      {changes.map((c) => (
-        <li key={c.field} className="flex flex-wrap items-baseline gap-x-2 text-2xs">
-          <span className="min-w-[120px] font-medium text-stone-500">{c.label}</span>
-          <span className="break-all text-stone-500 line-through decoration-stone-300">{c.from}</span>
-          <ArrowRight className="size-3 shrink-0 self-center text-stone-400" aria-hidden="true" />
-          <span className="break-all font-medium text-stone-800">{c.to}</span>
-        </li>
-      ))}
-    </ul>
+    <table
+      className="w-full border border-stone-200 bg-white text-left text-2xs"
+      aria-label="Changed fields"
+    >
+      <thead className="bg-stone-50 uppercase tracking-wider text-stone-500">
+        <tr>
+          <th className="px-3 py-2 font-semibold">Field</th>
+          <th className="px-3 py-2 font-semibold">Old Value</th>
+          <th className="px-3 py-2 font-semibold">New Value</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-stone-100">
+        {changes.map((c) => (
+          <tr key={c.field} className="align-top text-stone-800">
+            <td className="px-3 py-2 font-medium">{c.label}</td>
+            <td className="px-3 py-2 break-all">{c.from}</td>
+            <td className="px-3 py-2 break-all">{c.to}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

@@ -1,22 +1,20 @@
-import { Fragment, useState } from 'react';
-import { ChevronDown, ChevronRight, Inbox } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { actorLabel, isRawActorId, formatAuditTime, resourceLabel, actionLabel } from '@/lib/auditLog';
-import { extractSnapshots } from '@/lib/auditDiff';
-import { AuditChanges } from '@/components/tenant/AuditChanges';
+import { Inbox } from 'lucide-react';
+import { useState } from 'react';
 import type { AuditEntry } from '@/types/audit';
+import { AuditRow } from './AuditRow';
 
-const COLUMN_COUNT = 6;
+const HEADINGS = ['Date', 'Record ID', 'Record Type', 'Activity', 'User'];
+const COLUMN_COUNT = HEADINGS.length + 1;
+const SKELETON_ROWS = 6;
 
 interface Props {
   entries: AuditEntry[];
-  names: Record<string, string>;
   isLoading: boolean;
 }
 
 // Renders one page of audit entries in the order the server returned them
 // (newest-first, per GET /api/tenant/audit) — never re-sorted client-side.
-export function AuditTable({ entries, names, isLoading }: Props) {
+export function AuditTable({ entries, isLoading }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   return (
@@ -25,23 +23,25 @@ export function AuditTable({ entries, names, isLoading }: Props) {
         <table className="w-full min-w-[720px] text-left text-xs">
           <thead className="border-b border-stone-200 bg-table-header">
             <tr>
-              <th className="w-8 px-4 py-3" />
-              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-stone-500">Time</th>
-              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-stone-500">Resource</th>
-              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-stone-500">Action</th>
-              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-stone-500">Actor</th>
-              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-stone-500">Record</th>
+              <th className="w-8 px-4 py-3">
+                <span className="sr-only">Details</span>
+              </th>
+              {HEADINGS.map((h) => (
+                <th key={h} className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
             {isLoading ? (
-              Array.from({ length: 6 }, (_, i) => <SkeletonRow key={i} />)
+              Array.from({ length: SKELETON_ROWS }, (_, i) => <SkeletonRow key={i} />)
             ) : entries.length > 0 ? (
               entries.map((entry) => (
                 <AuditRow
                   key={entry.id}
                   entry={entry}
-                  names={names}
+                  columns={COLUMN_COUNT}
                   expanded={expandedId === entry.id}
                   onToggle={() => setExpandedId((id) => (id === entry.id ? null : entry.id))}
                 />
@@ -54,7 +54,7 @@ export function AuditTable({ entries, names, isLoading }: Props) {
                       <Inbox className="size-6 text-stone-400" />
                     </div>
                     <p className="text-sm font-semibold text-stone-700">No audit entries match.</p>
-                    <p className="text-xs text-stone-500">Try adjusting the filters above.</p>
+                    <p className="text-xs text-stone-500">Try adjusting the search or filters above.</p>
                   </div>
                 </td>
               </tr>
@@ -66,87 +66,15 @@ export function AuditTable({ entries, names, isLoading }: Props) {
   );
 }
 
-function AuditRow({
-  entry,
-  names,
-  expanded,
-  onToggle,
-}: {
-  entry: AuditEntry;
-  names: Record<string, string>;
-  expanded: boolean;
-  onToggle: () => void;
-}) {
-  const rawActor = isRawActorId(entry, names);
-  const snapshots = extractSnapshots(entry.details);
-
-  return (
-    <Fragment>
-      <tr className="hover:bg-stone-50/60 transition-colors duration-150">
-        <td className="px-4 py-3 text-stone-500">
-          <button
-            type="button"
-            aria-label={
-              expanded
-                ? `Collapse details for ${entry.action} on ${entry.resource}`
-                : `Expand details for ${entry.action} on ${entry.resource}`
-            }
-            aria-expanded={expanded}
-            onClick={onToggle}
-            className="flex items-center justify-center rounded p-0.5 hover:bg-stone-100"
-          >
-            {expanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-          </button>
-        </td>
-        <td className="px-4 py-3 text-stone-500 tabular-nums whitespace-nowrap">
-          {formatAuditTime(entry.createdAt)}
-        </td>
-        <td className="px-4 py-3 text-stone-700 font-medium whitespace-nowrap">
-          {resourceLabel(entry.resource)}
-        </td>
-        <td className="px-4 py-3 text-stone-500 whitespace-nowrap">{actionLabel(entry.action)}</td>
-        <td
-          className={cn(
-            'px-4 py-3 whitespace-nowrap',
-            rawActor ? 'font-mono text-2xs text-stone-500' : 'text-stone-700',
-          )}
-        >
-          {actorLabel(entry, names)}
-        </td>
-        <td className="px-4 py-3 font-mono text-2xs text-stone-500 truncate max-w-[160px]">
-          {entry.resourceId || '—'}
-        </td>
-      </tr>
-      {expanded && (
-        <tr className="bg-stone-50/60">
-          <td colSpan={COLUMN_COUNT} className="px-4 py-3">
-            <AuditChanges oldValue={snapshots.old} newValue={snapshots.new} />
-          </td>
-        </tr>
-      )}
-    </Fragment>
-  );
-}
-
 function SkeletonRow() {
   return (
     <tr>
       <td className="px-4 py-3" />
-      <td className="px-4 py-3">
-        <div className="animate-pulse h-3 w-28 rounded bg-stone-100" />
-      </td>
-      <td className="px-4 py-3">
-        <div className="animate-pulse h-3 w-20 rounded bg-stone-100" />
-      </td>
-      <td className="px-4 py-3">
-        <div className="animate-pulse h-3 w-16 rounded bg-stone-100" />
-      </td>
-      <td className="px-4 py-3">
-        <div className="animate-pulse h-3 w-24 rounded bg-stone-100" />
-      </td>
-      <td className="px-4 py-3">
-        <div className="animate-pulse h-3 w-20 rounded bg-stone-100" />
-      </td>
+      {HEADINGS.map((h) => (
+        <td key={h} className="px-4 py-3">
+          <div className="h-3 w-24 animate-pulse rounded bg-stone-100" />
+        </td>
+      ))}
     </tr>
   );
 }
