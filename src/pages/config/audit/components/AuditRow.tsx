@@ -43,7 +43,7 @@ export function AuditRow({ entry, columns, expanded, onToggle }: Props) {
           <RecordId entry={entry} />
         </td>
         <td className="whitespace-nowrap px-4 py-3 font-medium text-stone-700">
-          {resourceLabel(entry.resource)}
+          {resourceLabel(sent?.resource || entry.resource)}
         </td>
         <td className="whitespace-nowrap px-4 py-3">
           <ActivityBadge action={entry.action} />
@@ -75,8 +75,12 @@ export function AuditRow({ entry, columns, expanded, onToggle }: Props) {
 // The record's human number only — never the raw UUID.
 function RecordId({ entry }: { entry: AuditEntry }) {
   if (!entry.recordNumber) return <span className="text-stone-400">—</span>;
-  const className = cn('font-mono text-xs font-bold', auditModuleColor(entry.resource));
-  const path = entry.recordDeleted ? null : auditRecordPath(entry.resource, entry.resourceId);
+  // An emailed-document entry points at the document it sent.
+  const sent = sentDocument(entry);
+  const resource = sent?.resource || entry.resource;
+  const recordId = sent?.recordId || entry.resourceId;
+  const className = cn('font-mono text-xs font-bold', auditModuleColor(resource));
+  const path = entry.recordDeleted ? null : auditRecordPath(resource, recordId);
   if (!path) return <span className={className}>{entry.recordNumber}</span>;
   return (
     <Link

@@ -1,187 +1,133 @@
-// The masthead, letterhead, detail blocks and footer of the server-rendered
-// document PDFs (Backend docpdf/), drawn here so the Audit Log PDF matches the
-// Sales Order a customer receives. Sizes follow docpdf, converted from mm.
-import { companyProfileService } from '@/services/companyProfileService';
-import { loadPngDataUrl, loadTenantLogo, type DocWithAutoTable } from '@/lib/pdfBranding';
+// The Audit Log PDF's frame: the letterhead on the first page, section titles,
+// and the running header and footer. The letterhead is a dark band with the logos.
+import { loadPngDataUrl, type DocWithAutoTable } from '@/lib/pdfBranding';
 
 type Rgb = [number, number, number];
 
-const MM = 72 / 25.4;
-export const PDF_MARGIN = 15 * MM;
-export const INK: Rgb = [28, 25, 23];
-export const TEXT: Rgb = [41, 37, 36];
-export const MUTED: Rgb = [87, 83, 78];
-const SUBTLE: Rgb = [120, 113, 108];
-export const HAIRLINE: Rgb = [231, 229, 228];
-export const TINT: Rgb = [245, 245, 244];
+export const PDF_MARGIN = 36;
+export const INK: Rgb = [24, 28, 36];
+export const NAVY: Rgb = [20, 42, 74];
+export const GREY: Rgb = [100, 108, 120];
+export const LINE: Rgb = [203, 209, 218];
+export const HEAD_FILL: Rgb = [232, 236, 242];
+export const SHADE: Rgb = [247, 248, 250];
+
+const FOOTER_INSET = 36;
+const TITLE = 'Audit Log Report';
+const BAND_HEIGHT = 72;
+const BAND_TITLE = 'AUDIT LOG';
+const LOGO_HEIGHT = 34;
+const TENANT_LOGO_MAX_WIDTH = 130;
+const LOGO_GAP = 20;
+// jsPDF has no simple gradient fill, so the band is drawn as thin strips.
+const GRADIENT_STEPS = 240;
+const GRADIENT: [number, Rgb][] = [
+  [0, [2, 24, 33]],
+  [0.12, [0, 90, 108]],
+  [0.45, [11, 38, 68]],
+  [1, [5, 10, 24]],
+];
 const WHITE: Rgb = [255, 255, 255];
 const LIME: Rgb = [194, 245, 137];
-const LIME_DEEP: Rgb = [132, 204, 22];
 
-const BAND_H = 26 * MM;
-const ACCENT_H = MM;
-const LOGO_MAX_W = 50 * MM;
-const LOGO_MAX_H = 12 * MM;
-const LOGO_GAP = 10 * MM;
-const SECTION_GAP = 6 * MM;
-const META_X = 146 * MM;
-const GRADIENT: { at: number; colour: Rgb }[] = [
-  { at: 0, colour: [0, 18, 25] },
-  { at: 0.15, colour: [0, 95, 115] },
-  { at: 0.52, colour: [10, 41, 67] },
-  { at: 1, colour: [5, 13, 26] },
-];
-const GRADIENT_STEPS = 200;
-
-function gradientAt(position: number): Rgb {
-  const next = Math.max(1, GRADIENT.findIndex((s) => s.at >= position));
-  const from = GRADIENT[next - 1];
-  const to = GRADIENT[next];
-  const t = (position - from.at) / (to.at - from.at);
-  return from.colour.map((c, i) => Math.round(c + (to.colour[i] - c) * t)) as Rgb;
+function gradientColour(at: number): Rgb {
+  const next = GRADIENT.findIndex(([stop]) => stop >= at);
+  const [fromStop, from] = GRADIENT[Math.max(next - 1, 0)];
+  const [toStop, to] = GRADIENT[Math.max(next, 0)];
+  const part = toStop === fromStop ? 0 : (at - fromStop) / (toStop - fromStop);
+  return from.map((c, i) => Math.round(c + (to[i] - c) * part)) as Rgb;
 }
 
-/** Draws the gradient band with both logos and the title, returning the y below it. */
-export async function drawDocumentMasthead(doc: DocWithAutoTable, title: string, subtitle: string): Promise<number> {
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const slice = pageWidth / GRADIENT_STEPS;
+function drawBand(doc: DocWithAutoTable): void {
+  const step = doc.internal.pageSize.getWidth() / GRADIENT_STEPS;
   for (let i = 0; i < GRADIENT_STEPS; i++) {
-    doc.setFillColor(...gradientAt((i + 0.5) / GRADIENT_STEPS));
-    // The overlap hides hairline seams between slices.
-    doc.rect(i * slice, 0, slice + 0.5, BAND_H, 'F');
+    doc.setFillColor(...gradientColour(i / (GRADIENT_STEPS - 1)));
+    // Overlapped by half a point so no seams show between strips.
+    doc.rect(i * step, 0, step + 0.5, BAND_HEIGHT, 'F');
   }
-  doc.setFillColor(...LIME);
-  doc.rect(0, BAND_H, pageWidth, ACCENT_H, 'F');
+}
 
-  // As on the server's PDFs: the bundled client logo until the tenant uploads one.
-  const company = await companyProfileService.get().catch(() => undefined);
+/** The StoneSuite logo, then the tenant's own (the default client logo until one
+ *  is uploaded). A logo that cannot be loaded is left out. */
+async function drawLogos(doc: DocWithAutoTable, tenantLogoUrl: string | undefined): Promise<void> {
   const logos = await Promise.all([
     loadPngDataUrl('/logo-white-cropped.png'),
-    company?.logoUrl ? loadTenantLogo() : loadPngDataUrl('/client-logo-default.png'),
+    loadPngDataUrl(tenantLogoUrl || '/client-logo-default.png'),
   ]);
   let x = PDF_MARGIN;
   for (const logo of logos) {
     if (!logo) continue;
-    const scale = Math.min(LOGO_MAX_W / logo.width, LOGO_MAX_H / logo.height);
+    const scale = Math.min(LOGO_HEIGHT / logo.height, TENANT_LOGO_MAX_WIDTH / logo.width);
     const width = logo.width * scale;
     const height = logo.height * scale;
-    doc.addImage(logo.dataUrl, 'PNG', x, (BAND_H - height) / 2, width, height, undefined, 'SLOW');
+    doc.addImage(logo.dataUrl, 'PNG', x, (BAND_HEIGHT - height) / 2, width, height, undefined, 'SLOW');
     x += width + LOGO_GAP;
   }
-
-  const right = pageWidth - PDF_MARGIN;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.setTextColor(...WHITE);
-  doc.text(title, right, 37, { align: 'right' });
-  doc.setFontSize(11);
-  doc.setTextColor(...LIME);
-  doc.text(subtitle, right, 55, { align: 'right' });
-  return BAND_H + ACCENT_H;
 }
 
-/** The company on the left; the date and the entry count, highlighted, on the right. */
-export async function drawDocumentHeader(
+function write(
   doc: DocWithAutoTable,
-  top: number,
-  meta: { label: string; value: string; boxLabel: string; boxValue: string },
+  value: string,
+  at: { x: number; y: number; size: number; colour: Rgb; bold?: boolean; align?: 'left' | 'right' },
+): void {
+  doc.setFont('helvetica', at.bold ? 'bold' : 'normal');
+  doc.setFontSize(at.size);
+  doc.setTextColor(...at.colour);
+  doc.text(value, at.x, at.y, { align: at.align ?? 'left' });
+}
+
+function rule(doc: DocWithAutoTable, y: number, weight: number, colour: Rgb): void {
+  doc.setDrawColor(...colour);
+  doc.setLineWidth(weight);
+  doc.line(PDF_MARGIN, y, doc.internal.pageSize.getWidth() - PDF_MARGIN, y);
+}
+
+/** The dark band: both logos on the left, the report's name and the dates it
+ *  covers on the right. Returns the y below. */
+export async function drawLetterhead(
+  doc: DocWithAutoTable,
+  info: { tenantLogoUrl?: string; period: string },
 ): Promise<number> {
   const right = doc.internal.pageSize.getWidth() - PDF_MARGIN;
-  const y = top + 8 * MM;
-
-  let sellerY = y + 14;
-  const company = await companyProfileService.get().catch(() => undefined);
-  if (company?.companyName) {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.setTextColor(...INK);
-    doc.text(company.companyName, PDF_MARGIN, sellerY);
-    sellerY += 15;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(...MUTED);
-    const a = company.billingAddress;
-    const lines = [
-      [a?.line1, a?.suite].filter(Boolean).join(', '),
-      a?.line2,
-      [a?.city, a?.state, a?.zip].filter(Boolean).join(' '),
-      a?.country,
-    ].filter(Boolean) as string[];
-    for (const line of lines) {
-      doc.text(line, PDF_MARGIN, sellerY);
-      sellerY += 13;
-    }
-  }
-
-  const left = META_X + 3.5 * MM;
-  const end = right - 3.5 * MM;
-  const boxH = 11 * MM;
-  const boxes = [
-    { label: meta.label, value: meta.value },
-    { label: meta.boxLabel, value: meta.boxValue },
-  ];
-  let boxY = y;
-  for (const box of boxes) {
-    doc.setFillColor(...LIME);
-    doc.roundedRect(META_X, boxY, right - META_X, boxH, 2 * MM, 2 * MM, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    doc.setTextColor(...TEXT);
-    doc.text(box.label, left, boxY + boxH / 2 + 4);
-    doc.setFontSize(12);
-    doc.setTextColor(...INK);
-    doc.text(box.value, end, boxY + boxH / 2 + 4, { align: 'right' });
-    boxY += boxH + 1.5 * MM;
-  }
-
-  return Math.max(sellerY, boxY) + SECTION_GAP;
+  drawBand(doc);
+  await drawLogos(doc, info.tenantLogoUrl);
+  write(doc, BAND_TITLE, { x: right, y: 36, size: 18, colour: WHITE, bold: true, align: 'right' });
+  write(doc, info.period, { x: right, y: 52, size: 9.5, colour: LIME, bold: true, align: 'right' });
+  return BAND_HEIGHT;
 }
 
-/** Two labelled blocks side by side, as Bill To and Ship To are. */
-export function drawDocumentBlocks(
+/** A section title over a thin rule, `width` points wide. Returns the y below. */
+export function drawSectionTitle(
   doc: DocWithAutoTable,
-  top: number,
-  blocks: { label: string; name: string; lines: string[] }[],
+  title: string,
+  at: { x: number; y: number; width: number },
 ): number {
-  let bottom = top;
-  blocks.forEach((block, index) => {
-    const x = index === 0 ? PDF_MARGIN : 110 * MM;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(...SUBTLE);
-    doc.text(block.label, x, top + 8);
-    doc.setFillColor(...LIME_DEEP);
-    doc.rect(x, top + 4.4 * MM, 10 * MM, 0.5 * MM, 'F');
-    let y = top + 6.6 * MM + 10;
-    doc.setFontSize(10);
-    doc.setTextColor(...INK);
-    doc.text(block.name, x, y);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(...MUTED);
-    for (const line of block.lines) {
-      const wrapped: string[] = doc.splitTextToSize(line, 85 * MM);
-      doc.text(wrapped, x, (y += 4.5 * MM));
-      y += (wrapped.length - 1) * 4.5 * MM;
-    }
-    bottom = Math.max(bottom, y);
-  });
-  return bottom + SECTION_GAP;
+  write(doc, title, { x: at.x, y: at.y, size: 10, colour: NAVY, bold: true });
+  doc.setDrawColor(...NAVY);
+  doc.setLineWidth(0.75);
+  doc.line(at.x, at.y + 5, at.x + at.width, at.y + 5);
+  return at.y + 12;
 }
 
-export function drawDocumentFooter(doc: DocWithAutoTable, label: string): void {
-  const width = doc.internal.pageSize.getWidth();
-  const y = 282 * MM;
+/** Page numbers and the generation time on every page; the report's name and
+ *  reference at the top of every page after the first. */
+export function drawPageFurniture(
+  doc: DocWithAutoTable,
+  info: { organisation: string; reference: string; generatedAt: string },
+): void {
+  const right = doc.internal.pageSize.getWidth() - PDF_MARGIN;
+  const y = doc.internal.pageSize.getHeight() - FOOTER_INSET;
   const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page++) {
     doc.setPage(page);
-    doc.setDrawColor(...HAIRLINE);
-    doc.setLineWidth(0.5);
-    doc.line(PDF_MARGIN, y, width - PDF_MARGIN, y);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(...SUBTLE);
-    doc.text(label, PDF_MARGIN, y + 12);
-    doc.text(`Page ${page} of ${pages}`, width - PDF_MARGIN, y + 12, { align: 'right' });
+    if (page > 1) {
+      const heading = [info.organisation, TITLE].filter(Boolean).join('  |  ');
+      write(doc, heading, { x: PDF_MARGIN, y: 28, size: 8, colour: GREY });
+      write(doc, info.reference, { x: right, y: 28, size: 8, colour: GREY, align: 'right' });
+      rule(doc, 36, 0.5, LINE);
+    }
+    rule(doc, y, 0.5, LINE);
+    write(doc, `Confidential  |  Generated ${info.generatedAt}`, { x: PDF_MARGIN, y: y + 13, size: 7.5, colour: GREY });
+    write(doc, `Page ${page} of ${pages}`, { x: right, y: y + 13, size: 7.5, colour: GREY, align: 'right' });
   }
 }

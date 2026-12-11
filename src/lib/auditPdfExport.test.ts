@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { auditFilterSummary, auditPdfSections, buildAuditPdf } from './auditPdfExport';
+import { buildAuditPdf } from './auditPdfExport';
+import { auditFilterSummary, auditPdfEntries } from './auditPdfReport';
 import { EMPTY_AUDIT_FILTERS, type AuditEntry } from '@/types/audit';
 
 vi.mock('@/services/companyProfileService', () => ({
-  companyProfileService: { get: vi.fn().mockResolvedValue({ logoUrl: '' }) },
+  companyProfileService: { get: vi.fn().mockResolvedValue({ companyName: 'Acme Stone' }) },
 }));
 
 const entry: AuditEntry = {
@@ -18,47 +19,53 @@ const entry: AuditEntry = {
   createdAt: '2026-07-01T12:00:00Z',
 };
 
-describe('auditPdfSections', () => {
-  it('lists the record, user and changed fields in columns', () => {
-    const [section] = auditPdfSections([entry]);
-    expect(section.title).toContain('QT-1  ·  Quote');
-    expect(section.meta).toContain('a@example.com');
-    expect(section.rows).toEqual([['Memo', 'old note', 'new note']]);
+describe('auditPdfEntries', () => {
+  it('names the user, action, module, record and changes', () => {
+    const [row] = auditPdfEntries([entry]);
+    expect(row).toMatchObject({ user: 'a@example.com', action: 'Updated', module: 'Quote', recordNumber: 'QT-1' });
+    expect(row.when).toContain('2026');
+    expect(row.changes).toEqual([['Memo', 'old note', 'new note']]);
   });
 
-  it('says when a value was not set', () => {
-    const [section] = auditPdfSections([{ ...entry, action: 'create', details: { new: { memo: 'first' } } }]);
-    expect(section.rows).toEqual([['Memo', 'Not set', 'first']]);
+  it('names the record when the saved data does', () => {
+    const [row] = auditPdfEntries([{ ...entry, details: { new: { displayName: 'AT Fix' } } }]);
+    expect(row.recordName).toBe('AT Fix');
   });
 
-  it('keeps only the key fields of a new record', () => {
-    const details = { new: { status: 'Draft', billingZip: '78701', adjustment: 0, grandTotal: 10 } };
-    const [section] = auditPdfSections([{ ...entry, action: 'create', details }]);
-    expect(section.rows.map((r) => r[0])).toEqual(['Status', 'Grand Total', 'Other fields']);
-    expect(section.rows[2][2]).toBe('2 more, shown in the Audit Log');
+  it('puts a dash for the old value of a new record', () => {
+    const [row] = auditPdfEntries([{ ...entry, action: 'create', details: { new: { memo: 'first' } } }]);
+    expect(row.changes).toEqual([['Memo', '—', 'first']]);
   });
 
-  it('writes a message instead of values on the delete entry only', () => {
-    const [deleted, earlier] = auditPdfSections([
-      { ...entry, action: 'delete', recordDeleted: true },
+  it('keeps only the key fields and line items of a new record', () => {
+    const details = { new: { status: 'Draft', billingZip: '78701', grandTotal: 10, items: [{ quantity: 2 }] } };
+    const [row] = auditPdfEntries([{ ...entry, action: 'create', details }]);
+    expect(row.changes.map((c) => c[0])).toEqual(['Status', 'Grand Total', 'Items 1 Quantity', 'Other fields']);
+  });
+
+  it('shows no details on the delete entry only', () => {
+    const [deleted, earlier] = auditPdfEntries([
+      { ...entry, action: 'delete', recordDeleted: true, details: { old: { displayName: 'Gone' } } },
       { ...entry, recordDeleted: true },
     ]);
     expect(deleted.note).toBe('Quote QT-1 has been deleted. Its details are no longer available.');
-    expect(deleted.rows).toEqual([]);
-    expect(earlier.rows).toHaveLength(1);
+    expect(deleted.changes).toEqual([]);
+    expect(deleted.recordName).toBe('');
+    expect(earlier.changes).toHaveLength(1);
   });
 
-  it('says what was emailed and to whom', () => {
-    const [section] = auditPdfSections([
+  it('reports an emailed document as sent, under its own module', () => {
+    const [row] = auditPdfEntries([
       {
         ...entry,
         action: 'document.sent',
         resource: 'document_send',
         recordNumber: 'SORD-4',
-        details: { to: ['c@example.com'], workflowKey: 'sales_order' },
+        details: { to: ['c@example.com'], workflowKey: 'sales_order', recordId: 'so1' },
       },
     ]);
-    expect(section.note).toBe('Sales Order SORD-4 was emailed to c@example.com.');
+    expect(row).toMatchObject({ action: 'Sent', module: 'Sales Order' });
+    expect(row.note).toBe('Sales Order SORD-4 was emailed to c@example.com.');
   });
 });
 
@@ -73,9 +80,12 @@ describe('auditFilterSummary', () => {
 
 describe('buildAuditPdf', () => {
   it('flows many entries over several pages', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
-    const doc = await buildAuditPdf(Array.from({ length: 60 }, () => entry), { summary: 'All entries' });
+    const doc = await buildAuditPdf(Array.from({ length: 60 }, () => entry));
     expect(doc.getNumberOfPages()).toBeGreaterThan(1);
-    vi.unstubAllGlobals();
+  });
+
+  it('builds a report when nothing matches', async () => {
+    const doc = await buildAuditPdf([]);
+    expect(doc.getNumberOfPages()).toBe(1);
   });
 });

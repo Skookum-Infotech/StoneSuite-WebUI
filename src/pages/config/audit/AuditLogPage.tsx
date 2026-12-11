@@ -56,14 +56,15 @@ export default function AuditLogPage() {
   );
 
   const download = useMutation({
-      mutationFn: async (format: AuditDownloadFormat) => {
+    mutationFn: async (format: AuditDownloadFormat) => {
+      // `filters`, not `applied`: a search typed a moment ago must count.
       if (format === 'csv') {
-        await downloadAuditCsv(applied);
+        await downloadAuditCsv(filters);
         return;
       }
       // Loaded on demand: the PDF library is large.
       const { downloadAuditPdf } = await import('@/lib/auditPdfExport');
-      await downloadAuditPdf(applied, actorOptions.find((u) => u.id === applied.actor)?.label ?? '');
+      await downloadAuditPdf(filters, actorOptions.find((u) => u.id === filters.actor)?.label ?? '');
     },
     onError: (error) => toast.error(apiErrorMessage(error, 'Failed to download the audit log.')),
   });
@@ -90,7 +91,7 @@ export default function AuditLogPage() {
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-stone-900">Audit Log</h1>
-          <p className="text-sm text-stone-500">Who did what across the workspace, newest first.</p>
+          <p className="text-sm text-stone-500">A complete, trusted record of every action in your workspace.</p>
         </div>
       </div>
 
