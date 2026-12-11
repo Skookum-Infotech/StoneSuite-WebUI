@@ -421,18 +421,18 @@ export default function RequisitionDetailPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
+          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
             <p className="text-xs font-semibold text-stone-500">Status</p>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Status</span>
               <Badge color={color}>{reqn.status}</Badge>
             </div>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Priority</span>
               <Badge color={priorityColor}>{priorityLabel(reqn.priority)}</Badge>
             </div>
             {suggestedVendor && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Suggested Vendor</span>
                 <button
                   type="button"
@@ -445,7 +445,7 @@ export default function RequisitionDetailPage() {
               </div>
             )}
             {reqn.convertedPurchaseOrderId && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Purchase Order</span>
                 <button
                   type="button"
@@ -458,11 +458,11 @@ export default function RequisitionDetailPage() {
                 </button>
               </div>
             )}
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Created</span>
               <span className="text-stone-700">{fmtDate(reqn.createdAt)}</span>
             </div>
-            <div className="flex justify-between items-center py-2 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Updated</span>
               <span className="text-stone-700">{fmtDate(reqn.updatedAt)}</span>
             </div>

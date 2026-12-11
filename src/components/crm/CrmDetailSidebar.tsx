@@ -36,11 +36,12 @@ function fmtDate(iso: string): string {
 }
 
 const cardCls =
-  "rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4";
+  "rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4";
 const headingCls =
   "text-xs font-semibold text-stone-500";
-const rowCls =
-  "flex justify-between items-center py-2 border-b border-stone-100 last:border-0 text-xs";
+// The rows read as label/value pairs without a hairline under each one,
+// which also let them sit closer together.
+const rowCls = "flex justify-between items-center py-1 text-xs";
 const actionRowCls = quickActionRowCls;
 
 /** Sticky right-panel shown on all CRM record detail pages.

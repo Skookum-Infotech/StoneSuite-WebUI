@@ -225,21 +225,21 @@ export default function BinTransferDetailPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
+          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
             <p className="text-xs font-semibold text-stone-500">Status</p>
-            <div className="flex items-center justify-between border-b border-stone-100 py-2 text-xs">
+            <div className="flex items-center justify-between py-1 text-xs">
               <span className="text-stone-500">Status</span>
               <Badge color={color}>{transfer.statusName}</Badge>
             </div>
-            <div className="flex items-center justify-between border-b border-stone-100 py-2 text-xs">
+            <div className="flex items-center justify-between py-1 text-xs">
               <span className="text-stone-500">Requested by</span>
               <span className="max-w-[140px] truncate text-stone-700">{transfer.ownerName || '—'}</span>
             </div>
-            <div className="flex items-center justify-between border-b border-stone-100 py-2 text-xs">
+            <div className="flex items-center justify-between py-1 text-xs">
               <span className="text-stone-500">Created</span>
               <span className="text-stone-700">{fmtDate(transfer.createdAt)}</span>
             </div>
-            <div className="flex items-center justify-between py-2 text-xs">
+            <div className="flex items-center justify-between py-1 text-xs">
               <span className="text-stone-500">Updated</span>
               <span className="text-stone-700">{fmtDate(transfer.updatedAt)}</span>
             </div>
