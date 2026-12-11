@@ -1,149 +1,234 @@
-// The Audit Log's PDF download, laid out like the Sales Order PDF the server
-// renders (auditPdfChrome.ts), with one table row per save.
+// The Audit Log's PDF download: a landscape business report with the report's
+// details, the filters and every activity's change history.
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import autoTable, { type CellInput, type RowInput, type UserOptions } from 'jspdf-autotable';
 import { toast } from 'sonner';
-import { fmtDate, type DocWithAutoTable } from '@/lib/pdfBranding';
+import type { DocWithAutoTable } from '@/lib/pdfBranding';
 import {
-  HAIRLINE,
+  GREY,
+  HEAD_FILL,
   INK,
+  LINE,
+  NAVY,
   PDF_MARGIN,
-  TEXT,
-  TINT,
-  drawDocumentBlocks,
-  drawDocumentFooter,
-  drawDocumentHeader,
-  drawDocumentMasthead,
+  SHADE,
+  drawLetterhead,
+  drawPageFurniture,
+  drawSectionTitle,
 } from '@/lib/auditPdfChrome';
-import { activityLabel, changeRows, fetchAuditExport } from '@/lib/auditExport';
+import { AUDIT_EXPORT_MAX_ROWS, fetchAuditExport, localDay } from '@/lib/auditExport';
+import {
+  auditFilterRows,
+  auditPdfEntries,
+  auditPeriod,
+  dateAndTime,
+  type AuditPdfEntry,
+} from '@/lib/auditPdfReport';
 import type { ReferenceNames } from '@/lib/auditNames';
-import { AUDIT_ACTIVITIES, actorLabel, formatAuditTime, resourceLabel } from '@/lib/auditLog';
+import { companyProfileService } from '@/services/companyProfileService';
+import { useAuthStore } from '@/store/useAuthStore';
 import type { AuditEntry, AuditFilters } from '@/types/audit';
 
-const COLUMNS = ['FIELD', 'OLD VALUE', 'NEW VALUE'];
-const FIELD_WIDTH = 150;
-const ENTRY_GAP = 10;
-const NOT_SET = 'Not set';
+// The same headings, in the same order, as the Audit Log table on screen.
+const ENTRY_COLUMNS = ['Date', 'Record ID', 'Record Type', 'Activity', 'User'];
+const RECORD_ID_COLUMN = 1;
+const ACTIVITY_COLUMN = 3;
+const CHANGE_COLUMNS = ['Field', 'Old Value', 'New Value'];
+// Points, for every column but New Value, which takes the rest of the page.
+const COLUMN_WIDTHS = [102, 76, 74, 48, 126, 100, 122];
+const MUTED_VALUES = ['Not set', '—'];
+const SECTION_GAP = 22;
+const FONT_SIZE = 8;
+const CELL_PADDING = 6;
+// jsPDF sets lines this far apart, as a multiple of the font size.
+const LINE_HEIGHT = 1.15;
+const DELETED_FILL: [number, number, number] = [254, 232, 232];
+const DELETED_TEXT: [number, number, number] = [185, 28, 28];
+const COLUMN_GAP = 16;
 
-export interface AuditPdfSection {
-  /** Record number and type, then the activity. */
-  title: string;
-  /** When and by whom. */
-  meta: string;
-  /** [field, old value, new value] per changed field. */
-  rows: string[][];
-  /** Shown instead of rows when there are no fields to list. */
-  note?: string;
+export interface AuditPdfOptions {
+  names?: ReferenceNames;
+  /** [label, value] per filter in force. */
+  filters?: string[][];
+  generatedBy?: string;
+  /** True when more entries matched than the download holds. */
+  truncated?: boolean;
 }
 
-const shown = (value: string) => (value === '' || value === '—' ? NOT_SET : value);
+function table(doc: DocWithAutoTable, options: UserOptions): number {
+  autoTable(doc, {
+    theme: 'grid',
+    ...options,
+    styles: { fontSize: FONT_SIZE, cellPadding: CELL_PADDING, textColor: INK, lineColor: LINE, lineWidth: 0.5, valign: 'top', ...options.styles },
+    headStyles: { fillColor: HEAD_FILL, textColor: NAVY, fontStyle: 'bold', ...options.headStyles },
+  });
+  return doc.lastAutoTable.finalY;
+}
 
-/** One block of the PDF per entry. */
-export function auditPdfSections(entries: AuditEntry[], names: ReferenceNames = {}): AuditPdfSection[] {
-  return entries.map((entry) => {
-    const changes = changeRows(entry, names);
-    const note = changes[0]?.note;
-    const record = [entry.recordNumber, resourceLabel(entry.resource)].filter(Boolean).join('  ·  ');
-    return {
-      title: `${record}${String.fromCharCode(10)}${activityLabel(entry.action)}`,
-      meta: `${formatAuditTime(entry.createdAt)}   |   ${actorLabel(entry)}`,
-      rows: note ? [] : changes.map((c) => [c.field, shown(c.from), shown(c.to)]),
-      note,
-    };
+// Report details on the left, filters on the right.
+function drawDetails(doc: DocWithAutoTable, top: number, details: string[][], filters: string[][]): number {
+  const width = (doc.internal.pageSize.getWidth() - PDF_MARGIN * 2 - COLUMN_GAP) / 2;
+  const applied = filters.length > 0 ? filters : [['Filters', 'None (all entries)']];
+  const columns = [
+    { title: 'Report Details', rows: details, x: PDF_MARGIN },
+    { title: 'Applied Filters', rows: applied, x: PDF_MARGIN + width + COLUMN_GAP },
+  ];
+  const bottoms = columns.map(({ title, rows, x }) =>
+    table(doc, {
+      startY: drawSectionTitle(doc, title, { x, y: top, width }),
+      margin: { left: x },
+      tableWidth: width,
+      body: rows,
+      columnStyles: { 0: { cellWidth: 96, fontStyle: 'bold', fillColor: SHADE } },
+    }),
+  );
+  return Math.max(...bottoms);
+}
+
+// One table row per change. An activity's own cells are written on its first row.
+function activityRows(entries: AuditPdfEntry[]) {
+  return entries.flatMap((entry, index) => {
+    const own = [entry.when, entry.recordNumber, entry.module, entry.action, entry.user];
+    const lines: CellInput[][] = entry.note
+      ? [[{ content: entry.note, colSpan: CHANGE_COLUMNS.length }]]
+      : entry.changes;
+    return lines.map((line, i) => ({
+      own,
+      first: i === 0,
+      shaded: index % 2 === 1,
+      deleted: entry.action === 'Deleted',
+      cells: [...(i === 0 ? own : own.map(() => '')), ...line] as RowInput,
+    }));
   });
 }
 
-/** The filters in force, in words, so a printed copy says what it covers. */
-export function auditFilterSummary(filters: AuditFilters, userLabel: string): string {
-  const parts = [
-    filters.search.trim() && `Search: "${filters.search.trim()}"`,
-    filters.resource && `Record Type: ${resourceLabel(filters.resource)}`,
-    filters.activity && `Activity: ${AUDIT_ACTIVITIES.find((a) => a.value === filters.activity)?.label}`,
-    filters.actor && `User: ${userLabel || 'selected user'}`,
-    filters.from && `From: ${fmtDate(filters.from)}`,
-    filters.to && `To: ${fmtDate(filters.to)}`,
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join('   |   ') : 'All entries';
+/** The height that holds an activity's own cells. A row that continues onto a new
+ *  page repeats them, so it must be at least this tall. */
+function ownCellsHeight(doc: DocWithAutoTable, own: string[]): number {
+  // Measured in the font the cells are drawn in, or short text counts as two lines.
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(FONT_SIZE);
+  const lines = own.map((text, i) => doc.splitTextToSize(text, COLUMN_WIDTHS[i] - CELL_PADDING * 2).length);
+  return Math.max(...lines) * FONT_SIZE * LINE_HEIGHT + CELL_PADDING * 2;
 }
 
-/** yyyy-mm-dd in the viewer's time zone. */
-function localDay(date: Date): string {
-  return date.toLocaleDateString('en-CA');
+function drawActivities(doc: DocWithAutoTable, startY: number, entries: AuditPdfEntry[]): number {
+  const rows = activityRows(entries);
+  const width = doc.internal.pageSize.getWidth() - PDF_MARGIN * 2;
+  const rest = width - COLUMN_WIDTHS.reduce((sum, w) => sum + w, 0);
+  let page = 0;
+  let topRow = 0;
+
+  return table(doc, {
+    startY,
+    margin: { left: PDF_MARGIN, right: PDF_MARGIN, top: 46, bottom: 52 },
+    rowPageBreak: 'avoid',
+    headStyles: { fillColor: NAVY, textColor: [255, 255, 255], lineColor: [255, 255, 255] },
+    head: [
+      [
+        ...ENTRY_COLUMNS.map((content) => ({ content, rowSpan: 2, styles: { valign: 'middle' as const } })),
+        { content: 'Change History', colSpan: CHANGE_COLUMNS.length, styles: { halign: 'center' as const } },
+      ],
+      CHANGE_COLUMNS,
+    ],
+    body: rows.map((r) => r.cells),
+    columnStyles: Object.fromEntries([...COLUMN_WIDTHS, rest].map((cellWidth, i) => [i, { cellWidth }])),
+    didParseCell: (data) => {
+      if (data.section !== 'body') return;
+      const row = rows[data.row.index];
+      // Activities are shaded in turn, so each one reads as a block.
+      if (row.shaded) data.cell.styles.fillColor = SHADE;
+      if (data.column.index === RECORD_ID_COLUMN) data.cell.styles.fontStyle = 'bold';
+      // Only the word "Deleted" and its sentence stand out in red.
+      const marked = data.column.index === ACTIVITY_COLUMN || data.column.index === ENTRY_COLUMNS.length;
+      if (row.deleted && marked) {
+        data.cell.styles.fillColor = DELETED_FILL;
+        data.cell.styles.textColor = DELETED_TEXT;
+        data.cell.styles.fontStyle = 'bold';
+      }
+      if (!row.first) data.cell.styles.minCellHeight = ownCellsHeight(doc, row.own);
+      if (MUTED_VALUES.includes(String(data.cell.raw))) data.cell.styles.textColor = GREY;
+      // No line between the rows of one activity, so its cells read as one.
+      if (data.column.index < ENTRY_COLUMNS.length) {
+        data.cell.styles.lineWidth = { top: row.first ? 0.5 : 0, left: 0.5, right: 0.5, bottom: 0 };
+      }
+    },
+    willDrawCell: (data) => {
+      if (data.section !== 'body') return;
+      const current = doc.getCurrentPageInfo().pageNumber;
+      if (current !== page) {
+        page = current;
+        topRow = data.row.index;
+      }
+      // An activity that runs on to a new page says again which one it is.
+      const row = rows[data.row.index];
+      if (data.row.index === topRow && !row.first && data.column.index < ENTRY_COLUMNS.length) {
+        data.cell.text = doc.splitTextToSize(row.own[data.column.index], data.cell.width - CELL_PADDING * 2);
+      }
+    },
+    didDrawPage: (data) => {
+      const y = data.cursor?.y;
+      if (!y) return;
+      doc.setDrawColor(...LINE);
+      doc.setLineWidth(0.5);
+      doc.line(PDF_MARGIN, y, PDF_MARGIN + width, y);
+    },
+  });
 }
 
-/** The dates the entries cover, for the title and the Period block. */
-function periodLabel(entries: AuditEntry[]): string {
-  if (entries.length === 0) return 'No entries';
+export async function buildAuditPdf(entries: AuditEntry[], options: AuditPdfOptions = {}): Promise<DocWithAutoTable> {
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }) as DocWithAutoTable;
+  const company = await companyProfileService.get().catch(() => undefined);
+  const rows = auditPdfEntries(entries, options.names);
+  const now = new Date();
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const generatedAt = `${dateAndTime(now).replace('\n', ', ')} (${timeZone})`;
+  const reference = `AUD-${localDay(now).replaceAll('-', '')}-${now.toTimeString().slice(0, 8).replaceAll(':', '')}`;
+  const included = options.truncated
+    ? `${rows.length} (newest ${AUDIT_EXPORT_MAX_ROWS} only; narrow the dates for the rest)`
+    : String(rows.length);
+
   const days = entries.map((e) => localDay(new Date(e.createdAt))).sort();
-  const first = days[0];
-  const last = days[days.length - 1];
-  return first === last ? first : `${first} to ${last}`;
-}
+  const period = days.length > 0 ? `${days[0]} to ${days[days.length - 1]}` : 'No entries';
+  const top = await drawLetterhead(doc, { tenantLogoUrl: company?.logoUrl, period });
+  const detailsEnd = drawDetails(
+    doc,
+    top + SECTION_GAP,
+    [
+      ['Report reference', reference],
+      ['Report period', auditPeriod(entries)],
+      ['Generated on', generatedAt],
+      ['Generated by', options.generatedBy || '—'],
+      ['Activities included', included],
+    ],
+    options.filters ?? [],
+  );
 
-export async function buildAuditPdf(
-  entries: AuditEntry[],
-  options: { names?: ReferenceNames; summary: string; truncated?: boolean },
-): Promise<DocWithAutoTable> {
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' }) as DocWithAutoTable;
-  const tableWidth = doc.internal.pageSize.getWidth() - PDF_MARGIN * 2;
-  const period = periodLabel(entries);
-
-  const bandBottom = await drawDocumentMasthead(doc, 'AUDIT LOG', period);
-  const headerBottom = await drawDocumentHeader(doc, bandBottom, {
-    label: 'ISSUE DATE',
-    value: localDay(new Date()),
-    boxLabel: 'ENTRIES',
-    boxValue: String(entries.length),
-  });
-  const startY = drawDocumentBlocks(doc, headerBottom, [
-    { label: 'PERIOD', name: period, lines: options.truncated ? ['Newest entries only. Narrow the dates to see the rest.'] : [] },
-    { label: 'FILTERS', name: options.summary === 'All entries' ? 'All entries' : 'Filtered', lines: options.summary === 'All entries' ? [] : options.summary.split('   |   ') },
-  ]);
-
-  const valueWidth = (tableWidth - FIELD_WIDTH) / 2;
-  let y = startY;
-  const sections = auditPdfSections(entries, options.names);
-  if (sections.length === 0) {
+  if (rows.length === 0) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.setTextColor(...TEXT);
-    doc.text('No audit entries match.', PDF_MARGIN, y + 10);
-  }
-  for (const section of sections) {
-    // Each entry is its own table, so its heading repeats if it runs over a page.
-    autoTable(doc, {
-      startY: y,
-      margin: { left: PDF_MARGIN, right: PDF_MARGIN, top: PDF_MARGIN, bottom: 52 },
-      theme: 'grid',
-      rowPageBreak: 'avoid',
-      styles: { fontSize: 8, cellPadding: 5, textColor: TEXT, lineColor: HAIRLINE, lineWidth: 0.5, valign: 'top' },
-      headStyles: { fontStyle: 'bold' },
-      head: [
-        [
-          { content: section.title, styles: { fillColor: INK, textColor: [255, 255, 255] } },
-          { content: section.meta, colSpan: 2, styles: { fillColor: INK, textColor: [255, 255, 255], halign: 'right', valign: 'middle', fontStyle: 'normal' } },
-        ],
-        ...(section.rows.length > 0
-          ? [COLUMNS.map((column) => ({ content: column, styles: { fillColor: TINT, textColor: INK, fontSize: 7 } }))]
-          : []),
-      ],
-      body: section.note ? [[{ content: section.note, colSpan: COLUMNS.length }]] : section.rows,
-      columnStyles: {
-        0: { cellWidth: FIELD_WIDTH, fontStyle: 'bold', textColor: INK },
-        1: { cellWidth: valueWidth },
-        2: { cellWidth: valueWidth },
-      },
-      didParseCell: (data) => {
-        if (data.section !== 'body') return;
-        // A note is plain text, and an empty value reads fainter than a real one.
-        if (section.note) data.cell.styles.fontStyle = 'italic';
-        if (data.cell.raw === NOT_SET) data.cell.styles.textColor = [168, 162, 158];
-      },
+    doc.setTextColor(...INK);
+    doc.text('No audit activities match the applied filters.', PDF_MARGIN, detailsEnd + SECTION_GAP);
+  } else {
+    let y = detailsEnd;
+    // The activities start a page of their own when little room is left.
+    if (y > doc.internal.pageSize.getHeight() - 170) {
+      doc.addPage();
+      y = PDF_MARGIN;
+    }
+    const startY = drawSectionTitle(doc, 'Audit Activities', {
+      x: PDF_MARGIN,
+      y: y + SECTION_GAP,
+      width: doc.internal.pageSize.getWidth() - PDF_MARGIN * 2,
     });
-    y = doc.lastAutoTable.finalY + ENTRY_GAP;
+    const end = drawActivities(doc, startY, rows);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...GREY);
+    doc.text('End of report', doc.internal.pageSize.getWidth() / 2, end + 14, { align: 'center' });
   }
 
-  drawDocumentFooter(doc, 'Audit Log');
+  drawPageFurniture(doc, { organisation: company?.companyName ?? '', reference, generatedAt });
   return doc;
 }
 
@@ -152,9 +237,10 @@ export async function downloadAuditPdf(filters: AuditFilters, userLabel: string)
   const { entries, names, truncated } = await fetchAuditExport(filters);
   const doc = await buildAuditPdf(entries, {
     names,
-    summary: auditFilterSummary(filters, userLabel),
+    filters: auditFilterRows(filters, userLabel),
+    generatedBy: useAuthStore.getState().user?.email,
     truncated,
   });
-  doc.save(`audit-log-${new Date().toISOString().slice(0, 10)}.pdf`);
+  doc.save(`audit-log-${localDay(new Date())}.pdf`);
   toast.success('Downloaded successfully!');
 }

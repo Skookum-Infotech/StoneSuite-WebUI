@@ -4,7 +4,7 @@ import { auditService } from '@/services/auditService';
 import { lookupService } from '@/services/lookupService';
 import { referenceNames, type ReferenceNames } from '@/lib/auditNames';
 import { diffSnapshots, extractSnapshots } from '@/lib/auditDiff';
-import { AUDIT_ACTIVITIES, activityOf, buildAuditParams, documentSentMessage, recordDeletedMessage } from '@/lib/auditLog';
+import { AUDIT_ACTIVITIES, activityOf, buildAuditParams, documentSentMessage, recordDeletedMessage, resourceLabel, sentDocument } from '@/lib/auditLog';
 import type { AuditEntry, AuditFilters } from '@/types/audit';
 
 /** The most entries one download holds. */
@@ -22,6 +22,23 @@ export function activityLabel(action: string): string {
   return AUDIT_ACTIVITIES.find((a) => a.value === activityOf(action))?.label ?? '';
 }
 
+const SENT = 'Sent';
+
+/** yyyy-mm-dd in the viewer's time zone. */
+export function localDay(date: Date): string {
+  return date.toLocaleDateString('en-CA');
+}
+
+/** What a download calls one save. An emailed document is reported under the
+ *  document it was, as "Sent". */
+export function activityAndType(entry: AuditEntry): { activity: string; recordType: string } {
+  const sent = sentDocument(entry);
+  return {
+    activity: sent ? SENT : activityLabel(entry.action),
+    recordType: resourceLabel(sent?.resource || entry.resource),
+  };
+}
+
 export interface AuditChangeRow {
   field: string;
   from: string;
@@ -35,7 +52,7 @@ const KEY_FIELDS = [
   'Customer Name', 'Vendor Name', 'Display Name', 'Name', 'Status', 'Email', 'Customer Contact Email',
   'Customer Primary Phone', 'Grand Total', 'Amount',
 ];
-const KEY_LINE_FIELD = /^Items d+ (Item Name|Quantity)$/;
+const KEY_LINE_FIELD = /^Items \d+ (Item Name|Quantity)$/;
 
 /** The identifying fields of a new record, plus a count of the ones left out. */
 function summarise(rows: AuditChangeRow[]): AuditChangeRow[] {
@@ -58,14 +75,6 @@ export function changeRows(entry: AuditEntry, names: ReferenceNames): AuditChang
   // A new record has no old values worth listing.
   const rows = changes.map((c) => ({ field: c.label, from: activity === 'created' ? '' : c.from, to: c.to }));
   return activity === 'created' ? summarise(rows) : rows;
-}
-
-/** changeRows as text, one line per field. */
-export function changeLines(entry: AuditEntry, names: ReferenceNames): string[] {
-  const created = activityOf(entry.action) === 'created';
-  return changeRows(entry, names).map(
-    (r) => r.note ?? (created ? `${r.field}: ${r.to}` : `${r.field}: ${r.from} -> ${r.to}`),
-  );
 }
 
 export async function fetchAuditExport(filters: AuditFilters): Promise<AuditExportData> {

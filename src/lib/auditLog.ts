@@ -75,7 +75,7 @@ export const AUDIT_RESOURCES: { value: string; label: string }[] = [
   { value: 'expense', label: 'Expense' },
   { value: 'bin_transfer', label: 'Bin Transfer' },
   { value: 'record_attachment', label: 'Attachment' },
-  { value: 'document_send', label: 'Document Send' },
+  { value: 'document_send', label: 'Document Sent' },
   { value: 'record_email', label: 'Record Email' },
   { value: 'record_email_attachment', label: 'Email Attachment' },
 ];
