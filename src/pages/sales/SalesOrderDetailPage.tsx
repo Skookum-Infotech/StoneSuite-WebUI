@@ -25,7 +25,8 @@ import { KitLineRows } from '@/components/inventory/KitLineRows';
 import { unitLabel } from '@/lib/unitLabels';
 import { LineSizeViewCells } from '@/components/inventory/LineSizeCells';
 import { SALES_SIZE_COLS } from '@/lib/lineThickness';
-import { SO_DRAFT_CODE, SO_STATUS_COLORS, SO_STATUS_CODES, FULFILLMENT_STATUS_LABELS, FULFILLMENT_STATUS_COLORS, SO_CONVERTIBLE_STATUSES, validateForSend } from '@/lib/salesOrderForm';
+import { SO_DRAFT_CODE, SO_STATUS_COLORS, SO_STATUS_CODES, FULFILLMENT_STATUS_LABELS, FULFILLMENT_STATUS_COLORS, SO_CONVERTIBLE_STATUSES, canSendSalesOrder, needsApproval, soNextCodes, validateForSend } from '@/lib/salesOrderForm';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { statusToastLabel } from '@/lib/statusToast';
 import { SalesOrderInventoryTab } from './components/SalesOrderInventoryTab';
 import { StockShortageBanner } from './components/StockShortageBanner';
@@ -100,6 +101,7 @@ export default function SalesOrderDetailPage() {
 
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canEdit = permissionsLoading || hasPermission('sales_order', 'update');
+  const canTransition = permissionsLoading || hasPermission('sales_order', 'transition');
   const canDelete = permissionsLoading || hasPermission('sales_order', 'delete');
   const canCopy = permissionsLoading || hasPermission('sales_order', 'create');
   // Convert targets a new Invoice, so gate on the Invoice module's create
@@ -244,6 +246,13 @@ export default function SalesOrderDetailPage() {
         statusBadge={<Badge color={color}>{order.status}</Badge>}
         actions={(
           <>
+            <SubmitForApprovalButton
+              nextCodes={soNextCodes(order)}
+              gated={needsApproval(order)}
+              canTransition={canTransition}
+              onTransition={(code) => transition.mutate(code)}
+              transitioning={transition.isPending}
+            />
             <CustomerOrderFormAction orderId={id} isDraft={order.statusCode === SO_DRAFT_CODE} />
             {existingInvoice && canViewInvoice && (
               <button
@@ -476,7 +485,10 @@ export default function SalesOrderDetailPage() {
                 <PencilRuler className="size-4 text-stone-400 shrink-0" />
                 Drawing editor
               </button>
-              {canEdit && (
+              {/* Sending moves no status here, so the gate is the approval flow
+                  itself: a Draft that still owes submission, or an order waiting
+                  on sign-off, must not reach the customer yet. */}
+              {canEdit && canSendSalesOrder(order) && (
                 <button
                   type="button"
                   onClick={handleSendClick}
@@ -513,9 +525,9 @@ export default function SalesOrderDetailPage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
+          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
             <p className="text-xs font-semibold text-stone-500">Status</p>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Status</span>
               <SalesOrderStatusControl
                 order={order}
@@ -524,15 +536,15 @@ export default function SalesOrderDetailPage() {
                 variant="pill"
               />
             </div>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Customer</span>
               <CustomerLink id={order.customer.id} name={order.customer.name} className="text-stone-700 truncate max-w-[140px] hover:text-accent-foreground hover:underline" />
             </div>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Created</span>
               <span className="text-stone-700">{fmtDate(order.createdAt)}</span>
             </div>
-            <div className="flex justify-between items-center py-2 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Updated</span>
               <span className="text-stone-700">{fmtDate(order.updatedAt)}</span>
             </div>

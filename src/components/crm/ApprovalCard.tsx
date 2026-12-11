@@ -3,8 +3,10 @@ import type { CrmApprover } from '@/types/tenant';
 
 export type ApprovalStatus = 'not_required' | 'pending' | 'approved' | 'rejected';
 
-const cardCls = 'rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4';
-const rowCls = 'flex justify-between items-center py-2 border-b border-stone-100 text-xs';
+const cardCls = 'rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4';
+// The rows read as label/value pairs without a hairline under each one,
+// which also let them sit closer together.
+const rowCls = 'flex justify-between items-center py-1 text-xs';
 
 /** Sidebar card showing read-only approval state for a CRM record: status,
  *  quorum progress ("1 of 2 approved") when the stage requires more than one

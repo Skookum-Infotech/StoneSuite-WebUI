@@ -445,9 +445,9 @@ export default function PaymentDetailPage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
+          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
             <p className="text-xs font-semibold text-stone-500">Status</p>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Status</span>
               <PaymentStatusControl
                 payment={payment}
@@ -456,15 +456,15 @@ export default function PaymentDetailPage() {
                 variant="pill"
               />
             </div>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Customer</span>
               <CustomerLink id={payment.customer.id} name={payment.customer.name} className="text-stone-700 truncate max-w-[140px] hover:text-accent-foreground hover:underline" />
             </div>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Created</span>
               <span className="text-stone-700">{fmtDate(payment.createdAt)}</span>
             </div>
-            <div className="flex justify-between items-center py-2 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Updated</span>
               <span className="text-stone-700">{fmtDate(payment.updatedAt)}</span>
             </div>

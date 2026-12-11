@@ -87,6 +87,16 @@ describe('SquarePage', () => {
     expect(squareService.setLocation).toHaveBeenCalledWith('L2');
   });
 
+  it('opens the location picker from the Change location button and closes it on cancel', async () => {
+    vi.mocked(squareService.getStatus).mockResolvedValue(connected);
+    vi.mocked(squareService.getLocations).mockResolvedValue([{ id: 'L1', name: 'Main shop', currency: 'USD' }]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Change location' }));
+    expect(await screen.findByRole('radio', { name: 'Main shop (USD)' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Change location' })).toBeInTheDocument();
+  });
+
   it('tells a tenant with a refused token to enter a new one', async () => {
     vi.mocked(squareService.getStatus).mockResolvedValue({
       ...connected, state: 'auth_error', ready: false, message: 'Square refused the saved access token.',

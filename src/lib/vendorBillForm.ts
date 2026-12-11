@@ -303,6 +303,7 @@ export const VB_ALLOWED_TRANSITIONS: Record<string, string[]> = {
 // home: the settlement moves are header buttons, Void is a Danger Zone button
 // at the bottom of the sidebar, and everything else (the approval flow:
 // Submit for Approval, Approve, Recall to Draft) stays in the sidebar pill.
+// Submit for Approval is also a header button (SubmitForApprovalButton).
 
 /** Moves surfaced as header buttons, in button order — least to most final, so
  *  Paid lands in the corner. */

@@ -134,6 +134,17 @@ describe('VendorBillDetailPage — status buttons', () => {
     expect(voidBtn.compareDocumentPosition(deleteBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('offers Submit for Approval in the header on a draft that has an approver', async () => {
+    const draft = bill({ status: 'Draft', statusCode: 'DRFT', approvalStatus: 'none', nextStatusCodes: ['PAPV', 'VOID'] });
+    vi.mocked(vendorBillService.getVendorBill).mockResolvedValue(draft);
+    vi.mocked(vendorBillService.transition).mockResolvedValue({ ...draft, status: 'Pending Approval', statusCode: 'PAPV' });
+    renderPage();
+
+    await userEvent.click(await firstButton('Submit for Approval'));
+
+    expect(vendorBillService.transition).toHaveBeenCalledWith('vb-1', 'PAPV');
+  });
+
   it('offers nothing to void or pay on a bill that is already Paid', async () => {
     vi.mocked(vendorBillService.getVendorBill).mockResolvedValue(bill({ status: 'Paid', statusCode: 'PAID' }));
     renderPage();

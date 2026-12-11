@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '@/api/tenantClient';
 import { ErrorNote } from '@/components/tenant/ui';
@@ -15,6 +16,9 @@ interface SquareLocationCardProps {
 
 const BUTTON =
   'rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50';
+const SECONDARY_BUTTON =
+  'rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800';
+const CARD = 'rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900';
 
 /**
  * Square takes every payment into one location of the account. Shown while none is
@@ -38,20 +42,27 @@ export function SquareLocationCard({ status, canConfigure, onChosen }: SquareLoc
   if (!needed && !canConfigure) return null;
   if (!showing) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Change location"
-        className="self-start text-xs font-semibold text-stone-600 underline underline-offset-2 hover:text-stone-900 dark:text-stone-300"
-      >
-        Change location
-      </button>
+      <section aria-label="Square location" className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
+        <div>
+          <h2 className="text-sm font-semibold text-stone-950 dark:text-white">Payment location</h2>
+          <p className="mt-1 text-xs text-stone-500">Square takes each payment into one location of your account.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Change location"
+          className={`${SECONDARY_BUTTON} inline-flex items-center gap-1.5`}
+        >
+          <MapPin className="size-3.5" aria-hidden="true" />
+          Change location
+        </button>
+      </section>
     );
   }
 
   const locations = locationsQ.data ?? [];
   return (
-    <section aria-label="Square location" className="rounded-[10px] border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
+    <section aria-label="Square location" className={CARD}>
       <h2 className="text-sm font-semibold text-stone-950 dark:text-white">Choose a location</h2>
       <p className="mt-1 text-xs text-stone-500">
         Square takes each payment into one location of your account.
@@ -91,7 +102,7 @@ export function SquareLocationCard({ status, canConfigure, onChosen }: SquareLoc
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Cancel"
-            className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200"
+            className={SECONDARY_BUTTON}
           >
             Cancel
           </button>

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { ESTIMATE_CONVERTIBLE_STATUSES, toCreatePayload, validateForSend } from './estimateForm'
+import {
+  ESTIMATE_CONVERTIBLE_STATUSES, toCreatePayload, validateForSend,
+  estimateNextCodes, canSendEstimate, canResendEstimate,
+} from './estimateForm'
 import type { Estimate } from '@/types/estimate'
 
 describe('ESTIMATE_CONVERTIBLE_STATUSES', () => {
@@ -107,5 +110,33 @@ describe('validateForSend', () => {
   it('returns all applicable errors at once, not just the first', () => {
     const errors = validateForSend({ customer: { id: '', name: '' }, items: [], billing: { email: '' } })
     expect(errors).toHaveLength(3)
+  })
+})
+
+describe('estimate send gating', () => {
+  const q = (statusCode: string, nextStatusCodes?: string[]) =>
+    ({ statusCode, nextStatusCodes }) as never
+
+  it('falls back to the static map when the record carries no nextStatusCodes', () => {
+    expect(estimateNextCodes(q('DRFT'))).toEqual(['PAPV', 'CANC'])
+  })
+
+  it('allows the first send only where landing on Sent is legal', () => {
+    expect(canSendEstimate(q('APPV', ['SENT', 'CANC']))).toBe(true)
+    // No approver configured: the backend collapses the checkpoint out of Draft.
+    expect(canSendEstimate(q('DRFT', ['SENT', 'CANC']))).toBe(true)
+    expect(canSendEstimate(q('DRFT', ['PAPV', 'CANC']))).toBe(false)
+    expect(canSendEstimate(q('PAPV', ['APPV', 'DRFT', 'CANC']))).toBe(false)
+    expect(canSendEstimate(q('CANC', []))).toBe(false)
+  })
+
+  it('allows a resend only once the customer already holds the estimate', () => {
+    expect(canResendEstimate(q('SENT'))).toBe(true)
+    expect(canResendEstimate(q('RJCT'))).toBe(true)
+    expect(canResendEstimate(q('EXPR'))).toBe(true)
+    expect(canResendEstimate(q('DRFT'))).toBe(false)
+    expect(canResendEstimate(q('PAPV'))).toBe(false)
+    expect(canResendEstimate(q('APPV'))).toBe(false)
+    expect(canResendEstimate(q('CANC'))).toBe(false)
   })
 })
