@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   clampPercent, calcLineItem, toCreatePayload, fromQuote, fromSourceEstimate,
   QUOTE_TERMINAL_STATUSES, QUOTE_STATUS_CODES, QUOTE_CONVERTIBLE_STATUSES, validateForSend,
+  quoteNextCodes, canSendQuote, canResendQuote,
 } from './quoteForm'
 import type { Quote } from '@/types/quote'
 import type { Estimate } from '@/types/estimate'
@@ -371,5 +372,33 @@ describe('validateForSend', () => {
   it('returns all applicable errors at once, not just the first', () => {
     const errors = validateForSend({ customer: { id: '', name: '' }, items: [], billing: { email: '' } })
     expect(errors).toHaveLength(3)
+  })
+})
+
+describe('quote send gating', () => {
+  const q = (statusCode: string, nextStatusCodes?: string[]) =>
+    ({ statusCode, nextStatusCodes }) as never
+
+  it('falls back to the static map when the record carries no nextStatusCodes', () => {
+    expect(quoteNextCodes(q('DRFT'))).toEqual(['PAPV', 'CANC'])
+  })
+
+  it('allows the first send only where landing on Sent is legal', () => {
+    expect(canSendQuote(q('APPV', ['SENT', 'CANC']))).toBe(true)
+    // No approver configured: the backend collapses the checkpoint out of Draft.
+    expect(canSendQuote(q('DRFT', ['SENT', 'CANC']))).toBe(true)
+    expect(canSendQuote(q('DRFT', ['PAPV', 'CANC']))).toBe(false)
+    expect(canSendQuote(q('PAPV', ['APPV', 'DRFT', 'CANC']))).toBe(false)
+    expect(canSendQuote(q('CANC', []))).toBe(false)
+  })
+
+  it('allows a resend only once the customer already holds the quote', () => {
+    expect(canResendQuote(q('SENT'))).toBe(true)
+    expect(canResendQuote(q('RJCT'))).toBe(true)
+    expect(canResendQuote(q('EXPR'))).toBe(true)
+    expect(canResendQuote(q('DRFT'))).toBe(false)
+    expect(canResendQuote(q('PAPV'))).toBe(false)
+    expect(canResendQuote(q('APPV'))).toBe(false)
+    expect(canResendQuote(q('CANC'))).toBe(false)
   })
 })

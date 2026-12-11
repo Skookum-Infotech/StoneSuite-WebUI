@@ -23,7 +23,7 @@ import { PDF_DIMENSION_HEAD, anyDimensions, dimensionCells } from '@/lib/lineDim
 import { PDF_THICKNESS_HEAD, SALES_SIZE_COLS, anyThickness, thicknessPdfCell } from '@/lib/lineThickness';
 import {
   VB_STATUS_COLORS, VB_STATUS_CODES, VB_DELETABLE_STATUSES, VB_VOID_CODE, VB_PAYABLE_STATUSES,
-  isVbTransitionBlocked, isVbConfirmedTransition, vbCanVoid, vbDropdownTransitions,
+  isVbTransitionBlocked, isVbConfirmedTransition, vbCanVoid, vbDropdownTransitions, vbNextCodes,
   type VbConfirmedCode,
 } from '@/lib/vendorBillForm';
 import { statusToastLabel } from '@/lib/statusToast';
@@ -34,6 +34,7 @@ import { DangerZoneCard, DangerZoneAction } from '@/components/tenant/DangerZone
 import { VendorBillStatusControl } from './components/VendorBillStatusControl';
 import { ConfirmVendorBillStatusDialog } from './components/ConfirmVendorBillStatusDialog';
 import { WorkflowCard } from '@/components/tenant/WorkflowCard';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { RampSyncBadge } from '@/components/tenant/RampSyncBadge';
 import { useRampOpenSync } from '@/hooks/useRampOpenSync';
 import { SalesDetailSidebar } from '@/pages/sales/components/SalesDetailSidebar';
@@ -254,6 +255,13 @@ export default function VendorBillDetailPage() {
         )}
         actions={(
           <>
+          <SubmitForApprovalButton
+            nextCodes={vbNextCodes(bill)}
+            gated={bill.gated}
+            canTransition={canTransition}
+            onTransition={requestTransition}
+            transitioning={transition.isPending}
+          />
           {canRecordPayment && VB_PAYABLE_STATUSES.has(bill.statusCode) && bill.balanceDue > 0 && (
             <button
               type="button"
@@ -477,21 +485,21 @@ export default function VendorBillDetailPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
+          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
             <p className="text-xs font-semibold text-stone-500">Status</p>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Status</span>
               <Badge color={color}>{bill.status}</Badge>
             </div>
             {bill.approvalStatus && bill.approvalStatus !== 'none' && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Approval</span>
                 <span className={cn('font-medium', bill.approvalStatus === 'approved' ? 'text-emerald-600' : 'text-amber-600')}>
                   {bill.approvalStatus === 'approved' ? 'Approved' : 'Pending Approval'}
                 </span>
               </div>
             )}
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Vendor</span>
               <button
                 type="button"
@@ -502,7 +510,7 @@ export default function VendorBillDetailPage() {
               </button>
             </div>
             {bill.expense && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Expense Claim</span>
                 <button
                   type="button"
@@ -515,7 +523,7 @@ export default function VendorBillDetailPage() {
               </div>
             )}
             {bill.purchaseOrder && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Purchase Order</span>
                 <button
                   type="button"

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { clampPercent, calcLineItem, toCreatePayload, fromInvoice, validateForSend, type InvoiceLineItem } from './invoiceForm'
+import {
+  clampPercent, calcLineItem, toCreatePayload, fromInvoice, validateForSend,
+  invoiceNextCodes, canSendInvoice, canResendInvoice,
+  type InvoiceLineItem,
+} from './invoiceForm'
 import type { Invoice } from '@/types/invoice'
 
 // clampPercent guards the discount % input on the Invoice items table — see
@@ -290,5 +294,35 @@ describe('validateForSend', () => {
   it('returns all applicable errors at once, not just the first', () => {
     const errors = validateForSend({ customer: { id: '', name: '' }, items: [], billing: { email: '' } })
     expect(errors).toHaveLength(3)
+  })
+})
+
+describe('invoice send gating', () => {
+  const inv = (statusCode: string, nextStatusCodes?: string[]) =>
+    ({ statusCode, nextStatusCodes }) as never
+
+  it('falls back to the static map when the record carries no nextStatusCodes', () => {
+    expect(invoiceNextCodes(inv('DRFT'))).toEqual(['PAPV', 'VOID'])
+  })
+
+  it('prefers the record own nextStatusCodes over the static map', () => {
+    expect(invoiceNextCodes(inv('DRFT', ['SENT', 'VOID']))).toEqual(['SENT', 'VOID'])
+  })
+
+  it('allows the first send only where landing on Sent is legal', () => {
+    expect(canSendInvoice(inv('APPV', ['SENT', 'VOID']))).toBe(true)
+    expect(canSendInvoice(inv('DRFT', ['SENT', 'VOID']))).toBe(true)
+    expect(canSendInvoice(inv('DRFT', ['PAPV', 'VOID']))).toBe(false)
+    expect(canSendInvoice(inv('PAPV', ['APPV', 'DRFT', 'VOID']))).toBe(false)
+  })
+
+  it('allows a resend only once the customer already holds the invoice', () => {
+    expect(canResendInvoice(inv('SENT'))).toBe(true)
+    expect(canResendInvoice(inv('PART'))).toBe(true)
+    expect(canResendInvoice(inv('ODUE'))).toBe(true)
+    expect(canResendInvoice(inv('PAID'))).toBe(true)
+    expect(canResendInvoice(inv('DRFT'))).toBe(false)
+    expect(canResendInvoice(inv('PAPV'))).toBe(false)
+    expect(canResendInvoice(inv('APPV'))).toBe(false)
   })
 })

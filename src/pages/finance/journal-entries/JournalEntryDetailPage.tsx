@@ -257,29 +257,29 @@ export default function JournalEntryDetailPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
+          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
             <p className="text-xs font-semibold text-stone-500">Status</p>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Status</span>
               <Badge color={color}>{je.status}</Badge>
             </div>
             {je.postedAt && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Posted</span>
                 <span className="text-stone-700">{fmtDateTime(je.postedAt)}</span>
               </div>
             )}
             {je.reversedAt && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Reversed</span>
                 <span className="text-stone-700">{fmtDateTime(je.reversedAt)}</span>
               </div>
             )}
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Created</span>
               <span className="text-stone-700">{fmtDate(je.createdAt)}</span>
             </div>
-            <div className="flex justify-between items-center py-2 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Updated</span>
               <span className="text-stone-700">{fmtDate(je.updatedAt)}</span>
             </div>

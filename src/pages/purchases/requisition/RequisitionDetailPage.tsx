@@ -13,6 +13,7 @@ import { readonlyCls, fieldLabelCls } from '@/components/crm/formUtils';
 import { FilesContent } from '@/components/crm/CrmSubTabsPanel';
 import { CrmPageHeader } from '@/pages/crm/components/CrmPageHeader';
 import { RecordApprovalBanner } from '@/components/tenant/RecordApprovalBanner';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { RecordCommunicationTab } from '@/components/tenant/RecordCommunicationTab';
 import { useBreadcrumbStore } from '@/store/useBreadcrumbStore';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -226,16 +227,27 @@ export default function RequisitionDetailPage() {
         subtitle={reqn.department || undefined}
         recordNumber={reqn.requisitionNumber}
         statusBadge={<Badge color={color}>{reqn.status}</Badge>}
-        actions={showConvert && (
-          <button
-            type="button"
-            onClick={() => setConvertOpen(true)}
-            aria-label="Convert this requisition to a purchase order"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-stone-900 shadow-sm transition-colors hover:bg-brand-hover"
-          >
-            <ArrowRightLeft className="size-3.5" aria-hidden="true" />
-            Convert to Purchase Order
-          </button>
+        actions={(
+          <>
+            <SubmitForApprovalButton
+              nextCodes={reqn.nextStatusCodes ?? REQUISITION_ALLOWED_TRANSITIONS[reqn.statusCode] ?? []}
+              gated={reqn.gated}
+              canTransition={canTransition}
+              onTransition={(code) => transition.mutate(code)}
+              transitioning={transition.isPending}
+            />
+            {showConvert && (
+              <button
+                type="button"
+                onClick={() => setConvertOpen(true)}
+                aria-label="Convert this requisition to a purchase order"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-stone-900 shadow-sm transition-colors hover:bg-brand-hover"
+              >
+                <ArrowRightLeft className="size-3.5" aria-hidden="true" />
+                Convert to Purchase Order
+              </button>
+            )}
+          </>
         )}
       />
 
@@ -409,18 +421,18 @@ export default function RequisitionDetailPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
+          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
             <p className="text-xs font-semibold text-stone-500">Status</p>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Status</span>
               <Badge color={color}>{reqn.status}</Badge>
             </div>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Priority</span>
               <Badge color={priorityColor}>{priorityLabel(reqn.priority)}</Badge>
             </div>
             {suggestedVendor && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Suggested Vendor</span>
                 <button
                   type="button"
@@ -433,7 +445,7 @@ export default function RequisitionDetailPage() {
               </div>
             )}
             {reqn.convertedPurchaseOrderId && (
-              <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+              <div className="flex justify-between items-center py-1 text-xs">
                 <span className="text-stone-500">Purchase Order</span>
                 <button
                   type="button"
@@ -446,11 +458,11 @@ export default function RequisitionDetailPage() {
                 </button>
               </div>
             )}
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Created</span>
               <span className="text-stone-700">{fmtDate(reqn.createdAt)}</span>
             </div>
-            <div className="flex justify-between items-center py-2 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Updated</span>
               <span className="text-stone-700">{fmtDate(reqn.updatedAt)}</span>
             </div>

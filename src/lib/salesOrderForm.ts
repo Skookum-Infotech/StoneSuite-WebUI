@@ -754,3 +754,32 @@ export function fromOrder(order: SalesOrder): {
     customFieldValues: order.customFields ?? {},
   };
 }
+
+// -- Forward move the Detail page offers as a header button -----------------
+
+/** The order's legal next-moves: its own `nextStatusCodes` when loaded (the
+ *  backend's view, with an approval checkpoint nobody is configured to approve
+ *  collapsed out), else the static map. */
+export function soNextCodes(order: Pick<SalesOrder, 'statusCode'> & { nextStatusCodes?: string[] }): string[] {
+  return order.nextStatusCodes ?? SO_ALLOWED_TRANSITIONS[order.statusCode] ?? [];
+}
+
+/** Statuses in which the order has cleared approval, so the customer may have
+ *  its confirmation. Cancelled is not one of them. */
+const SO_SENDABLE_STATUSES: ReadonlySet<string> = new Set(['APPV', 'OPEN', 'PART', 'FILL']);
+
+/** Whether the order may be emailed to the customer. Unlike Quote/Estimate/
+ *  Invoice, sending a sales order moves no status (there is no Sent status) --
+ *  so the gate is the approval flow itself: not while it waits on sign-off, not
+ *  from the checkpoint, and not from a Draft that still owes submission (if the
+ *  checkpoint is in Draft's legal moves, an approver is configured). A tenant
+ *  with nobody configured to approve keeps sending straight from Draft, as
+ *  before. */
+export function canSendSalesOrder(
+  order: Pick<SalesOrder, 'statusCode' | 'approvalStatus'> & { gated?: boolean; nextStatusCodes?: string[] },
+): boolean {
+  if (needsApproval(order)) return false;
+  if (order.statusCode === 'PAPV') return false;
+  if (soNextCodes(order).includes('PAPV')) return false;
+  return order.statusCode === SO_DRAFT_CODE || SO_SENDABLE_STATUSES.has(order.statusCode);
+}

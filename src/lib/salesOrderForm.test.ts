@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   clampPercent, fromOrder, PRIMARY_INFO_FIELDS, SO_CONVERTIBLE_STATUSES, toCreatePayload, validateForSend,
+  soNextCodes, canSendSalesOrder,
 } from './salesOrderForm'
 import type { SalesOrder } from '@/types/salesOrder'
 
@@ -108,5 +109,39 @@ describe('scheduled installation date', () => {
       customer: { id: 'c-1', name: 'Acme' } } as unknown as SalesOrder
     expect(fromOrder({ ...base, scheduledInstallDate: '2026-11-10' }).data.scheduled_install_date).toBe('2026-11-10')
     expect(fromOrder(base).data.scheduled_install_date).toBe('')
+  })
+})
+
+describe('sales order send gating', () => {
+  const o = (statusCode: string, extra: Record<string, unknown> = {}) =>
+    ({ statusCode, approvalStatus: 'none', ...extra }) as never
+
+  it('falls back to the static map when the record carries no nextStatusCodes', () => {
+    expect(soNextCodes(o('DRFT'))).toEqual(['PAPV', 'CANC'])
+  })
+
+  it('withholds a Draft that still owes its submission', () => {
+    expect(canSendSalesOrder(o('DRFT', { nextStatusCodes: ['PAPV', 'CANC'] }))).toBe(false)
+  })
+
+  it('keeps sending straight from Draft where nobody is configured to approve', () => {
+    expect(canSendSalesOrder(o('DRFT', { nextStatusCodes: ['APPV', 'CANC'] }))).toBe(true)
+  })
+
+  it('withholds an order waiting on sign-off', () => {
+    expect(canSendSalesOrder(o('PAPV', { approvalStatus: 'pending', gated: true, nextStatusCodes: ['APPV', 'DRFT'] }))).toBe(false)
+    // Approvers emptied out from under it: still at the checkpoint, still not sendable.
+    expect(canSendSalesOrder(o('PAPV', { gated: false, nextStatusCodes: ['APPV', 'DRFT'] }))).toBe(false)
+  })
+
+  it('sends once the order has cleared approval', () => {
+    expect(canSendSalesOrder(o('APPV', { nextStatusCodes: ['OPEN', 'CANC'] }))).toBe(true)
+    expect(canSendSalesOrder(o('OPEN', { nextStatusCodes: ['PART', 'FILL', 'CANC'] }))).toBe(true)
+    expect(canSendSalesOrder(o('PART', { nextStatusCodes: ['FILL', 'CANC'] }))).toBe(true)
+    expect(canSendSalesOrder(o('FILL', { nextStatusCodes: [] }))).toBe(true)
+  })
+
+  it('never sends a cancelled order', () => {
+    expect(canSendSalesOrder(o('CANC', { nextStatusCodes: [] }))).toBe(false)
   })
 })

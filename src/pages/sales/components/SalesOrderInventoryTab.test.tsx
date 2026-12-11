@@ -70,4 +70,11 @@ describe('SalesOrderInventoryTab', () => {
     const cells = within((await screen.findByText('OLD-1')).closest('tr') as HTMLElement).getAllByRole('cell');
     expect(cells.map((c) => c.textContent)).toEqual(['OLD-1', '10', '2', '0', '0', '10']);
   });
+
+  it('shows each quantity with its unit of measure', async () => {
+    renderTab('so-1', [row({ unitCode: 'SQFT' })]);
+
+    const cells = within((await screen.findByText('GRAN-001')).closest('tr') as HTMLElement).getAllByRole('cell');
+    expect(cells.map((c) => c.textContent)).toEqual(['GRAN-001', '100 sq ft', '40 sq ft', '40 sq ft', '70 sq ft', '30 sq ft']);
+  });
 });

@@ -469,6 +469,37 @@ export const INVOICE_STATUS_COLORS: Record<string, string> = {
  *  an invoice must be sent before it can take money. */
 export const INVOICE_PAYABLE_STATUSES = new Set(['SENT', 'PART', 'ODUE']);
 
+// ── Forward moves the Detail page offers as header buttons ──────────────────
+
+/** The record's legal next-moves: its own `nextStatusCodes` when loaded (the
+ *  backend's view, with an approval checkpoint nobody is configured to approve
+ *  collapsed out), else the static map. */
+export function invoiceNextCodes(invoice: Pick<Invoice, 'statusCode'> & { nextStatusCodes?: string[] }): string[] {
+  return invoice.nextStatusCodes ?? INVOICE_ALLOWED_TRANSITIONS[invoice.statusCode] ?? [];
+}
+
+/** Whether the invoice may be emailed to the customer *for the first time*:
+ *  only when landing on Sent is a legal next move, i.e. it is Approved, or it
+ *  is Draft in a tenant with nobody configured to approve invoices (the
+ *  backend then collapses the checkpoint out of Draft's moves). A Draft
+ *  invoice awaiting approval must not be sendable — doing so would hand the
+ *  document to the customer behind the approval gate and leave the record
+ *  stuck in Draft, since the SENT move it tries afterwards is illegal. */
+export function canSendInvoice(invoice: Pick<Invoice, 'statusCode'> & { nextStatusCodes?: string[] }): boolean {
+  return invoiceNextCodes(invoice).includes('SENT');
+}
+
+/** Statuses in which the customer already holds the invoice, so emailing it
+ *  again is a resend or a reminder rather than the first send. */
+export const INVOICE_SENT_STATUSES: ReadonlySet<string> = new Set(['SENT', 'PART', 'ODUE', 'PAID']);
+
+/** Whether the "Resend to Customer" quick action applies — the invoice has
+ *  already gone out at least once. Before that there is nothing to resend, and
+ *  offering it would be a second, ungated way around `canSendInvoice`. */
+export function canResendInvoice(invoice: Pick<Invoice, 'statusCode'>): boolean {
+  return INVOICE_SENT_STATUSES.has(invoice.statusCode);
+}
+
 /** Statuses `invoiceService.updateInvoice` rejects edits against
  *  (invoice/store.go `terminalStatuses`). */
 export const INVOICE_TERMINAL_STATUSES = new Set(['PAID', 'VOID']);

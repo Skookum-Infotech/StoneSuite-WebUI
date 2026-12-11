@@ -24,7 +24,8 @@ import { KitLineRows } from '@/components/inventory/KitLineRows';
 import { unitLabel } from '@/lib/unitLabels';
 import { LineSizeViewCells } from '@/components/inventory/LineSizeCells';
 import { SALES_SIZE_COLS } from '@/lib/lineThickness';
-import { QUOTE_STATUS_COLORS, QUOTE_STATUS_CODES, QUOTE_CONVERTIBLE_STATUSES, QUOTE_ALLOWED_TRANSITIONS, validateForSend } from '@/lib/quoteForm';
+import { QUOTE_STATUS_COLORS, QUOTE_STATUS_CODES, QUOTE_CONVERTIBLE_STATUSES, canResendQuote, canSendQuote, needsApproval, quoteNextCodes, validateForSend } from '@/lib/quoteForm';
+import { SubmitForApprovalButton } from '@/components/tenant/SubmitForApprovalButton';
 import { statusToastLabel } from '@/lib/statusToast';
 import { itemsShortLabel, uncoveredShortages } from '@/lib/stockShortage';
 import { QuoteAuditTab } from './components/QuoteAuditTab';
@@ -76,6 +77,7 @@ export default function QuoteDetailPage() {
 
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
   const canEdit = permissionsLoading || hasPermission('quote', 'update');
+  const canTransition = permissionsLoading || hasPermission('quote', 'transition');
   const canDelete = permissionsLoading || hasPermission('quote', 'delete');
   const canCopy = permissionsLoading || hasPermission('quote', 'create');
   // Convert targets a new Sales Order, so gate on the Sales Order module's
@@ -197,7 +199,18 @@ export default function QuoteDetailPage() {
         statusBadge={<Badge color={color}>{quote.status}</Badge>}
         actions={(
           <>
-            {canEdit && (
+            <SubmitForApprovalButton
+              nextCodes={quoteNextCodes(quote)}
+              gated={needsApproval(quote)}
+              canTransition={canTransition}
+              onTransition={(code) => transition.mutate(code)}
+              transitioning={transition.isPending}
+            />
+            {/* Emailing the quote is what makes it Sent, so the button only
+                appears once that move is legal: a Draft still owes its approval
+                sign-off, and sending it there would hand the document to the
+                customer behind the gate and leave the record stuck in Draft. */}
+            {canEdit && canSendQuote(quote) && (
               <button
                 type="button"
                 onClick={handleSendClick}
@@ -405,7 +418,9 @@ export default function QuoteDetailPage() {
                   Edit quote
                 </button>
               )}
-              {canEdit && (
+              {/* A resend, not a second ungated way to send: only offered once
+                  the customer already holds the quote. */}
+              {canEdit && canResendQuote(quote) && (
                 <button
                   type="button"
                   onClick={handleSendClick}
@@ -435,9 +450,9 @@ export default function QuoteDetailPage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-3 mb-4">
+          <div className="rounded-xl border border-stone-200 bg-white shadow-sm p-4 space-y-2 mb-4">
             <p className="text-xs font-semibold text-stone-500">Status</p>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Status</span>
               <QuoteStatusControl
                 quote={quote}
@@ -446,15 +461,15 @@ export default function QuoteDetailPage() {
                 variant="pill"
               />
             </div>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Customer</span>
               <CustomerLink id={quote.customer.id} name={quote.customer.name} className="text-stone-700 truncate max-w-[140px] hover:text-accent-foreground hover:underline" />
             </div>
-            <div className="flex justify-between items-center py-2 border-b border-stone-100 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Created</span>
               <span className="text-stone-700">{fmtDate(quote.createdAt)}</span>
             </div>
-            <div className="flex justify-between items-center py-2 text-xs">
+            <div className="flex justify-between items-center py-1 text-xs">
               <span className="text-stone-500">Updated</span>
               <span className="text-stone-700">{fmtDate(quote.updatedAt)}</span>
             </div>
@@ -488,8 +503,7 @@ export default function QuoteDetailPage() {
             result.sentTo.length ? `Sent to ${result.sentTo.join(', ')}.` : 'Send completed, but no recipients were found.',
           );
           // Sending is what makes the quote "Sent": move it there when that is a legal next step.
-          const next = quote.nextStatusCodes ?? QUOTE_ALLOWED_TRANSITIONS[quote.statusCode] ?? [];
-          if (next.includes(SENT_STATUS_CODE)) transition.mutate(SENT_STATUS_CODE);
+          if (quoteNextCodes(quote).includes(SENT_STATUS_CODE)) transition.mutate(SENT_STATUS_CODE);
         }}
       />
     </div>

@@ -314,6 +314,7 @@ export interface ScheduleFeedQuery {
 export interface SalesOrderInventoryRow {
   itemId: string;
   sku: string;
+  unitCode?: string;
   onHand: number;
   /** On hand less what every open order holds — what is still free to promise. */
   available: number;
