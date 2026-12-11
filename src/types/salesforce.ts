@@ -17,6 +17,12 @@ export interface SalesforceStatus {
    * holds the connection) but nothing syncs until someone reconnects.
    */
   lostAt?: string;
+  /**
+   * Set when the provider refused StoneSuite's own app (deleted, or its client secret
+   * rotated): an outage on StoneSuite's side that reconnecting cannot fix. It clears
+   * by itself once a check works again.
+   */
+  appRefusedAt?: string;
   /** Records are pushed a few seconds after they change, and Salesforce edits come back. */
   autoSync?: boolean;
 }

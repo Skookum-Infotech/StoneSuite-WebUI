@@ -8,6 +8,7 @@ import { RAMP_RECORD_STATUS_KEY, RAMP_STATUS_KEY } from '@/lib/rampQuery';
 import { rampService } from '@/services/rampService';
 import { DisconnectRampDialog } from './DisconnectRampDialog';
 import { ConnectionLostNotice } from './ConnectionLostNotice';
+import { ProviderUnavailableNotice } from './ProviderUnavailableNotice';
 import { INTEGRATION_RESOURCE, INTEGRATIONS_PATH } from './integrationsCatalog';
 import { RampActivityList } from './RampActivityList';
 import { RampConnectionCard } from './RampConnectionCard';
@@ -82,7 +83,8 @@ export default function RampPage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="grid max-w-5xl gap-6">
-          {status.lostAt && (
+          {status.appRefusedAt && <ProviderUnavailableNotice appName="Ramp" since={status.appRefusedAt} />}
+          {!status.appRefusedAt && status.lostAt && (
             <ConnectionLostNotice
               appName="Ramp"
               lostAt={status.lostAt}

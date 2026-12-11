@@ -14,6 +14,7 @@ const STATE_LABEL: Record<IntegrationState, string> = {
   loading: 'Checking…',
   connected: 'Connected',
   lost: 'Reconnect needed',
+  unavailable: 'Unavailable',
   'not-connected': 'Not connected',
   'not-set-up': 'Not set up',
   error: 'Status unavailable',

@@ -19,6 +19,12 @@ export interface RampStatus {
    * holds the connection) but nothing syncs until someone reconnects.
    */
   lostAt?: string;
+  /**
+   * Set when the provider refused StoneSuite's own app (deleted, or its client secret
+   * rotated): an outage on StoneSuite's side that reconnecting cannot fix. It clears
+   * by itself once a check works again.
+   */
+  appRefusedAt?: string;
   /** Bills are synced a few seconds after they change, and Ramp's changes come in. */
   autoSync: boolean;
   /** The Ramp user who owns the vendors StoneSuite adds there; unset when nobody is chosen. */
