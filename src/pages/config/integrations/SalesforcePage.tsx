@@ -8,6 +8,7 @@ import { SALESFORCE_RECORD_STATUS_KEY, SALESFORCE_STATUS_KEY } from '@/lib/sales
 import { salesforceService } from '@/services/salesforceService';
 import { DisconnectSalesforceDialog } from './DisconnectSalesforceDialog';
 import { ConnectionLostNotice } from './ConnectionLostNotice';
+import { ProviderUnavailableNotice } from './ProviderUnavailableNotice';
 import { INTEGRATIONS_PATH } from './integrationsCatalog';
 import { SalesforceActivityList } from './SalesforceActivityList';
 import { SalesforceConnectionCard } from './SalesforceConnectionCard';
@@ -83,7 +84,8 @@ export default function SalesforcePage() {
         </ErrorNote>
       ) : status?.connected ? (
         <div className="grid max-w-5xl gap-6">
-          {status.lostAt && (
+          {status.appRefusedAt && <ProviderUnavailableNotice appName="Salesforce" since={status.appRefusedAt} />}
+          {!status.appRefusedAt && status.lostAt && (
             <ConnectionLostNotice
               appName="Salesforce"
               lostAt={status.lostAt}

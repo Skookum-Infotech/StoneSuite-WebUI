@@ -13,7 +13,7 @@ import { squareService } from '@/services/squareService';
 import { stripeService } from '@/services/stripeService';
 
 /** What a tile on the Integrations hub says about its integration. */
-export type IntegrationState = 'loading' | 'connected' | 'lost' | 'not-connected' | 'not-set-up' | 'error';
+export type IntegrationState = 'loading' | 'connected' | 'lost' | 'unavailable' | 'not-connected' | 'not-set-up' | 'error';
 
 /** The part of an OAuth integration's status a tile needs. */
 interface OAuthStatusLike {
@@ -21,6 +21,8 @@ interface OAuthStatusLike {
   connected: boolean;
   /** Set when the provider refused the connection (removed on its side); see the status types. */
   lostAt?: string;
+  /** Set when the provider refused StoneSuite's own app; reconnecting cannot fix it. */
+  appRefusedAt?: string;
 }
 
 /** The tile state for one integration's status query. */
@@ -29,6 +31,8 @@ export function stateOf(q: { error: unknown; data?: OAuthStatusLike }): Integrat
   if (!q.data) return 'loading';
   if (!q.data.configured) return 'not-set-up';
   if (!q.data.connected) return 'not-connected';
+  // A refused app comes first: asking the tenant to reconnect would not help.
+  if (q.data.appRefusedAt) return 'unavailable';
   return q.data.lostAt ? 'lost' : 'connected';
 }
 
